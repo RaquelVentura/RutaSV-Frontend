@@ -69,12 +69,14 @@ function AuthCarousel({ slides, index, onIndexChange, autoplay = true, rounded =
                   className="absolute inset-0 h-full w-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/10 to-transparent" />
-                <span className="absolute left-6 top-6 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
-                  Publicidad
-                </span>
+                {slide.label && (
+                  <span className="absolute left-6 top-6 max-w-[80%] truncate rounded-full bg-white/90 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
+                    {slide.label}
+                  </span>
+                )}
                 <div className="absolute inset-x-0 bottom-0 p-6 pb-20 text-white">
                   <p className="text-2xl font-extrabold leading-tight">{slide.title}</p>
-                  <p className="mt-2 max-w-md text-sm text-white/90">{slide.text}</p>
+                  <p className="mt-2 line-clamp-3 max-w-md text-sm text-white/90">{slide.text}</p>
                 </div>
               </>
             )}

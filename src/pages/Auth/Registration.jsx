@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { GoogleLogin } from '@react-oauth/google'
+import GoogleSignIn from '../../components/auth/GoogleSignIn.jsx'
 import api from '../../config/axios'
 import { useAuth } from '../../context/AuthContext.jsx'
 
@@ -325,7 +325,7 @@ export default function Registration() {
           </div>
 
           <div className="flex justify-center">
-            <GoogleLogin
+            <GoogleSignIn
               text="signup_with"
               onSuccess={handleGoogleSuccess}
               onError={handleGoogleError}

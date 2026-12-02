@@ -1,7 +1,7 @@
 import { destinations } from '../../data/home.js'
-import Container from '../Container.jsx'
-import DestinationCard from '../DestinationCard.jsx'
-import SectionHeading from '../SectionHeading.jsx'
+import Container from '../ui/Container.jsx'
+import DestinationCard from '../cards/DestinationCard.jsx'
+import SectionHeading from '../ui/SectionHeading.jsx'
 
 function DestinationsSection() {
   return (

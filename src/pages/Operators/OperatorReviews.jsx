@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import FilterSelect from '../../components/admin/FilterSelect.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import FilterSelect from '../../components/ui/FilterSelect.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import {
   readOperatorCollection,
@@ -84,16 +85,9 @@ function OperatorReviews() {
       </section>
 
       {notice && (
-        <p
-          role={notice.type === 'error' ? 'alert' : 'status'}
-          className={`rounded-xl border p-4 text-sm ${
-            notice.type === 'error'
-              ? 'border-red-900/15 bg-red-50 text-red-900'
-              : 'border-emerald-900/15 bg-emerald-50 text-emerald-900'
-          }`}
-        >
+        <FloatingNotice key={notice.text} tone={notice.type === 'error' ? 'error' : 'success'}>
           {notice.text}
-        </p>
+        </FloatingNotice>
       )}
 
       <section className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3" aria-label="Opiniones de viajeros">

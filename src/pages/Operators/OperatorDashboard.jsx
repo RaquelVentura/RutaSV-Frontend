@@ -1,10 +1,13 @@
-//PANEL DE RESUMEN OPERADOR 
+//PANEL DE RESUMEN OPERADOR
 
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import { BarChart, ChartCard, DonutChart, LineChart } from '../../components/operator/Charts.jsx'
 import CuposCalendar from '../../components/operator/CuposCalendar.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
+import { formatCurrency, formatDuration } from '../../lib/formatters.js'
 import {
   cancellationShare,
   dayRangeLabel,
@@ -12,106 +15,52 @@ import {
   monthlyCumulative,
   occupancy as computeOccupancy,
   reservationsByDay,
-  revenueByDay,
 } from '../../lib/operatorMetrics.js'
-import { formatCurrency } from './operatorData.js'
-import {
-  getOperatorDisplayName,
-  readOperatorCollection,
-} from './operatorRepository.js'
-import ReservationStatus from './ReservationStatus.jsx'
+import { getDisplayName } from '../../lib/userMenu.js'
+
+// Las estadísticas, los gráficos, el calendario y las próximas reservas se muestran en cero:
+// los datos procesados (API de reportes) los conecta otra persona del equipo. Aquí solo se
+// listan las experiencias del operador.
+const noReservations = []
+const noAvailability = []
 
 function OperatorDashboard() {
   const { user } = useAuth()
-  const operatorName = getOperatorDisplayName(user)
   const [showStatistics, setShowStatistics] = useState(true)
   const [calendarDate, setCalendarDate] = useState('')
-  const { experiences, reservations, reviews, availability } = useMemo(
-    () => ({
-      experiences: readOperatorCollection(user, 'experiences'),
-      // Las métricas, los listados de reservas y las reseñas se alimentarán de la API de
-      // reportes en el Sprint 3. Mientras tanto el resumen se muestra en cero, sin datos de ejemplo.
-      reservations: [],
-      reviews: [],
-      availability: readOperatorCollection(user, 'availability'),
-    }),
-    [user],
-  )
+  const [experiences, setExperiences] = useState([])
+  const [errorMessage, setErrorMessage] = useState('')
 
-  const metricsAvailability = []
-
-  const firstDate = availability.map((item) => item.date).sort()[0]
-  const monthBase = firstDate ? new Date(`${firstDate}T00:00:00`) : new Date()
-  const calendarMonth = { year: monthBase.getFullYear(), month: monthBase.getMonth() }
+  useEffect(() => {
+    let cancelled = false
+    getMyExperiences({ pageNumber: 1, pageSize: 100 })
+      .then((response) => {
+        if (!cancelled) setExperiences(response?.data ?? [])
+      })
+      .catch((error) => {
+        if (!cancelled) setErrorMessage(extractApiError(error, 'No se pudieron cargar tus experiencias.').message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const week = lastDays(7)
-  const dailyReservations = reservationsByDay(reservations, week)
-  const dailyRevenue = revenueByDay(reservations, experiences, week)
-  const weekReservations = dailyReservations.reduce((sum, item) => sum + item.value, 0)
-  const weekRevenue = dailyRevenue.reduce((sum, item) => sum + item.value, 0)
-  const occupancyData = computeOccupancy(metricsAvailability)
-  const cancellations = cancellationShare(reservations)
-  const evolution = monthlyCumulative(reservations, 6)
+  const dailyReservations = reservationsByDay(noReservations, week)
+  const dailyRevenue = week.map((day) => ({ label: day.label, value: 0 }))
+  const occupancyData = computeOccupancy(noAvailability)
+  const cancellations = cancellationShare(noReservations)
+  const evolution = monthlyCumulative(noReservations, 6)
   const monthName = new Intl.DateTimeFormat('es-SV', { month: 'long', year: 'numeric' }).format(new Date())
 
-  const confirmedReservations = reservations.filter(
-    (reservation) => reservation.status === 'Confirmada',
-  )
-  const pendingReservations = reservations.filter(
-    (reservation) => reservation.status === 'Pendiente',
-  )
-  const canceledReservations = reservations.filter(
-    (reservation) => reservation.status === 'Cancelada',
-  )
-  const paidReservations = reservations.filter(
-    (reservation) => reservation.status === 'Confirmada' || reservation.status === 'Completada',
-  )
-  const revenue = paidReservations.reduce((total, reservation) => {
-    const experience = experiences.find(
-      (item) => String(item.id) === String(reservation.experienceId),
-    )
-    return total + (experience?.price ?? 0) * reservation.guests
-  }, 0)
-  const totalCapacity = metricsAvailability.reduce(
-    (total, item) => total + Number(item.capacity || 0),
-    0,
-  )
-  const assignedCapacity = metricsAvailability.reduce(
-    (total, item) =>
-      total + Math.max(0, Number(item.capacity || 0) - Number(item.available || 0)),
-    0,
-  )
-  const occupancy = totalCapacity
-    ? Math.round((assignedCapacity / totalCapacity) * 100)
-    : 0
-  const averageRating = reviews.length
-    ? (
-        reviews.reduce((total, review) => total + Number(review.rating || 0), 0) /
-        reviews.length
-      ).toFixed(1)
-    : '—'
   const stats = [
-    {
-      label: 'Reservas registradas',
-      value: String(reservations.length),
-      detail: `${confirmedReservations.length} confirmadas · ${pendingReservations.length} pendientes · ${canceledReservations.length} canceladas`,
-    },
-    {
-      label: 'Ingresos confirmados',
-      value: formatCurrency(revenue),
-      detail: `${paidReservations.reduce((total, item) => total + item.guests, 0)} viajeros confirmados o atendidos`,
-    },
-    {
-      label: 'Ocupación',
-      value: `${occupancy}%`,
-      detail: `${assignedCapacity} cupos asignados de ${totalCapacity}`,
-    },
-    {
-      label: 'Valoración',
-      value: `${averageRating} / 5`,
-      detail: `${reviews.length} reseñas de viajeros`,
-    },
+    { label: 'Reservas registradas', value: '0', detail: '0 confirmadas · 0 pendientes · 0 canceladas' },
+    { label: 'Ingresos confirmados', value: formatCurrency(0), detail: '0 viajeros confirmados o atendidos' },
+    { label: 'Ocupación', value: '0%', detail: '0 cupos asignados de 0' },
+    { label: 'Valoración', value: '— / 5', detail: '0 reseñas de viajeros' },
   ]
+
+  const calendarMonth = { year: new Date().getFullYear(), month: new Date().getMonth() }
 
   return (
     <div className="space-y-7 lg:space-y-9">
@@ -119,7 +68,7 @@ function OperatorDashboard() {
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-ink">Resumen</h1>
           <p className="mt-2 text-sm leading-6 text-muted">
-            Hola, {operatorName}. Aquí tienes la actividad de tu negocio.
+            Hola, {getDisplayName(user)}. Aquí tienes la actividad de tu negocio.
           </p>
         </div>
         <button
@@ -133,6 +82,12 @@ function OperatorDashboard() {
         </button>
       </header>
 
+      {errorMessage && (
+        <FloatingNotice key={errorMessage} tone="error">
+          {errorMessage}
+        </FloatingNotice>
+      )}
+
       <section
         id="operator-statistics"
         aria-label="Estadísticas del negocio"
@@ -145,9 +100,7 @@ function OperatorDashboard() {
             className="flex min-h-40 flex-col justify-between rounded-2xl border border-black/10 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-6"
           >
             <p className="text-sm font-medium text-muted">{stat.label}</p>
-            <p className="my-4 text-3xl font-extrabold tracking-tight text-ink">
-              {stat.value}
-            </p>
+            <p className="my-4 text-3xl font-extrabold tracking-tight text-ink">{stat.value}</p>
             <p className="text-xs leading-5 text-muted">{stat.detail}</p>
           </article>
         ))}
@@ -155,13 +108,15 @@ function OperatorDashboard() {
 
       <section aria-labelledby="operator-calendar-title" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="operator-calendar-title" className="text-lg font-bold text-ink">Disponibilidad</h2>
+          <h2 id="operator-calendar-title" className="text-lg font-bold text-ink">
+            Disponibilidad
+          </h2>
           <Link to="/operador/cupos" className="text-sm font-semibold text-brand hover:text-brand-dark">
             Editar cupos →
           </Link>
         </div>
         <CuposCalendar
-          rows={availability}
+          rows={noAvailability}
           selectedDate={calendarDate}
           onSelect={setCalendarDate}
           initialMonth={calendarMonth}
@@ -175,12 +130,12 @@ function OperatorDashboard() {
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           <ChartCard
             title="Reservas por día"
-            subtitle={`${weekReservations} ${weekReservations === 1 ? 'reserva' : 'reservas'} en los últimos 7 días`}
+            subtitle="0 reservas en los últimos 7 días"
             badge={dayRangeLabel(week)}
           >
             <BarChart data={dailyReservations} label="Reservas por día" />
           </ChartCard>
-          <ChartCard title="Ingresos por día" subtitle={`Total semanal: ${formatCurrency(weekRevenue)}`} badge="USD">
+          <ChartCard title="Ingresos por día" subtitle={`Total semanal: ${formatCurrency(0)}`} badge="USD">
             <BarChart data={dailyRevenue} label="Ingresos por día" format={(value) => `$${value}`} />
           </ChartCard>
           <ChartCard
@@ -231,31 +186,9 @@ function OperatorDashboard() {
               Ver historial
             </Link>
           </div>
-          {reservations.length ? (
-            <div className="mt-4 divide-y divide-black/10">
-              {reservations.slice(0, 3).map((reservation) => (
-                <article key={reservation.id} className="py-4 first:pt-1 last:pb-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-ink">{reservation.guest}</p>
-                      <p className="mt-1 text-sm text-muted">
-                        {experiences.find((item) => String(item.id) === String(reservation.experienceId))?.title ?? reservation.experience}
-                      </p>
-                      <p className="mt-1 text-xs text-muted">
-                        {reservation.date} · {reservation.guests}{' '}
-                        {reservation.guests === 1 ? 'viajero' : 'viajeros'}
-                      </p>
-                    </div>
-                    <ReservationStatus status={reservation.status} />
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-5 rounded-xl border border-dashed border-black/15 p-5 text-sm text-muted">
-              Aún no tienes reservas registradas.
-            </p>
-          )}
+          <p className="mt-5 rounded-xl border border-dashed border-black/15 p-5 text-sm text-muted">
+            Aún no tienes reservas registradas.
+          </p>
         </section>
 
         <section className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6">
@@ -276,12 +209,14 @@ function OperatorDashboard() {
                   className="flex min-w-0 items-center gap-4 rounded-xl border border-black/10 bg-canvas p-4"
                 >
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-info-soft text-2xl" aria-hidden="true">
-                    {experience.category === 'Aventura' ? '🌊' : experience.category === 'Cultura y café' ? '☕' : '✨'}
+                    ✨
                   </span>
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-ink">{experience.title}</p>
                     <p className="mt-1 text-xs leading-5 text-muted">
-                      {experience.location} · {formatCurrency(experience.price)} por persona
+                      {experience.municipalityName}, {experience.departmentName} ·{' '}
+                      {formatCurrency(experience.price, experience.currency)} por persona
+                      {experience.durationMinutes ? ` · ${formatDuration(experience.durationMinutes)}` : ''}
                     </p>
                   </div>
                 </article>
@@ -300,10 +235,6 @@ function OperatorDashboard() {
           </Link>
         </section>
       </div>
-
-      <p className="text-xs leading-5 text-muted">
-        Información de ejemplo guardada por perfil en este navegador; se reemplazará por datos del backend al integrarlo.
-      </p>
     </div>
   )
 }

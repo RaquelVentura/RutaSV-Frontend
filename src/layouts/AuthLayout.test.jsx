@@ -4,6 +4,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../context/AuthContext.jsx'
 import AuthLayout from './AuthLayout.jsx'
 
+vi.mock('../config/axios.js', () => ({
+  default: {
+    get: vi.fn(() =>
+      Promise.resolve({
+        data: {
+          data: [1, 2, 3, 4].map((id) => ({
+            id,
+            title: `Experiencia real ${id}`,
+            shortDescription: `Descripción ${id}`,
+            companyTradeName: 'Museo Regional',
+            coverImageUrl: `/fotos/${id}.jpg`,
+          })),
+        },
+      }),
+    ),
+  },
+}))
+
 vi.mock('@react-oauth/google', () => {
   function GoogleOAuthProvider({ children }) {
     return children
@@ -64,9 +82,20 @@ describe('AuthLayout', () => {
     expect(document.querySelector('[inert]')).toBeNull()
   })
 
-  it('pasa a la siguiente diapositiva con los controles y por temporizador', () => {
+  it('muestra las portadas y descripciones de experiencias publicadas', async () => {
     sessionStorage.setItem('rutasv-auth-intro-visto', '1')
     renderLayout()
+    await act(async () => {})
+
+    expect(screen.getByText('Experiencia real 1')).toBeInTheDocument()
+    expect(screen.getByText('Descripción 1')).toBeInTheDocument()
+    expect(screen.queryByText(/Surf al atardecer/)).not.toBeInTheDocument()
+  })
+
+  it('pasa a la siguiente diapositiva con los controles y por temporizador', async () => {
+    sessionStorage.setItem('rutasv-auth-intro-visto', '1')
+    renderLayout()
+    await act(async () => {})
 
     const slides = () =>
       screen.getAllByRole('group', { hidden: true }).filter((el) => el.getAttribute('aria-hidden') === 'false')

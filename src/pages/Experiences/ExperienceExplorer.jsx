@@ -1,75 +1,60 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import FilterSelect from '../../components/admin/FilterSelect.jsx'
-import ExperienceCard from '../../components/ExperienceCard.jsx'
-import PriceRange from '../../components/PriceRange.jsx'
-import MeetingMap from '../../components/experience/MeetingMap.jsx'
-import { categories, catalog, departments } from '../../data/catalog.js'
-import { findFirstAvailableDate, getSpotsForDate, toIsoDate } from '../../lib/availability.js'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import FilterSelect from '../../components/ui/FilterSelect.jsx'
+import ExperienceCard from '../../components/cards/ExperienceCard.jsx'
+import LeafletMap from '../../components/map/LeafletMap.jsx'
+import PriceRange from '../../components/ui/PriceRange.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { addFavorite, getMyFavoriteIds, removeFavorite } from '../../lib/bookingApi.js'
+import {
+  extractApiError,
+  getCategories,
+  getDepartments,
+  getPublicExperiences,
+} from '../../lib/catalogApi.js'
+import { difficultyLabels, formatDuration } from '../../lib/formatters.js'
+import { notify } from '../../lib/notify.js'
 
 const pageSize = 6
 
 const sortOptions = [
-  { value: 'recomendadas', label: 'Recomendadas' },
-  { value: 'precio-asc', label: 'Precio: menor a mayor' },
-  { value: 'precio-desc', label: 'Precio: mayor a menor' },
-  { value: 'calificacion', label: 'Mejor calificadas' },
+  { value: 'recent', label: 'Recomendadas' },
+  { value: 'price_asc', label: 'Precio: menor a mayor' },
+  { value: 'price_desc', label: 'Precio: mayor a menor' },
+  { value: 'rating', label: 'Mejor calificadas' },
 ]
 
-const fieldClass =
-  'w-full rounded-xl border border-mist bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30'
+const peopleOptions = [1, 2, 3, 4, 5, 6, 8, 10].map((count) => ({
+  value: count,
+  label: `${count} ${count === 1 ? 'persona' : 'personas'}`,
+}))
 
 const emptyFilters = {
-  zone: 'todo',
-  date: '',
+  zone: '',
   people: 2,
+  difficulty: '',
   priceMin: '',
   priceMax: '',
   departments: [],
   categories: [],
 }
 
-function matches(experience, filters, query, today) {
-  if (query) {
-    const text = `${experience.title} ${experience.location} ${experience.category}`.toLowerCase()
-    if (!text.includes(query.toLowerCase())) return false
-  }
-  if (filters.zone !== 'todo' && experience.department !== filters.zone) return false
-  if (filters.departments.length > 0 && !filters.departments.includes(experience.department)) return false
-  if (filters.categories.length > 0 && !filters.categories.includes(experience.category)) return false
-  if (filters.priceMin !== '' && experience.price < Number(filters.priceMin)) return false
-  if (filters.priceMax !== '' && experience.price > Number(filters.priceMax)) return false
-  if (filters.people > experience.capacity) return false
-  if (filters.date) {
-    const [year, month, day] = filters.date.split('-').map(Number)
-    const { status } = getSpotsForDate(new Date(year, month - 1, day), experience.capacity, today)
-    if (status !== 'available' && status !== 'few') return false
-  }
-  return true
-}
-
-function sortList(list, sort) {
-  const copy = [...list]
-  if (sort === 'precio-asc') copy.sort((a, b) => a.price - b.price)
-  if (sort === 'precio-desc') copy.sort((a, b) => b.price - a.price)
-  if (sort === 'calificacion') copy.sort((a, b) => b.rating - a.rating)
-  return copy
-}
-
 function CheckGroup({ title, options, selected, onToggle }) {
+  if (options.length === 0) return null
   return (
     <fieldset className="border-t border-mist pt-4">
       <legend className="mb-2 text-sm font-bold text-ink">{title}</legend>
       <div className="space-y-2">
         {options.map((option) => (
-          <label key={option} className="flex cursor-pointer items-center gap-2 text-xs text-ink">
+          <label key={option.id} className="flex cursor-pointer items-center gap-2 text-xs text-ink">
             <input
               type="checkbox"
-              checked={selected.includes(option)}
-              onChange={() => onToggle(option)}
+              checked={selected.includes(option.id)}
+              onChange={() => onToggle(option.id)}
               className="h-4 w-4 rounded border-mist text-brand focus:ring-brand"
             />
-            {option}
+            {option.name}
           </label>
         ))}
       </div>
@@ -77,29 +62,101 @@ function CheckGroup({ title, options, selected, onToggle }) {
   )
 }
 
-// Explorar (HU-12): búsqueda por zona, fecha y personas, filtros laterales,
-// orden, vista en lista o mapa y paginación.
-function ExperienceExplorer({ today = new Date() }) {
+// Explorar: búsqueda por zona y personas, filtros laterales, orden, vista en lista o
+// mapa y paginación. El precio y el orden los resuelve la API; el resto se filtra aquí.
+function ExperienceExplorer() {
+  const { isAuthenticated } = useAuth()
   const [searchParams] = useSearchParams()
   const query = searchParams.get('q')?.trim() ?? ''
-  const initialDate = useMemo(() => {
-    const first = findFirstAvailableDate(8, today)
-    return first ? toIsoDate(first) : ''
-  }, [today])
 
-  const [draft, setDraft] = useState({ ...emptyFilters, date: initialDate })
-  const [applied, setApplied] = useState({ ...emptyFilters, date: initialDate })
-  const [sort, setSort] = useState('recomendadas')
+  const [draft, setDraft] = useState({ ...emptyFilters })
+  const [applied, setApplied] = useState({ ...emptyFilters })
+  const [sort, setSort] = useState('recent')
   const [view, setView] = useState('lista')
   const [page, setPage] = useState(1)
+  const [selectedMapExp, setSelectedMapExp] = useState(null)
 
-  const results = useMemo(
-    () => sortList(catalog.filter((experience) => matches(experience, applied, query, today)), sort),
-    [applied, query, sort, today],
-  )
+  const [categories, setCategories] = useState([])
+  const [departments, setDepartments] = useState([])
+  const [experiences, setExperiences] = useState([])
+  const [favoriteIds, setFavoriteIds] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [errorMessage, setErrorMessage] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([getCategories(), getDepartments()])
+      .then(([cats, depts]) => {
+        if (cancelled) return
+        setCategories(cats)
+        setDepartments(depts)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined
+    let cancelled = false
+    getMyFavoriteIds()
+      .then((ids) => {
+        if (!cancelled) setFavoriteIds(ids)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [isAuthenticated])
+
+  useEffect(() => {
+    let cancelled = false
+    getPublicExperiences({
+      pageNumber: 1,
+      pageSize: 100,
+      search: query || undefined,
+      minPrice: applied.priceMin !== '' ? Number(applied.priceMin) : undefined,
+      maxPrice: applied.priceMax !== '' ? Number(applied.priceMax) : undefined,
+      difficulty: applied.difficulty || undefined,
+      sortBy: sort,
+    })
+      .then((response) => {
+        if (cancelled) return
+        setErrorMessage('')
+        setExperiences(response?.data ?? [])
+      })
+      .catch((error) => {
+        if (!cancelled) setErrorMessage(extractApiError(error, 'No se pudo cargar el catálogo de experiencias.').message)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [query, applied.priceMin, applied.priceMax, applied.difficulty, sort])
+
+  const results = useMemo(() => {
+    const zoneId = applied.zone ? Number(applied.zone) : null
+    return experiences.filter((experience) => {
+      if (zoneId !== null && experience.departmentId !== zoneId) return false
+      if (applied.departments.length > 0 && !applied.departments.includes(experience.departmentId)) return false
+      if (applied.categories.length > 0) {
+        const ids = (experience.categories ?? []).map((category) => category.id)
+        if (!applied.categories.some((id) => ids.includes(id))) return false
+      }
+      if (experience.hasLimitedCapacity && experience.maxPeople && Number(applied.people) > experience.maxPeople) {
+        return false
+      }
+      return true
+    })
+  }, [experiences, applied])
+
   const totalPages = Math.max(1, Math.ceil(results.length / pageSize))
   const currentPage = Math.min(page, totalPages)
   const visible = results.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const activeFavoriteIds = isAuthenticated ? favoriteIds : []
 
   const update = (field) => (event) => setDraft((current) => ({ ...current, [field]: event.target.value }))
   const toggle = (field) => (value) =>
@@ -117,15 +174,35 @@ function ExperienceExplorer({ today = new Date() }) {
   }
 
   function clear() {
-    const reset = { ...emptyFilters, date: initialDate }
-    setDraft(reset)
-    setApplied(reset)
+    setDraft({ ...emptyFilters })
+    setApplied({ ...emptyFilters })
     setPage(1)
   }
 
-  const summary = [applied.date && formatDate(applied.date), `${applied.people} ${applied.people === 1 ? 'persona' : 'personas'}`]
-    .filter(Boolean)
-    .join(' · ')
+  async function handleToggleFavorite(experienceId) {
+    if (!isAuthenticated) {
+      notify.error('Inicia sesión para guardar experiencias en favoritos.')
+      return
+    }
+    const isFav = activeFavoriteIds.includes(experienceId)
+    try {
+      if (isFav) {
+        await removeFavorite(experienceId)
+        setFavoriteIds((prev) => prev.filter((id) => id !== experienceId))
+        notify.success('Quitada de favoritos.')
+      } else {
+        await addFavorite(experienceId)
+        setFavoriteIds((prev) => [...prev, experienceId])
+        notify.success('Agregada a favoritos.')
+      }
+    } catch (error) {
+      notify.error(extractApiError(error).message)
+    }
+  }
+
+  const zoneName = departments.find((department) => String(department.id) === String(applied.zone))?.name
+  const summary = [zoneName ?? 'Todo El Salvador', `${applied.people} ${applied.people === 1 ? 'persona' : 'personas'}`].join(' · ')
+  const mapTarget = selectedMapExp ?? visible[0] ?? null
 
   return (
     <div className="w-full px-6 pt-6">
@@ -153,17 +230,26 @@ function ExperienceExplorer({ today = new Date() }) {
           </label>
           <FilterSelect
             id="explorer-zone"
-            options={[{ value: 'todo', label: 'Todo El Salvador' }, ...departments]}
+            options={[{ value: '', label: 'Todo El Salvador' }, ...departments.map((d) => ({ value: d.id, label: d.name }))]}
             value={draft.zone}
             onChange={update('zone')}
             wrapperClassName="block w-full"
           />
         </div>
         <div>
-          <label htmlFor="explorer-date" className="mb-1.5 block text-xs font-semibold text-ink">
-            Fecha
+          <label htmlFor="explorer-difficulty" className="mb-1.5 block text-xs font-semibold text-ink">
+            Dificultad
           </label>
-          <input id="explorer-date" type="date" value={draft.date} onChange={update('date')} className={fieldClass} />
+          <FilterSelect
+            id="explorer-difficulty"
+            options={[
+              { value: '', label: 'Cualquier nivel' },
+              ...Object.entries(difficultyLabels).map(([value, label]) => ({ value, label })),
+            ]}
+            value={draft.difficulty}
+            onChange={update('difficulty')}
+            wrapperClassName="block w-full"
+          />
         </div>
         <div>
           <label htmlFor="explorer-people" className="mb-1.5 block text-xs font-semibold text-ink">
@@ -171,10 +257,7 @@ function ExperienceExplorer({ today = new Date() }) {
           </label>
           <FilterSelect
             id="explorer-people"
-            options={[1, 2, 3, 4, 5, 6, 8, 10].map((count) => ({
-              value: count,
-              label: `${count} ${count === 1 ? 'persona' : 'personas'}`,
-            }))}
+            options={peopleOptions}
             value={draft.people}
             onChange={update('people')}
             wrapperClassName="block w-full"
@@ -189,11 +272,7 @@ function ExperienceExplorer({ today = new Date() }) {
       </form>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <form
-          onSubmit={apply}
-          aria-label="Filtros"
-          className="space-y-4 rounded-2xl border border-mist bg-surface p-5"
-        >
+        <form onSubmit={apply} aria-label="Filtros" className="space-y-4 rounded-2xl border border-mist bg-surface p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-ink">Filtros</h2>
             <button type="button" onClick={clear} className="text-xs font-semibold text-brand hover:underline">
@@ -204,18 +283,14 @@ function ExperienceExplorer({ today = new Date() }) {
           <fieldset className="border-t border-mist pt-4">
             <legend className="mb-2 text-sm font-bold text-ink">Precio por persona (USD)</legend>
             <PriceRange
+              max={250}
               minValue={draft.priceMin}
               maxValue={draft.priceMax}
               onChange={(priceMin, priceMax) => setDraft((current) => ({ ...current, priceMin, priceMax }))}
             />
           </fieldset>
 
-          <CheckGroup
-            title="Departamento"
-            options={departments}
-            selected={draft.departments}
-            onToggle={toggle('departments')}
-          />
+          <CheckGroup title="Departamento" options={departments} selected={draft.departments} onToggle={toggle('departments')} />
           <CheckGroup title="Categoría" options={categories} selected={draft.categories} onToggle={toggle('categories')} />
 
           <button
@@ -230,7 +305,9 @@ function ExperienceExplorer({ today = new Date() }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 id="explorer-results" className="text-lg font-bold text-ink">
-                {results.length} {results.length === 1 ? 'experiencia' : 'experiencias'} para descubrir
+                {loading
+                  ? 'Cargando catálogo…'
+                  : `${results.length} ${results.length === 1 ? 'experiencia' : 'experiencias'} para descubrir`}
               </h2>
               <p className="text-xs text-muted">{summary}</p>
             </div>
@@ -259,24 +336,54 @@ function ExperienceExplorer({ today = new Date() }) {
             </div>
           </div>
 
-          {results.length === 0 ? (
+          {errorMessage && (
+            <FloatingNotice key={errorMessage} tone="error">
+              {errorMessage}
+            </FloatingNotice>
+          )}
+
+          {loading ? (
+            <div className="mt-6 grid gap-6 sm:grid-cols-2">
+              {[1, 2, 3, 4].map((n) => (
+                <div key={n} className="h-72 animate-pulse rounded-2xl bg-surface" />
+              ))}
+            </div>
+          ) : results.length === 0 ? (
             <div role="status" className="mt-6 rounded-2xl border border-mist bg-surface p-8 text-center">
               <p className="font-bold text-ink">No encontramos experiencias con esos filtros.</p>
-              <p className="mt-1 text-sm text-muted">Prueba con otra fecha, zona o rango de precio.</p>
+              <p className="mt-1 text-sm text-muted">Prueba con otra zona o rango de precio.</p>
               <button type="button" onClick={clear} className="mt-4 text-sm font-semibold text-brand hover:underline">
                 Limpiar filtros
               </button>
             </div>
           ) : view === 'mapa' ? (
             <div className="mt-6 space-y-4">
-              <MeetingMap label="Experiencias en El Salvador" />
+              <LeafletMap
+                position={mapTarget ? { lat: Number(mapTarget.latitude), lng: Number(mapTarget.longitude) } : null}
+                label="Mapa de experiencias en El Salvador"
+                className="h-[420px]"
+              />
               <ul className="divide-y divide-mist rounded-2xl border border-mist bg-surface">
                 {visible.map((experience) => (
-                  <li key={experience.slug} className="flex items-center justify-between gap-4 p-4 text-sm">
-                    <Link to={`/experiencias/${experience.slug}`} className="font-semibold text-ink hover:text-brand">
+                  <li
+                    key={experience.id}
+                    className={`flex items-center justify-between gap-4 p-4 text-sm ${
+                      mapTarget?.id === experience.id ? 'bg-info-soft' : ''
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMapExp(experience)}
+                      className="text-left font-semibold text-ink hover:text-brand"
+                    >
                       {experience.title}
-                    </Link>
-                    <span className="text-muted">{experience.location}</span>
+                    </button>
+                    <span className="flex items-center gap-4 text-muted">
+                      {experience.municipalityName}, {experience.departmentName}
+                      <Link to={`/experiencias/${experience.slug}`} className="font-semibold text-brand hover:underline">
+                        Ver detalle
+                      </Link>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -284,16 +391,18 @@ function ExperienceExplorer({ today = new Date() }) {
           ) : (
             <ul className="mt-6 grid gap-6 sm:grid-cols-2">
               {visible.map((experience) => (
-                <li key={experience.slug}>
+                <li key={experience.id}>
                   <ExperienceCard
                     slug={experience.slug}
-                    image={experience.image}
-                    location={experience.location}
-                    rating={experience.rating}
+                    image={experience.coverImageUrl}
+                    location={`${experience.municipalityName}, ${experience.departmentName}`}
+                    rating={experience.averageRating}
                     title={experience.title}
-                    details={`Guía local · Grupo pequeño · ${experience.duration}`}
+                    details={`${formatDuration(experience.durationMinutes)} · ${experience.shortDescription}`}
                     price={experience.price}
-                    spots={experience.capacity}
+                    spots={experience.hasLimitedCapacity ? experience.maxPeople : 'Abierto'}
+                    isFavorite={activeFavoriteIds.includes(experience.id)}
+                    onToggleFavorite={() => handleToggleFavorite(experience.id)}
                   />
                 </li>
               ))}
@@ -337,13 +446,6 @@ function ExperienceExplorer({ today = new Date() }) {
         </section>
       </div>
     </div>
-  )
-}
-
-function formatDate(iso) {
-  const [year, month, day] = iso.split('-').map(Number)
-  return new Intl.DateTimeFormat('es-SV', { day: 'numeric', month: 'short', year: 'numeric' }).format(
-    new Date(year, month - 1, day),
   )
 }
 

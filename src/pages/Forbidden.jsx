@@ -1,4 +1,4 @@
-import LinkButton from '../components/LinkButton.jsx'
+import LinkButton from '../components/ui/LinkButton.jsx'
 
 function Forbidden() {
   return (

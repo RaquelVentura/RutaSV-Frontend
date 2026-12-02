@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
-import Avatar from '../../components/admin/Avatar.jsx'
-import FilterSelect from '../../components/admin/FilterSelect.jsx'
-import Notice from '../../components/admin/Notice.jsx'
-import Pagination from '../../components/admin/Pagination.jsx'
-import Pill from '../../components/admin/Pill.jsx'
-import SearchInput from '../../components/admin/SearchInput.jsx'
-import LinkButton from '../../components/LinkButton.jsx'
+import Avatar from '../../components/ui/Avatar.jsx'
+import FilterSelect from '../../components/ui/FilterSelect.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import SearchInput from '../../components/ui/SearchInput.jsx'
+import LinkButton from '../../components/ui/LinkButton.jsx'
 import {
   extractBackendErrorMessage,
   getOperatorRequests,
@@ -33,19 +34,18 @@ const sortOptions = [
 
 function EmptyQueue({ filtered }) {
   return (
-    <div className="rounded-2xl border border-mist bg-surface px-6 py-16 text-center">
-      <p aria-hidden="true" className="text-2xl text-success">
-        ✓
-      </p>
-      <h2 className="mt-3 text-sm font-bold text-ink">
-        {filtered ? 'Ninguna solicitud coincide con tu búsqueda' : 'No hay solicitudes pendientes'}
-      </h2>
-      <p className="mt-1 text-xs text-muted">
-        {filtered
-          ? 'Prueba con otros filtros.'
-          : 'Cuando un usuario envíe una solicitud de operador, aparecerá aquí.'}
-      </p>
-    </div>
+    <EmptyState
+      size="compact"
+      icon={
+        <p aria-hidden="true" className="text-2xl text-success">
+          ✓
+        </p>
+      }
+      title={filtered ? 'Ninguna solicitud coincide con tu búsqueda' : 'No hay solicitudes pendientes'}
+      description={
+        filtered ? 'Prueba con otros filtros.' : 'Cuando un usuario envíe una solicitud de operador, aparecerá aquí.'
+      }
+    />
   )
 }
 
@@ -154,7 +154,11 @@ function RequestsQueue() {
         />
       </div>
 
-      {error && <Notice tone="warning">{error}</Notice>}
+      {error && (
+        <FloatingNotice key={error} tone="warning">
+          {error}
+        </FloatingNotice>
+      )}
 
       {loading ? (
         <div

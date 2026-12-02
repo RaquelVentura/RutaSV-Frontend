@@ -1,7 +1,7 @@
 import { categories } from '../../data/home.js'
-import CategoryCard from '../CategoryCard.jsx'
-import Container from '../Container.jsx'
-import SectionHeading from '../SectionHeading.jsx'
+import CategoryCard from '../cards/CategoryCard.jsx'
+import Container from '../ui/Container.jsx'
+import SectionHeading from '../ui/SectionHeading.jsx'
 
 function CategoriesSection() {
   return (
