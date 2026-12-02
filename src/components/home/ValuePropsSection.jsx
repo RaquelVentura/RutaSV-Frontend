@@ -1,6 +1,6 @@
 import { valueProps } from '../../data/home.js'
-import Container from '../Container.jsx'
-import Icon from '../Icon.jsx'
+import Container from '../ui/Container.jsx'
+import Icon from '../ui/Icon.jsx'
 
 function ValuePropsSection() {
   return (

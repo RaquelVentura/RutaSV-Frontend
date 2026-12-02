@@ -1,107 +1,32 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import RequestDocumentCard from '../../components/operator/RequestDocumentCard.jsx'
+import DetailItem from '../../components/ui/DetailItem.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import AdminCard from '../../components/admin/AdminCard.jsx'
-import Dialog from '../../components/admin/Dialog.jsx'
-import Notice from '../../components/admin/Notice.jsx'
-import Pill from '../../components/admin/Pill.jsx'
-import Button from '../../components/Button.jsx'
-import LinkButton from '../../components/LinkButton.jsx'
+import Dialog from '../../components/ui/Dialog.jsx'
+import Notice from '../../components/feedback/Notice.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import Button from '../../components/ui/Button.jsx'
+import LinkButton from '../../components/ui/LinkButton.jsx'
 import {
-  DocumentTypeLabels,
   extractBackendErrorMessage,
   formatShortDate,
   getOperatorRequests,
   normalizeOperatorRequest,
-  OperatorRequestDocumentType,
   OperatorRequestStatus,
-  resolveDocumentImageUrl,
   reviewOperatorRequest,
   StatusMeta,
 } from '../../lib/operatorRequests.js'
+import { notify } from '../../lib/notify.js'
 
-function Field({ label, children }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5 text-sm font-semibold text-ink">{children}</dd>
-    </div>
-  )
-}
-
-function DocumentItem({ document, onPreview }) {
-  const [imageError, setImageError] = useState(false)
-  const typeKey = String(document.type || 'OTRO').toUpperCase()
-  const label = DocumentTypeLabels[typeKey] || typeKey
-  const reference = document.objectKey || document.url || 'Documento adjunto'
-  const isSocialLink = typeKey === OperatorRequestDocumentType.ENLACE_REDES
-  const imageUrl = resolveDocumentImageUrl(document)
-
-  return (
-    <div className="flex flex-col justify-between rounded-xl border border-mist bg-canvas p-3">
-      <div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-ink">{label}</span>
-          <Pill tone="info">{typeKey}</Pill>
-        </div>
-
-        {isSocialLink && document.url ? (
-          <a
-            href={document.url}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-2 block truncate text-xs font-semibold text-brand hover:underline"
-          >
-            {document.url}
-          </a>
-        ) : imageUrl && !imageError ? (
-          <div className="mt-3 overflow-hidden rounded-lg border border-mist bg-white">
-            <button
-              type="button"
-              onClick={() => onPreview?.({ label, imageUrl, reference })}
-              className="group relative block w-full text-left focus:outline-none"
-              title="Haz clic para ampliar la imagen"
-            >
-              <img
-                src={imageUrl}
-                alt={label}
-                onError={() => setImageError(true)}
-                className="h-44 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-              />
-              <span className="absolute right-2 bottom-2 rounded-md bg-black/65 px-2 py-1 text-[11px] font-semibold text-white">
-                Ampliar
-              </span>
-            </button>
-          </div>
-        ) : (
-          <div className="mt-3 rounded-lg border border-dashed border-mist bg-white/70 p-3 text-xs text-muted">
-            No se pudo cargar la vista previa de esta imagen. Si fue adjuntada antes de habilitar el
-            almacenamiento, el solicitante puede volver a subirla desde «Modificar solicitud».
-          </div>
-        )}
-      </div>
-
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <p className="truncate text-xs text-muted" title={reference}>
-          {reference}
-        </p>
-        {imageUrl && !imageError && (
-          <a
-            href={imageUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="shrink-0 text-xs font-semibold text-brand hover:underline"
-          >
-            Abrir
-          </a>
-        )}
-      </div>
-    </div>
-  )
-}
+// Tras rechazar, el aviso se queda visible este tiempo y luego se vuelve a la lista de solicitudes.
+const redirectAfterRejectMs = 5000
 
 function RequestDetail() {
   const { id } = useParams()
   const location = useLocation()
+  const navigate = useNavigate()
   const initialFromState =
     location.state?.request && String(location.state.request.id) === String(id)
       ? normalizeOperatorRequest(location.state.request)
@@ -116,6 +41,12 @@ function RequestDetail() {
   const [dialog, setDialog] = useState(null)
   const [justReviewed, setJustReviewed] = useState(null)
   const [previewDoc, setPreviewDoc] = useState(null)
+
+  useEffect(() => {
+    if (justReviewed !== 'RECHAZADA') return undefined
+    const timer = setTimeout(() => navigate('/admin/solicitudes'), redirectAfterRejectMs)
+    return () => clearTimeout(timer)
+  }, [justReviewed, navigate])
 
   useEffect(() => {
     let active = true
@@ -239,6 +170,10 @@ function RequestDetail() {
       setRequest(updated)
       setJustReviewed('RECHAZADA')
       setDialog(null)
+      notify.success('Solicitud rechazada. Se notificó al solicitante.', {
+        description: 'Volverás a la lista de solicitudes en unos segundos.',
+        duration: redirectAfterRejectMs,
+      })
     } catch (error) {
       setActionError(
         extractBackendErrorMessage(
@@ -269,7 +204,11 @@ function RequestDetail() {
         </p>
       </header>
 
-      {actionError && <Notice tone="warning">{actionError}</Notice>}
+      {actionError && (
+        <FloatingNotice key={actionError} tone="warning">
+          {actionError}
+        </FloatingNotice>
+      )}
 
       {status === OperatorRequestStatus.APROBADA && (
         <Notice tone="success">
@@ -288,10 +227,10 @@ function RequestDetail() {
         <div className="space-y-4">
           <AdminCard title="Datos del solicitante">
             <dl className="grid gap-4 sm:grid-cols-2">
-              <Field label="Nombre">{request.name}</Field>
-              <Field label="Correo">{request.email}</Field>
-              <Field label="Teléfono">{request.userPhone}</Field>
-              <Field label="Rol del usuario">{request.userRole}</Field>
+              <DetailItem label="Nombre">{request.name}</DetailItem>
+              <DetailItem label="Correo">{request.email}</DetailItem>
+              <DetailItem label="Teléfono">{request.userPhone}</DetailItem>
+              <DetailItem label="Rol del usuario">{request.userRole}</DetailItem>
               <div>
                 <dt className="text-xs text-muted">Estado de cuenta</dt>
                 <dd className="mt-1">
@@ -303,16 +242,16 @@ function RequestDetail() {
 
           <AdminCard title="Datos del negocio">
             <dl className="grid gap-4 sm:grid-cols-2">
-              <Field label="Nombre comercial">{request.tradeName}</Field>
-              <Field label="Razón social">{request.legalName || 'No especificada'}</Field>
-              <Field label="Correo de contacto">{request.contactEmail}</Field>
-              <Field label="Teléfono">{request.phone}</Field>
-              {request.whatsapp && <Field label="WhatsApp">{request.whatsapp}</Field>}
+              <DetailItem label="Nombre comercial">{request.tradeName}</DetailItem>
+              <DetailItem label="Razón social">{request.legalName || 'No especificada'}</DetailItem>
+              <DetailItem label="Correo de contacto">{request.contactEmail}</DetailItem>
+              <DetailItem label="Teléfono">{request.phone}</DetailItem>
+              {request.whatsapp && <DetailItem label="WhatsApp">{request.whatsapp}</DetailItem>}
               {request.municipalityId && (
-                <Field label="Municipio ID">{request.municipalityId}</Field>
+                <DetailItem label="Municipio ID">{request.municipalityId}</DetailItem>
               )}
-              <Field label="Dirección">{request.address}</Field>
-              <Field label="Estado de la empresa">{request.companyStatus}</Field>
+              <DetailItem label="Dirección">{request.address}</DetailItem>
+              <DetailItem label="Estado de la empresa">{request.companyStatus}</DetailItem>
             </dl>
             <p className="mt-4 text-xs text-muted">Descripción</p>
             <p className="mt-0.5 text-sm text-ink">{request.description}</p>
@@ -337,7 +276,7 @@ function RequestDetail() {
             ) : (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {documents.map((doc) => (
-                  <DocumentItem
+                  <RequestDocumentCard
                     key={doc.id || `${doc.type}-${doc.objectKey || doc.url}`}
                     document={doc}
                     onPreview={setPreviewDoc}

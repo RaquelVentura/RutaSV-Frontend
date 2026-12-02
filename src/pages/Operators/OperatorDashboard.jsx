@@ -1,91 +1,240 @@
-import { Link } from 'react-router-dom'
-import { experiences, formatCurrency, reservations } from './operatorData.js'
-import ReservationStatus from './ReservationStatus.jsx'
+//PANEL DE RESUMEN OPERADOR
 
-const stats = [
-  { label: 'Ingresos este mes', value: formatCurrency(1240) },
-  { label: 'Reservas recibidas', value: '31' },
-  { label: 'Experiencias activas', value: '2' },
-]
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import { BarChart, ChartCard, DonutChart, LineChart } from '../../components/operator/Charts.jsx'
+import CuposCalendar from '../../components/operator/CuposCalendar.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
+import { formatCurrency, formatDuration } from '../../lib/formatters.js'
+import {
+  cancellationShare,
+  dayRangeLabel,
+  lastDays,
+  monthlyCumulative,
+  occupancy as computeOccupancy,
+  reservationsByDay,
+} from '../../lib/operatorMetrics.js'
+import { getDisplayName } from '../../lib/userMenu.js'
+
+// Las estadísticas, los gráficos, el calendario y las próximas reservas se muestran en cero:
+// los datos procesados (API de reportes) los conecta otra persona del equipo. Aquí solo se
+// listan las experiencias del operador.
+const noReservations = []
+const noAvailability = []
 
 function OperatorDashboard() {
-  return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <div className="lg:col-span-2">
-        <h1 className="text-[26px] font-bold leading-tight text-[#203940]">Resumen</h1>
-        <p className="mt-1 text-sm leading-5 text-muted">
-          Revisa cómo va tu negocio y mantente al día con tus viajeros.
-        </p>
-      </div>
+  const { user } = useAuth()
+  const [showStatistics, setShowStatistics] = useState(true)
+  const [calendarDate, setCalendarDate] = useState('')
+  const [experiences, setExperiences] = useState([])
+  const [errorMessage, setErrorMessage] = useState('')
 
-      <section aria-label="Resumen del negocio" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:col-span-2">
+  useEffect(() => {
+    let cancelled = false
+    getMyExperiences({ pageNumber: 1, pageSize: 100 })
+      .then((response) => {
+        if (!cancelled) setExperiences(response?.data ?? [])
+      })
+      .catch((error) => {
+        if (!cancelled) setErrorMessage(extractApiError(error, 'No se pudieron cargar tus experiencias.').message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const week = lastDays(7)
+  const dailyReservations = reservationsByDay(noReservations, week)
+  const dailyRevenue = week.map((day) => ({ label: day.label, value: 0 }))
+  const occupancyData = computeOccupancy(noAvailability)
+  const cancellations = cancellationShare(noReservations)
+  const evolution = monthlyCumulative(noReservations, 6)
+  const monthName = new Intl.DateTimeFormat('es-SV', { month: 'long', year: 'numeric' }).format(new Date())
+
+  const stats = [
+    { label: 'Reservas registradas', value: '0', detail: '0 confirmadas · 0 pendientes · 0 canceladas' },
+    { label: 'Ingresos confirmados', value: formatCurrency(0), detail: '0 viajeros confirmados o atendidos' },
+    { label: 'Ocupación', value: '0%', detail: '0 cupos asignados de 0' },
+    { label: 'Valoración', value: '— / 5', detail: '0 reseñas de viajeros' },
+  ]
+
+  const calendarMonth = { year: new Date().getFullYear(), month: new Date().getMonth() }
+
+  return (
+    <div className="space-y-7 lg:space-y-9">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-ink">Resumen</h1>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            Hola, {getDisplayName(user)}. Aquí tienes la actividad de tu negocio.
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-expanded={showStatistics}
+          aria-controls="operator-statistics"
+          onClick={() => setShowStatistics((visible) => !visible)}
+          className="rounded-full border border-black/15 bg-white px-4 py-2.5 text-sm font-bold text-brand transition hover:border-brand hover:bg-info-soft"
+        >
+          {showStatistics ? 'Ocultar estadísticas' : 'Mostrar estadísticas'}
+        </button>
+      </header>
+
+      {errorMessage && (
+        <FloatingNotice key={errorMessage} tone="error">
+          {errorMessage}
+        </FloatingNotice>
+      )}
+
+      <section
+        id="operator-statistics"
+        aria-label="Estadísticas del negocio"
+        hidden={!showStatistics}
+        className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4"
+      >
         {stats.map((stat) => (
-          <article key={stat.label} className="rounded-xl border border-[#e1e8e9] bg-white p-4 sm:p-5">
-            <p className="text-xs leading-5 text-muted">{stat.label}</p>
-            <p className="mt-2 text-2xl font-bold text-[#147c91]">{stat.value}</p>
+          <article
+            key={stat.label}
+            className="flex min-h-40 flex-col justify-between rounded-2xl border border-black/10 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-6"
+          >
+            <p className="text-sm font-medium text-muted">{stat.label}</p>
+            <p className="my-4 text-3xl font-extrabold tracking-tight text-ink">{stat.value}</p>
+            <p className="text-xs leading-5 text-muted">{stat.detail}</p>
           </article>
         ))}
       </section>
 
-      <section className="rounded-xl border border-[#e1e8e9] bg-white p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-[#203940]">Próximas reservas</h2>
-          <Link to="/operador/reservas" className="text-xs font-semibold text-[#147c91]">
-            Ver historial
+      <section aria-labelledby="operator-calendar-title" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="operator-calendar-title" className="text-lg font-bold text-ink">
+            Disponibilidad
+          </h2>
+          <Link to="/operador/cupos" className="text-sm font-semibold text-brand hover:text-brand-dark">
+            Editar cupos →
           </Link>
         </div>
-        <div className="mt-3 divide-y divide-[#e7eded]">
-          {reservations.slice(0, 2).map((reservation) => (
-            <article key={reservation.id} className="py-3 first:pt-1 last:pb-1">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-semibold text-[#203940]">{reservation.guest}</p>
-                  <p className="mt-1 text-xs leading-5 text-muted">{reservation.experience}</p>
-                  <p className="mt-1 text-xs text-muted">
-                    {reservation.date} · {reservation.guests}{' '}
-                    {reservation.guests === 1 ? 'viajero' : 'viajeros'}
-                  </p>
-                </div>
-                <ReservationStatus status={reservation.status} />
-              </div>
-            </article>
-          ))}
+        <CuposCalendar
+          rows={noAvailability}
+          selectedDate={calendarDate}
+          onSelect={setCalendarDate}
+          initialMonth={calendarMonth}
+        />
+      </section>
+
+      <section aria-labelledby="operator-charts-title" className="space-y-4">
+        <h2 id="operator-charts-title" className="text-lg font-bold capitalize text-ink">
+          Gráficos · {monthName}
+        </h2>
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <ChartCard
+            title="Reservas por día"
+            subtitle="0 reservas en los últimos 7 días"
+            badge={dayRangeLabel(week)}
+          >
+            <BarChart data={dailyReservations} label="Reservas por día" />
+          </ChartCard>
+          <ChartCard title="Ingresos por día" subtitle={`Total semanal: ${formatCurrency(0)}`} badge="USD">
+            <BarChart data={dailyRevenue} label="Ingresos por día" format={(value) => `$${value}`} />
+          </ChartCard>
+          <ChartCard
+            title="Ocupación"
+            subtitle={`${occupancyData.assigned} cupos asignados de ${occupancyData.total}`}
+            badge={`${occupancyData.percent}%`}
+          >
+            <DonutChart
+              percent={occupancyData.percent}
+              caption="ocupación"
+              items={[
+                { label: 'Asignados', value: occupancyData.assigned, color: '#087e9a' },
+                { label: 'Disponibles', value: occupancyData.free, color: '#dfe8eb' },
+              ]}
+            />
+          </ChartCard>
+          <div className="md:col-span-2 xl:col-span-2">
+            <ChartCard title="Evolución de reservas" subtitle="Reservas acumuladas · últimos 6 meses" badge="Histórico">
+              <LineChart data={evolution} label="Evolución de reservas acumuladas" />
+            </ChartCard>
+          </div>
+          <ChartCard
+            title="Reservas canceladas"
+            subtitle={`${cancellations.canceled} de ${cancellations.total} reservas se cancelaron`}
+            badge={`${cancellations.percent}%`}
+          >
+            <DonutChart
+              percent={cancellations.percent}
+              caption="canceladas"
+              accent="#9a641f"
+              items={[
+                { label: 'Canceladas', value: cancellations.canceled, color: '#9a641f' },
+                { label: 'Realizadas o vigentes', value: cancellations.kept, color: '#dfe8eb' },
+              ]}
+            />
+          </ChartCard>
         </div>
       </section>
 
-      <section className="rounded-xl border border-[#e1e8e9] bg-white p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-[#203940]">Mis experiencias</h2>
-          <Link to="/operador/experiencias" className="text-xs font-semibold text-[#147c91]">
-            Ver todas
-          </Link>
-        </div>
-        <div className="mt-3 space-y-3">
-          {experiences.slice(0, 2).map((experience) => (
-            <article key={experience.id} className="flex items-center gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#eaf5f6] text-xl" aria-hidden="true">
-                {experience.category === 'Aventura' ? '🌊' : '☕'}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[#203940]">{experience.title}</p>
-                <p className="mt-1 text-xs text-muted">
-                  {experience.location} · {formatCurrency(experience.price)} por persona
-                </p>
-              </div>
-            </article>
-          ))}
-        </div>
-        <Link
-          to="/operador/experiencias/nueva"
-          className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-[#dce4e5] px-4 text-sm font-semibold text-[#147c91] hover:bg-[#f3f8f8]"
-        >
-          + Agregar experiencia
-        </Link>
-      </section>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <section className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-ink">Próximas reservas</h2>
+              <p className="mt-1 text-sm text-muted">Actividad registrada de tus viajeros.</p>
+            </div>
+            <Link to="/operador/reservas" className="text-sm font-semibold text-brand hover:text-brand-dark">
+              Ver historial
+            </Link>
+          </div>
+          <p className="mt-5 rounded-xl border border-dashed border-black/15 p-5 text-sm text-muted">
+            Aún no tienes reservas registradas.
+          </p>
+        </section>
 
-      <p className="text-xs leading-5 text-muted lg:col-span-2">
-        Información de muestra. Conecta el backend para consultar tus datos reales.
-      </p>
+        <section className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-ink">Mis experiencias</h2>
+              <p className="mt-1 text-sm text-muted">Gestiona tus actividades publicadas.</p>
+            </div>
+            <Link to="/operador/experiencias" className="text-sm font-semibold text-brand hover:text-brand-dark">
+              Ver todas
+            </Link>
+          </div>
+          {experiences.length ? (
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {experiences.slice(0, 2).map((experience) => (
+                <article
+                  key={experience.id}
+                  className="flex min-w-0 items-center gap-4 rounded-xl border border-black/10 bg-canvas p-4"
+                >
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-info-soft text-2xl" aria-hidden="true">
+                    ✨
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-ink">{experience.title}</p>
+                    <p className="mt-1 text-xs leading-5 text-muted">
+                      {experience.municipalityName}, {experience.departmentName} ·{' '}
+                      {formatCurrency(experience.price, experience.currency)} por persona
+                      {experience.durationMinutes ? ` · ${formatDuration(experience.durationMinutes)}` : ''}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-5 rounded-xl border border-dashed border-black/15 p-5 text-sm text-muted">
+              Aún no has creado experiencias.
+            </p>
+          )}
+          <Link
+            to="/operador/experiencias/nueva"
+            className="mt-5 flex min-h-12 items-center justify-center rounded-xl border border-black/15 px-4 text-sm font-semibold text-brand transition hover:border-brand hover:bg-info-soft"
+          >
+            + Agregar experiencia
+          </Link>
+        </section>
+      </div>
     </div>
   )
 }

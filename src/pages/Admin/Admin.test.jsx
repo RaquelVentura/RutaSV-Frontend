@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App.jsx'
@@ -113,6 +113,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   cleanup()
   localStorage.clear()
 })
@@ -152,6 +153,84 @@ describe('Vistas de administrador', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /actividad reciente/i })).toBeInTheDocument()
     expect(await screen.findByText('Josue Antonio')).toBeInTheDocument()
+  })
+
+  it('mantiene visible la navegación de secciones en todas las páginas del panel', () => {
+    renderAt('/admin/usuarios')
+
+    const sections = within(screen.getByRole('navigation', { name: /secciones del panel/i }))
+    expect(sections.getByRole('link', { name: 'Usuarios' })).toHaveAttribute('aria-current', 'page')
+    expect(sections.getByRole('link', { name: 'Resumen' })).toHaveAttribute('href', '/admin')
+
+    fireEvent.click(sections.getByRole('link', { name: 'Resumen' }))
+    expect(screen.getByRole('heading', { name: /hola, administrador/i })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('navigation', { name: /secciones del panel/i })).getByRole('link', {
+        name: 'Resumen',
+      }),
+    ).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('mantiene el buscador y el mismo menú de usuario en el resumen y en las demás páginas', () => {
+    renderAt('/admin')
+
+    const searchName = '¿Qué vas a gestionar?'
+    expect(screen.getByRole('searchbox', { name: searchName })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /AR · Admin RutaSV/ }))
+    const menu = within(screen.getByRole('menu'))
+    expect(menu.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Mi perfil',
+      'Panel de administración',
+      'Ver sitio',
+      'Cerrar sesión',
+    ])
+
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: /secciones del panel/i })).getByRole('link', {
+        name: 'Usuarios',
+      }),
+    )
+    expect(screen.getByRole('searchbox', { name: searchName })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /AR · Admin RutaSV/ })).toBeInTheDocument()
+  })
+
+  it('el buscador del encabezado comparte el término con la lista de usuarios', () => {
+    renderAt('/admin/usuarios')
+
+    fireEvent.change(screen.getByRole('searchbox', { name: '¿Qué vas a gestionar?' }), {
+      target: { value: 'marta' },
+    })
+
+    expect(screen.getByRole('searchbox', { name: 'Buscar usuarios' })).toHaveValue('marta')
+  })
+
+  it('el buscador del encabezado filtra la cola de solicitudes', async () => {
+    renderAt('/admin/solicitudes')
+    await screen.findByText('Ecoparque El Espino')
+
+    fireEvent.change(screen.getByRole('searchbox', { name: '¿Qué vas a gestionar?' }), {
+      target: { value: 'zzz' },
+    })
+
+    expect(
+      screen.getByRole('heading', { name: /ninguna solicitud coincide con tu búsqueda/i }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Ecoparque El Espino')).not.toBeInTheDocument()
+  })
+
+  it('al buscar desde el resumen lleva a las solicitudes con la búsqueda aplicada', async () => {
+    renderAt('/admin')
+
+    const header = screen.getByRole('searchbox', { name: '¿Qué vas a gestionar?' })
+    fireEvent.change(header, { target: { value: 'Ecoparque' } })
+    fireEvent.submit(header.closest('form'))
+
+    expect(
+      await screen.findByRole('heading', { name: /solicitudes de operador/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Buscar solicitudes' })).toHaveValue('Ecoparque')
+    expect(await screen.findByText('Ecoparque El Espino')).toBeInTheDocument()
   })
 
   it('navega del dashboard a la cola de solicitudes', async () => {
@@ -250,6 +329,7 @@ describe('Vistas de administrador', () => {
       },
     })
 
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     renderAt(`/admin/solicitudes/${requestId}`)
 
     await screen.findByRole('heading', { name: /solicitud de josue antonio/i })
@@ -275,9 +355,16 @@ describe('Vistas de administrador', () => {
       )
     })
 
-    expect(
-      await screen.findByText(/solicitud rechazada\. se notificó/i),
-    ).toBeInTheDocument()
+    // El aviso sale en la página y como notificación emergente.
+    expect((await screen.findAllByText(/solicitud rechazada\. se notificó/i)).length).toBeGreaterThan(0)
+
+    // Tras unos segundos vuelve a la lista de solicitudes.
+    expect(screen.getByRole('heading', { name: /solicitud de josue antonio/i })).toBeInTheDocument()
+    await act(async () => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(await screen.findByRole('heading', { name: /solicitudes de operador/i })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /solicitud de josue antonio/i })).not.toBeInTheDocument()
   })
 
   it('avisa cuando la solicitud no existe', async () => {
@@ -287,17 +374,42 @@ describe('Vistas de administrador', () => {
     ).toBeInTheDocument()
   })
 
-  it('lista usuarios y filtra por rol', () => {
+  it('lista las cuentas reales de la API y filtra por rol', async () => {
+    api.get.mockResolvedValue({
+      data: [
+        { id: 'u1', firstName: 'Dana', lastName: 'Rojas', email: 'dana@correo.com', role: 'OPERADOR', status: 'ACTIVO', emailVerified: true, createdAt: '2026-11-10T10:00:00Z' },
+        { id: 'u2', firstName: 'Leo', lastName: 'Mena', email: 'leo@correo.com', role: 'VISITANTE', status: 'PENDIENTE_VERIFICACION', emailVerified: false, createdAt: '2026-11-09T10:00:00Z' },
+      ],
+    })
     renderAt('/admin/usuarios')
 
-    expect(screen.getByText('Ana López')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Rol'), { target: { value: 'OPERADOR' } })
+    expect(await screen.findByText('Dana Rojas')).toBeInTheDocument()
+    expect(api.get).toHaveBeenCalledWith('/users')
+    expect(screen.getByText('Leo Mena')).toBeInTheDocument()
 
-    expect(screen.queryByText('Ana López')).not.toBeInTheDocument()
-    expect(screen.getByText('Marta Rivas')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Rol'), { target: { value: 'OPERADOR' } })
+    expect(screen.queryByText('Leo Mena')).not.toBeInTheDocument()
+    expect(screen.getByText('Dana Rojas')).toBeInTheDocument()
   })
 
-  it('crea un usuario y vuelve a la lista con aviso', () => {
+  it('explica que el listado no está disponible si el servidor no lo ofrece', async () => {
+    api.get.mockRejectedValue({ response: { status: 404 } })
+    renderAt('/admin/usuarios')
+
+    expect(await screen.findByText(/El servidor aún no ofrece el listado/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('avisa cuando no hay usuarios', async () => {
+    api.get.mockResolvedValue({ data: [] })
+    renderAt('/admin/usuarios')
+
+    expect(await screen.findByText('Aún no hay usuarios para mostrar')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /crear usuario/i })).toBeInTheDocument()
+  })
+
+  it('crea un usuario y vuelve a la lista con aviso', async () => {
+    api.post.mockResolvedValue({ data: { token: 'token-de-la-cuenta-nueva' } })
     renderAt('/admin/usuarios')
     fireEvent.click(screen.getByRole('link', { name: /crear usuario/i }))
 
@@ -312,7 +424,12 @@ describe('Vistas de administrador', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: /^crear usuario$/i }))
 
+    expect(await screen.findByText(/usuario creado: ana mena/i)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /^usuarios$/i })).toBeInTheDocument()
-    expect(screen.getByText(/usuario creado: ana mena/i)).toBeInTheDocument()
+    expect(api.post).toHaveBeenCalledWith('/auth/register', expect.objectContaining({
+      email: 'ana.mena@correo.com',
+      firstName: 'Ana',
+      lastName: 'Mena',
+    }))
   })
 })

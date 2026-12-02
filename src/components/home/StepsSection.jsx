@@ -1,6 +1,6 @@
 import { steps } from '../../data/home.js'
-import Container from '../Container.jsx'
-import SectionHeading from '../SectionHeading.jsx'
+import Container from '../ui/Container.jsx'
+import SectionHeading from '../ui/SectionHeading.jsx'
 
 function StepsSection() {
   return (

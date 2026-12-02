@@ -1,6 +1,6 @@
 import editorialImage from '../../assets/home/editorial-cafe.jpg'
-import Container from '../Container.jsx'
-import LinkButton from '../LinkButton.jsx'
+import Container from '../ui/Container.jsx'
+import LinkButton from '../ui/LinkButton.jsx'
 
 function EditorialBanner() {
   return (

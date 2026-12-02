@@ -1,6 +1,6 @@
 import hostImage from '../../assets/home/anfitrion-surf.jpg'
-import Container from '../Container.jsx'
-import LinkButton from '../LinkButton.jsx'
+import Container from '../ui/Container.jsx'
+import LinkButton from '../ui/LinkButton.jsx'
 
 function OperatorCta() {
   return (

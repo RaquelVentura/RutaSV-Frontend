@@ -1,20 +1,17 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import Pill from '../../components/admin/Pill.jsx'
-import Button from '../../components/Button.jsx'
-import FormField from '../../components/FormField.jsx'
-import LinkButton from '../../components/LinkButton.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import Button from '../../components/ui/Button.jsx'
+import FormField from '../../components/forms/FormField.jsx'
+import LinkButton from '../../components/ui/LinkButton.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { notify } from '../../lib/notify.js'
 import { Roles } from '../../lib/roles.js'
 
 const accountLinks = [
   { to: '/perfil', label: 'Mi perfil', end: true },
-  { to: '/mis-reservas', label: 'Mis reservas' },
-  { to: '/favoritos', label: 'Favoritos' },
-  { to: '/perfil/configuracion', label: 'Configuración de la cuenta' },
-  { to: '/perfil/notificaciones', label: 'Notificaciones' },
-  { to: '/ayuda', label: 'Ayuda' },
+  { to: '/turista/mi-actividad/reservas', label: 'Mis reservas' },
+  { to: '/turista/mi-actividad/favoritos', label: 'Favoritos' },
 ]
 
 const roleTones = {
@@ -95,7 +92,7 @@ function Profile() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6 px-6 pt-6">
       <header>
         <p className="text-xs text-muted">Inicio / Mi perfil</p>
         <p className="mt-2 text-xs font-bold uppercase tracking-wide text-brand">

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import api from '../../config/axios'
 import { useAuth } from '../../context/AuthContext.jsx'
 
@@ -117,12 +118,8 @@ export default function EmailVerification() {
   }
 
   return (
-    <section className="mx-auto max-w-md rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
-      <Link to="/" className="text-xl font-bold text-[#087E9A]">
-        RutaSV
-      </Link>
-
-      <div className="mt-8 text-center">
+    <section className="flex h-full flex-col justify-center">
+      <div className="text-center">
         <div
           aria-hidden="true"
           className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-cyan-50 text-2xl text-[#087E9A]"
@@ -145,12 +142,9 @@ export default function EmailVerification() {
       </div>
 
       {errorMessage && (
-        <div
-          role="alert"
-          className="mt-6 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-        >
+        <FloatingNotice key={errorMessage} tone="error">
           {errorMessage}
-        </div>
+        </FloatingNotice>
       )}
 
       {successMessage && (
