@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import Pill from '../../components/admin/Pill.jsx'
+import Input from '../../components/forms/Input.jsx'
+import Select from '../../components/forms/Select.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import CuposCalendar from '../../components/operator/CuposCalendar.jsx'
 import {
   cancelAvailability,
   createAvailability,
@@ -46,6 +50,7 @@ function OperatorAvailability() {
   const [genFrom, setGenFrom] = useState('')
   const [genTo, setGenTo] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  const [selectedDate, setSelectedDate] = useState('')
 
   function loadData() {
     setReloadKey((k) => k + 1)
@@ -192,14 +197,28 @@ function OperatorAvailability() {
     }
   }
 
+  const calendarRows = availabilities
+    .filter((slot) => slot.status !== 'CANCELADA')
+    .map((slot) => ({
+      id: slot.id,
+      date: String(slot.date).slice(0, 10),
+      time: slot.startTime,
+      experienceId: slot.experienceId,
+      available: Number(slot.availableSpots ?? 0),
+      capacity: Number(slot.totalCapacity ?? 0),
+    }))
+  const firstDate = calendarRows.map((row) => row.date).sort()[0]
+  const monthBase = firstDate ? new Date(`${firstDate}T00:00:00`) : new Date()
+  const calendarMonth = { year: monthBase.getFullYear(), month: monthBase.getMonth() }
+  const daySlots = availabilities.filter((slot) => String(slot.date).slice(0, 10) === selectedDate)
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand">Agenda y cupos</p>
-          <h1 className="mt-1 text-3xl font-bold text-ink">Horarios y disponibilidad</h1>
-          <p className="mt-1 text-sm text-muted">
-            Administra fechas disponibles, cupos máximos, tarifas especiales y plantillas semanales.
+          <h1 className="text-3xl font-extrabold tracking-tight text-ink">Cupos</h1>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            Revisa y organiza los espacios disponibles en tus experiencias.
           </p>
         </div>
 
@@ -219,10 +238,75 @@ function OperatorAvailability() {
       </header>
 
       {errorBanner && (
-        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <FloatingNotice key={errorBanner} tone="error">
           {errorBanner}
-        </div>
+        </FloatingNotice>
       )}
+
+      <CuposCalendar
+        rows={calendarRows}
+        selectedDate={selectedDate}
+        onSelect={setSelectedDate}
+        initialMonth={calendarMonth}
+      />
+
+      <section aria-label="Fecha seleccionada" className="rounded-2xl bg-info-soft p-5 lg:p-7">
+        {selectedDate ? (
+          <>
+            <h2 className="text-lg font-bold capitalize text-ink">
+              {new Intl.DateTimeFormat('es-SV', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(
+                new Date(`${selectedDate}T00:00:00`),
+              )}
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              {daySlots.length === 0
+                ? 'No hay sesiones este día.'
+                : `${daySlots.length} ${daySlots.length === 1 ? 'sesión' : 'sesiones'} con cupos cargados.`}
+            </p>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {daySlots.map((slot) => {
+                const st = availabilityStatusMeta[slot.status] ?? { label: slot.status, tone: 'neutral' }
+                return (
+                  <article key={slot.id} className="flex flex-col justify-between rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-base font-bold text-ink">
+                        {slot.startTime} · {slot.experienceTitle}
+                      </p>
+                      <Pill tone={st.tone}>{st.label}</Pill>
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/10 pt-4">
+                      <span className="text-sm font-semibold text-brand">
+                        {slot.availableSpots} de {slot.totalCapacity} espacios disponibles
+                      </span>
+                      {slot.status !== 'CANCELADA' && (
+                        <span className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleBlock(slot)}
+                            className="rounded-full border border-black/15 px-4 py-2 text-sm font-semibold text-ink transition hover:border-brand"
+                          >
+                            {slot.status === 'BLOQUEADA' ? 'Reabrir' : 'Bloquear'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCancelSlot(slot)}
+                            aria-label={`Cancelar sesión de las ${slot.startTime}`}
+                            className="rounded-full border border-black/15 px-4 py-2 text-sm font-semibold text-danger transition hover:bg-danger-soft"
+                          >
+                            Cancelar sesión
+                          </button>
+                        </span>
+                      )}
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-muted">Selecciona un día del calendario para ver sus sesiones.</p>
+        )}
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Crear sesión puntual */}
@@ -236,38 +320,38 @@ function OperatorAvailability() {
               <label htmlFor="slot-date" className="mb-1 block text-xs font-semibold text-muted">
                 Fecha *
               </label>
-              <input
+              <Input size="sm"
                 id="slot-date"
                 type="date"
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+               
               />
             </div>
             <div>
               <label htmlFor="slot-start" className="mb-1 block text-xs font-semibold text-muted">
                 Inicio *
               </label>
-              <input
+              <Input size="sm"
                 id="slot-start"
                 type="time"
                 required
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+               
               />
             </div>
             <div>
               <label htmlFor="slot-end" className="mb-1 block text-xs font-semibold text-muted">
                 Fin
               </label>
-              <input
+              <Input size="sm"
                 id="slot-end"
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+               
               />
             </div>
           </div>
@@ -277,21 +361,21 @@ function OperatorAvailability() {
               <label htmlFor="slot-cap" className="mb-1 block text-xs font-semibold text-muted">
                 Cupo total *
               </label>
-              <input
+              <Input size="sm"
                 id="slot-cap"
                 type="number"
                 min="1"
                 required
                 value={totalCapacity}
                 onChange={(e) => setTotalCapacity(e.target.value)}
-                className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+               
               />
             </div>
             <div>
               <label htmlFor="slot-price" className="mb-1 block text-xs font-semibold text-muted">
                 Precio especial USD (opcional)
               </label>
-              <input
+              <Input size="sm"
                 id="slot-price"
                 type="number"
                 min="0"
@@ -299,7 +383,7 @@ function OperatorAvailability() {
                 value={specialPrice}
                 onChange={(e) => setSpecialPrice(e.target.value)}
                 placeholder="Usa precio base si vacío"
-                className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+               
               />
             </div>
           </div>
@@ -318,30 +402,30 @@ function OperatorAvailability() {
           <h2 className="text-lg font-bold text-ink">Plantillas semanales y generación masiva</h2>
 
           <form onSubmit={handleAddSchedule} className="grid gap-2 sm:grid-cols-4">
-            <select
+            <Select size="xs"
               value={schedDay}
               onChange={(e) => setSchedDay(e.target.value)}
-              className="rounded-xl border border-mist bg-canvas px-2.5 py-2 text-xs text-ink"
+             
             >
               {dayOfWeekLabels.map((label, idx) => (
                 <option key={label} value={idx}>
                   {label}
                 </option>
               ))}
-            </select>
-            <input
+            </Select>
+            <Input size="xs"
               type="time"
               value={schedStart}
               onChange={(e) => setSchedStart(e.target.value)}
-              className="rounded-xl border border-mist bg-canvas px-2.5 py-2 text-xs text-ink"
+             
             />
-            <input
+            <Input size="xs"
               type="number"
               min="1"
               value={schedCap}
               onChange={(e) => setSchedCap(e.target.value)}
               placeholder="Cupos"
-              className="rounded-xl border border-mist bg-canvas px-2.5 py-2 text-xs text-ink"
+             
             />
             <button
               type="submit"
@@ -372,19 +456,19 @@ function OperatorAvailability() {
           )}
 
           <form onSubmit={handleGenerateSlots} className="grid gap-2 border-t border-mist pt-3 sm:grid-cols-3">
-            <input
+            <Input size="xs"
               type="date"
               value={genFrom}
               onChange={(e) => setGenFrom(e.target.value)}
               aria-label="Generar desde"
-              className="rounded-xl border border-mist bg-canvas px-2.5 py-2 text-xs text-ink"
+             
             />
-            <input
+            <Input size="xs"
               type="date"
               value={genTo}
               onChange={(e) => setGenTo(e.target.value)}
               aria-label="Generar hasta"
-              className="rounded-xl border border-mist bg-canvas px-2.5 py-2 text-xs text-ink"
+             
             />
             <button
               type="submit"

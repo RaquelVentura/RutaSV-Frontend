@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import AdminCard from '../../components/admin/AdminCard.jsx'
-import Notice from '../../components/admin/Notice.jsx'
-import Pill from '../../components/admin/Pill.jsx'
-import Button from '../../components/Button.jsx'
-import FormField from '../../components/FormField.jsx'
-import LinkButton from '../../components/LinkButton.jsx'
-import SelectField from '../../components/SelectField.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import Button from '../../components/ui/Button.jsx'
+import FormField from '../../components/forms/FormField.jsx'
+import LinkButton from '../../components/ui/LinkButton.jsx'
+import SelectField from '../../components/forms/SelectField.jsx'
 import api from '../../config/axios'
 import { roleDescriptions } from '../../data/admin.js'
 import { extractBackendErrorMessage } from '../../lib/operatorRequests.js'
@@ -61,8 +61,12 @@ function CreateUser() {
         },
       })
     } catch (err) {
+      // Con un error del servidor la cuenta puede haberse guardado igual (por ejemplo, si
+      // falló el envío del correo de verificación): se avisa en lugar de dejarlo en duda.
       setError(
-        extractBackendErrorMessage(err, 'No se pudo crear el usuario. Inténtalo de nuevo.'),
+        err?.response?.status >= 500
+          ? 'El servidor respondió con un error. Es posible que la cuenta sí se haya creado (por ejemplo, si falló el envío del correo). Revisa la lista de usuarios antes de intentarlo de nuevo.'
+          : extractBackendErrorMessage(err, 'No se pudo crear el usuario. Inténtalo de nuevo.'),
       )
     } finally {
       setIsLoading(false)
@@ -119,7 +123,7 @@ function CreateUser() {
               Se enviará un correo de verificación a la dirección indicada.
             </p>
 
-            {error && <Notice tone="error">{error}</Notice>}
+            {error && <FloatingNotice key={error}>{error}</FloatingNotice>}
 
             <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-[1fr_2fr]">
               <LinkButton to="/admin/usuarios" variant="outline">

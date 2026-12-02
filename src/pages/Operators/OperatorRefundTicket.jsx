@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import Pill from '../../components/admin/Pill.jsx'
+import Textarea from '../../components/forms/Textarea.jsx'
+import Pill from '../../components/ui/Pill.jsx'
 import { completeRefund, getRefundByIdOrCode } from '../../lib/bookingApi.js'
 import { extractApiError } from '../../lib/catalogApi.js'
 import {
@@ -136,13 +137,13 @@ function OperatorRefundTicket() {
             <label htmlFor="refund-notes" className="block text-xs font-semibold text-muted">
               Observaciones del procesamiento
             </label>
-            <textarea
+            <Textarea size="sm"
               id="refund-notes"
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ej. Reembolso demo verificado y acreditado al visitante."
-              className="w-full rounded-xl border border-mist bg-canvas p-3 text-sm text-ink"
+             
             />
             <button
               type="button"

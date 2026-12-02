@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import UserMenu from '../UserMenu.jsx'
+import UserMenu from './UserMenu.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import useAdminSearch from '../../lib/useAdminSearch.js'
 import { getUserMenuItems, getUserMenuLabel } from '../../lib/userMenu.js'
-import SearchInput from './SearchInput.jsx'
+import SearchInput from '../ui/SearchInput.jsx'
 
 // Listas donde el buscador del encabezado filtra en vivo.
 const searchableRoutes = ['/admin/solicitudes', '/admin/usuarios', '/admin/operadores', '/admin/experiencias']

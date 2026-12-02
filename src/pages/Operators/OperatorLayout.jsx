@@ -1,7 +1,7 @@
 // Panel del operador: contiene la barra de navegación y el contenido de cada sección.
 
 import { Link, Outlet } from 'react-router-dom'
-import OperatorHeader from '../../components/operator/OperatorHeader.jsx'
+import OperatorHeader from '../../components/layout/OperatorHeader.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 
 function OperatorLayout() {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { GoogleLogin } from '@react-oauth/google';
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import GoogleSignIn from '../../components/auth/GoogleSignIn.jsx';
 import api from '../../config/axios';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Roles } from '../../lib/roles.js';
@@ -132,12 +133,9 @@ export default function Login() {
       </div>
 
       {notice && (
-        <p
-          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
-          role="status"
-        >
+        <FloatingNotice key={notice} tone="error">
           {notice}
-        </p>
+        </FloatingNotice>
       )}
 
       {/* Formulario: campos arriba y acciones ancladas abajo */}
@@ -219,7 +217,7 @@ export default function Login() {
           </div>
 
           <div className="flex justify-center">
-            <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} />
+            <GoogleSignIn onSuccess={handleGoogleSuccess} onError={handleGoogleError} />
           </div>
 
           <p className="pt-1 text-center text-xs text-muted">

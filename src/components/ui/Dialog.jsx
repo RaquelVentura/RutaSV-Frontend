@@ -1,6 +1,9 @@
 import { useEffect, useId } from 'react'
 
-function Dialog({ title, onClose, children }) {
+const sizes = { md: 'max-w-md', lg: 'max-w-lg' }
+
+// Ventana modal: se cierra con Escape; el título es lo que la nombra para los lectores de pantalla.
+function Dialog({ title, onClose, size = 'md', children }) {
   const titleId = useId()
 
   useEffect(() => {
@@ -17,7 +20,7 @@ function Dialog({ title, onClose, children }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-xl"
+        className={`max-h-[90vh] w-full ${sizes[size]} overflow-y-auto rounded-2xl bg-surface p-6 shadow-xl`}
       >
         <h2 id={titleId} className="text-xl font-bold text-ink">
           {title}

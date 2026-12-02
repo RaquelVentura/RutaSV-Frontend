@@ -1,10 +1,12 @@
 // Panel del admin: todas las experiencias del catálogo, con búsqueda y filtro de estado.
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
-import FilterSelect from '../../components/admin/FilterSelect.jsx'
-import Pill from '../../components/admin/Pill.jsx'
-import SearchInput from '../../components/admin/SearchInput.jsx'
+import FilterSelect from '../../components/ui/FilterSelect.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import SearchInput from '../../components/ui/SearchInput.jsx'
 import { extractApiError, getMyExperiences, resolveAssetUrl } from '../../lib/catalogApi.js'
 import { experienceStatusMeta, formatCurrency } from '../../lib/formatters.js'
 import useAdminSearch from '../../lib/useAdminSearch.js'
@@ -83,9 +85,9 @@ function AdminExperiences() {
       </section>
 
       {errorBanner && (
-        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <FloatingNotice key={errorBanner} tone="error">
           {errorBanner}
-        </div>
+        </FloatingNotice>
       )}
 
       {loading ? (
@@ -95,10 +97,7 @@ function AdminExperiences() {
           ))}
         </div>
       ) : visible.length === 0 ? (
-        <div className="rounded-2xl border border-mist bg-surface px-6 py-16 text-center">
-          <h2 className="text-sm font-bold text-ink">Ninguna experiencia coincide con tu búsqueda</h2>
-          <p className="mt-1 text-xs text-muted">Prueba con otros filtros.</p>
-        </div>
+        <EmptyState size="compact" title="Ninguna experiencia coincide con tu búsqueda" description="Prueba con otros filtros." />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Experiencias">
           {visible.map((item) => {

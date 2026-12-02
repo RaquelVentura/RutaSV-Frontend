@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import ExperienceCard from '../../components/ExperienceCard.jsx'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import ExperienceCard from '../../components/cards/ExperienceCard.jsx'
+import MiActividadShell from '../../components/tourist/MiActividadShell.jsx'
 import { getMyFavorites, removeFavorite } from '../../lib/bookingApi.js'
 import { extractApiError } from '../../lib/catalogApi.js'
 import { formatDuration } from '../../lib/formatters.js'
@@ -45,27 +47,15 @@ function ActivityFavorites() {
   }
 
   return (
-    <div className="w-full space-y-6 px-6 py-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand">Mi actividad</p>
-          <h1 className="mt-1 text-3xl font-bold text-ink">Experiencias favoritas</h1>
-          <p className="mt-1 text-sm text-muted">
-            Guarda las actividades que quieres reservar más adelante.
-          </p>
-        </div>
-        <Link
-          to="/turista/mi-actividad/reservas"
-          className="rounded-full border border-mist bg-surface px-5 py-3 text-sm font-semibold text-ink transition hover:border-brand hover:text-brand"
-        >
-          Mis reservas
-        </Link>
-      </header>
+    <MiActividadShell>
+      <p className="text-base font-bold text-ink">
+        {favorites.length} {favorites.length === 1 ? 'experiencia guardada' : 'experiencias guardadas'}
+      </p>
 
       {errorMessage && (
-        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <FloatingNotice key={errorMessage} tone="error">
           {errorMessage}
-        </div>
+        </FloatingNotice>
       )}
 
       {loading ? (
@@ -75,20 +65,13 @@ function ActivityFavorites() {
           ))}
         </div>
       ) : favorites.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-mist bg-surface p-12 text-center">
-          <p className="text-lg font-bold text-ink">Todavía no has guardado favoritos</p>
-          <p className="mt-1 text-sm text-muted">
-            Toca el ícono de corazón en cualquier experiencia para tenerla siempre a mano.
-          </p>
-          <Link
-            to="/experiencias"
-            className="mt-5 inline-block rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white"
-          >
-            Explorar experiencias
-          </Link>
-        </div>
+        <EmptyState
+          title="Todavía no has guardado favoritos"
+          description="Toca el ícono de corazón en cualquier experiencia para tenerla siempre a mano."
+          action={{ to: '/experiencias', label: 'Explorar experiencias' }}
+        />
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2">
           {favorites.map(({ experienceId, experience }) => (
             <ExperienceCard
               key={experienceId}
@@ -106,7 +89,7 @@ function ActivityFavorites() {
           ))}
         </div>
       )}
-    </div>
+    </MiActividadShell>
   )
 }
 

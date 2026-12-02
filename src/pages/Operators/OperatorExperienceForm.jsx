@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import Input from '../../components/forms/Input.jsx'
+import Select from '../../components/forms/Select.jsx'
+import Textarea from '../../components/forms/Textarea.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import LeafletMap from '../../components/map/LeafletMap.jsx'
 import {
   createExperience,
@@ -333,7 +337,7 @@ function OperatorExperienceForm() {
       </header>
 
       {errorBanner && (
-        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <FloatingNotice key={errorBanner} tone="error">
           <p className="font-semibold">{errorBanner}</p>
           {missingFields.length > 0 && (
             <ul className="mt-2 list-disc pl-5 text-xs">
@@ -342,7 +346,7 @@ function OperatorExperienceForm() {
               ))}
             </ul>
           )}
-        </div>
+        </FloatingNotice>
       )}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
@@ -354,14 +358,14 @@ function OperatorExperienceForm() {
               <label htmlFor="exp-title" className="mb-1 block text-xs font-semibold text-muted">
                 Título de la experiencia *
               </label>
-              <input
+              <Input
                 id="exp-title"
                 type="text"
                 maxLength={150}
                 value={form.title}
                 onChange={(e) => handleFieldChange('title', e.target.value)}
                 placeholder="Ej. Clase de surf al atardecer en Playa El Tunco"
-                className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+               
               />
             </div>
 
@@ -369,14 +373,14 @@ function OperatorExperienceForm() {
               <label htmlFor="exp-short" className="mb-1 block text-xs font-semibold text-muted">
                 Descripción corta (máx. 300 caracteres) *
               </label>
-              <input
+              <Input
                 id="exp-short"
                 type="text"
                 maxLength={300}
                 value={form.shortDescription}
                 onChange={(e) => handleFieldChange('shortDescription', e.target.value)}
                 placeholder="Resumen atractivo que aparece en las tarjetas del catálogo"
-                className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+               
               />
             </div>
 
@@ -422,39 +426,39 @@ function OperatorExperienceForm() {
                 <label htmlFor="exp-includes" className="mb-1 block text-xs font-semibold text-muted">
                   Qué incluye
                 </label>
-                <textarea
+                <Textarea size="xs"
                   id="exp-includes"
                   rows={3}
                   value={form.includes}
                   onChange={(e) => handleFieldChange('includes', e.target.value)}
                   placeholder="Un elemento por línea"
-                  className="w-full rounded-xl border border-mist bg-canvas p-3 text-xs text-ink"
+                 
                 />
               </div>
               <div>
                 <label htmlFor="exp-excludes" className="mb-1 block text-xs font-semibold text-muted">
                   No incluye
                 </label>
-                <textarea
+                <Textarea size="xs"
                   id="exp-excludes"
                   rows={3}
                   value={form.excludes}
                   onChange={(e) => handleFieldChange('excludes', e.target.value)}
                   placeholder="Un elemento por línea"
-                  className="w-full rounded-xl border border-mist bg-canvas p-3 text-xs text-ink"
+                 
                 />
               </div>
               <div>
                 <label htmlFor="exp-bring" className="mb-1 block text-xs font-semibold text-muted">
                   Qué llevar
                 </label>
-                <textarea
+                <Textarea size="xs"
                   id="exp-bring"
                   rows={3}
                   value={form.whatToBring}
                   onChange={(e) => handleFieldChange('whatToBring', e.target.value)}
                   placeholder="Bloqueador, agua, calzado cómodo..."
-                  className="w-full rounded-xl border border-mist bg-canvas p-3 text-xs text-ink"
+                 
                 />
               </div>
             </div>
@@ -468,55 +472,55 @@ function OperatorExperienceForm() {
                 <label htmlFor="exp-price" className="mb-1 block text-xs font-semibold text-muted">
                   Precio USD *
                 </label>
-                <input
+                <Input size="sm"
                   id="exp-price"
                   type="number"
                   min="0"
                   step="0.01"
                   value={form.price}
                   onChange={(e) => handleFieldChange('price', e.target.value)}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
               <div>
                 <label htmlFor="exp-duration" className="mb-1 block text-xs font-semibold text-muted">
                   Duración (min)
                 </label>
-                <input
+                <Input size="sm"
                   id="exp-duration"
                   type="number"
                   min="15"
                   value={form.durationMinutes}
                   onChange={(e) => handleFieldChange('durationMinutes', e.target.value)}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
               <div>
                 <label htmlFor="exp-difficulty" className="mb-1 block text-xs font-semibold text-muted">
                   Dificultad
                 </label>
-                <select
+                <Select size="sm"
                   id="exp-difficulty"
                   value={form.difficulty}
                   onChange={(e) => handleFieldChange('difficulty', e.target.value)}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 >
                   <option value="">No aplica</option>
                   <option value="FACIL">Fácil</option>
                   <option value="MODERADA">Moderada</option>
                   <option value="DIFICIL">Difícil</option>
-                </select>
+                </Select>
               </div>
               <div>
                 <label htmlFor="exp-lang" className="mb-1 block text-xs font-semibold text-muted">
                   Idioma
                 </label>
-                <input
+                <Input size="sm"
                   id="exp-lang"
                   type="text"
                   value={form.serviceLanguage}
                   onChange={(e) => handleFieldChange('serviceLanguage', e.target.value)}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
             </div>
@@ -526,13 +530,13 @@ function OperatorExperienceForm() {
                 <label htmlFor="exp-min" className="mb-1 block text-xs font-semibold text-muted">
                   Mínimo de personas *
                 </label>
-                <input
+                <Input size="sm"
                   id="exp-min"
                   type="number"
                   min="1"
                   value={form.minPeople}
                   onChange={(e) => handleFieldChange('minPeople', e.target.value)}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
               <div>
@@ -553,14 +557,14 @@ function OperatorExperienceForm() {
                 <label htmlFor="exp-age" className="mb-1 block text-xs font-semibold text-muted">
                   Edad mínima
                 </label>
-                <input
+                <Input size="sm"
                   id="exp-age"
                   type="number"
                   min="0"
                   value={form.minAge}
                   onChange={(e) => handleFieldChange('minAge', e.target.value)}
                   placeholder="Opcional"
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
             </div>
@@ -593,11 +597,11 @@ function OperatorExperienceForm() {
                 <label htmlFor="exp-dept" className="mb-1 block text-xs font-semibold text-muted">
                   Departamento *
                 </label>
-                <select
+                <Select
                   id="exp-dept"
                   value={form.departmentId}
                   onChange={(e) => handleDepartmentChange(e.target.value)}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2.5 text-sm text-ink"
+                 
                 >
                   <option value="">Selecciona un departamento</option>
                   {departments.map((d) => (
@@ -605,7 +609,7 @@ function OperatorExperienceForm() {
                       {d.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label htmlFor="exp-muni" className="mb-1 block text-xs font-semibold text-muted">
@@ -632,14 +636,14 @@ function OperatorExperienceForm() {
               <label htmlFor="exp-address" className="mb-1 block text-xs font-semibold text-muted">
                 Dirección de referencia / punto de encuentro
               </label>
-              <input
+              <Input
                 id="exp-address"
                 type="text"
                 maxLength={300}
                 value={form.referenceAddress}
                 onChange={(e) => handleFieldChange('referenceAddress', e.target.value)}
                 placeholder="Ej. Calle principal de Playa El Tunco, frente al malecón"
-                className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+               
               />
             </div>
 

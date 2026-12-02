@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import PageMessage from '../../components/ui/PageMessage.jsx'
 import { getReservationById } from '../../lib/bookingApi.js'
 import { extractApiError, resolveAssetUrl } from '../../lib/catalogApi.js'
 import { formatCurrency, formatDateReadable, reservationStatusMeta } from '../../lib/formatters.js'
@@ -42,18 +43,11 @@ function ReservationConfirmation() {
 
   if (!reservation) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-16 text-center">
-        <h1 className="text-3xl font-bold text-ink">Comprobante no disponible</h1>
-        <p className="mt-2 text-sm text-muted">
-          {errorMessage || 'Puedes revisar todas tus reservas desde tu historial.'}
-        </p>
-        <Link
-          to="/turista/mi-actividad/reservas"
-          className="mt-6 inline-block rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white"
-        >
-          Ir a Mis reservas
-        </Link>
-      </div>
+      <PageMessage
+        title="Comprobante no disponible"
+        description={errorMessage || 'Puedes revisar todas tus reservas desde tu historial.'}
+        action={{ to: '/turista/mi-actividad/reservas', label: 'Ir a Mis reservas' }}
+      />
     )
   }
 

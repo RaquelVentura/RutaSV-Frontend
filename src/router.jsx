@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import ProtectedRoute from './components/ProtectedRoute.jsx'
+import ProtectedRoute from './components/routing/ProtectedRoute.jsx'
 import AdminLayout from './layouts/AdminLayout.jsx'
 import AuthLayout from './layouts/AuthLayout.jsx'
 import MainLayout from './layouts/MainLayout.jsx'

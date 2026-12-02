@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import Button from '../Button.jsx'
-import Container from '../Container.jsx'
-import FormField from '../FormField.jsx'
+import Button from '../ui/Button.jsx'
+import Container from '../ui/Container.jsx'
+import FormField from '../forms/FormField.jsx'
 
 function NewsletterSection() {
   const [email, setEmail] = useState('')

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { resolveAssetUrl } from '../lib/catalogApi.js'
+import { resolveAssetUrl } from '../../lib/catalogApi.js'
 
 const placeholderImage =
   'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=70'

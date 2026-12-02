@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AdminCard from '../../components/admin/AdminCard.jsx'
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
-import Avatar from '../../components/admin/Avatar.jsx'
-import Pill from '../../components/admin/Pill.jsx'
-import LinkButton from '../../components/LinkButton.jsx'
+import Avatar from '../../components/ui/Avatar.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import LinkButton from '../../components/ui/LinkButton.jsx'
 import { getMyExperiences } from '../../lib/catalogApi.js'
 import {
   getOperatorRequests,

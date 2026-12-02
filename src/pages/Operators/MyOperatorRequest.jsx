@@ -1,87 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import Dialog from '../../components/admin/Dialog.jsx'
-import Pill from '../../components/admin/Pill.jsx'
+import RequestDocumentCard from '../../components/operator/RequestDocumentCard.jsx'
+import DetailItem from '../../components/ui/DetailItem.jsx'
+import Dialog from '../../components/ui/Dialog.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import Pill from '../../components/ui/Pill.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import {
-  DocumentTypeLabels,
   extractBackendErrorMessage,
   formatShortDate,
   getMyOperatorRequest,
   normalizeOperatorRequest,
-  OperatorRequestDocumentType,
   OperatorRequestStatus,
-  resolveDocumentImageUrl,
   StatusMeta,
 } from '../../lib/operatorRequests.js'
-
-function DetailItem({ label, children }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium text-stone-500">{label}</dt>
-      <dd className="mt-0.5 text-sm font-semibold text-stone-900">{children}</dd>
-    </div>
-  )
-}
-
-function VisitorDocumentCard({ document, onPreview }) {
-  const [imageError, setImageError] = useState(false)
-  const typeKey = String(document.type || 'OTRO').toUpperCase()
-  const label = DocumentTypeLabels[typeKey] || typeKey
-  const reference = document.objectKey || document.url || 'Documento adjunto'
-  const isSocialLink = typeKey === OperatorRequestDocumentType.ENLACE_REDES
-  const imageUrl = resolveDocumentImageUrl(document)
-
-  return (
-    <div className="flex flex-col justify-between rounded-2xl border border-stone-200 bg-stone-50 p-3.5">
-      <div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-stone-900">{label}</span>
-          <Pill tone="info">{typeKey}</Pill>
-        </div>
-
-        {isSocialLink && document.url ? (
-          <a
-            href={document.url}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-2 block truncate text-xs font-semibold text-[#087E9A] hover:underline"
-          >
-            {document.url}
-          </a>
-        ) : imageUrl && !imageError ? (
-          <div className="mt-3 overflow-hidden rounded-xl border border-stone-200 bg-white">
-            <button
-              type="button"
-              onClick={() => onPreview?.({ label, imageUrl, reference })}
-              className="group relative block w-full text-left focus:outline-none"
-              title="Haz clic para ampliar la imagen"
-            >
-              <img
-                src={imageUrl}
-                alt={label}
-                onError={() => setImageError(true)}
-                className="h-44 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-              />
-              <span className="absolute right-2 bottom-2 rounded-md bg-black/65 px-2 py-1 text-[11px] font-semibold text-white">
-                Ampliar
-              </span>
-            </button>
-          </div>
-        ) : (
-          <div className="mt-3 rounded-xl border border-dashed border-stone-300 bg-white p-3 text-xs text-stone-600">
-            Vista previa no disponible en el servidor. Haz clic en «Modificar solicitud» para
-            volver a subir este archivo.
-          </div>
-        )}
-      </div>
-
-      <p className="mt-2 truncate text-xs text-stone-500" title={reference}>
-        {reference}
-      </p>
-    </div>
-  )
-}
 
 export default function MyOperatorRequest() {
   const { user, refreshSession } = useAuth()
@@ -237,12 +169,9 @@ export default function MyOperatorRequest() {
   return (
     <section className="w-full space-y-6 px-6 pt-6">
       {noticeMessage && (
-        <div
-          role="status"
-          className="rounded-2xl border border-emerald-300 bg-emerald-50 px-5 py-4 text-sm font-semibold text-emerald-900 shadow-xs"
-        >
-          {noticeMessage}
-        </div>
+        <FloatingNotice key={noticeMessage} tone="success" duration={7000}>
+          <p className="font-semibold">{noticeMessage}</p>
+        </FloatingNotice>
       )}
 
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-xs">
@@ -275,14 +204,14 @@ export default function MyOperatorRequest() {
       </div>
 
       {status === OperatorRequestStatus.PENDIENTE && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+        <FloatingNotice key="solicitud-en-revision" tone="warning" duration={9000}>
           <p className="font-bold">Tu solicitud está en revisión</p>
           <p className="mt-1 text-xs sm:text-sm">
             Nuestro equipo de administración está verificando los datos de{' '}
             <strong>{request.tradeName}</strong>. Si necesitas actualizar algún dato o volver a
             subir tus fotografías, puedes usar el botón «Modificar solicitud».
           </p>
-        </div>
+        </FloatingNotice>
       )}
 
       {status === OperatorRequestStatus.RECHAZADA && (
@@ -387,10 +316,11 @@ export default function MyOperatorRequest() {
             ) : (
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {documents.map((doc) => (
-                  <VisitorDocumentCard
+                  <RequestDocumentCard
                     key={doc.id || `${doc.type}-${doc.objectKey || doc.url}`}
                     document={doc}
                     onPreview={setPreviewDoc}
+                    viewer="owner"
                   />
                 ))}
               </div>

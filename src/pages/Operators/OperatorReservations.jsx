@@ -1,7 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import FilterSelect from '../../components/admin/FilterSelect.jsx'
-import Pill from '../../components/admin/Pill.jsx'
+import Dialog from '../../components/ui/Dialog.jsx'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import Input from '../../components/forms/Input.jsx'
+import Select from '../../components/forms/Select.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import FilterSelect from '../../components/ui/FilterSelect.jsx'
+import Pill from '../../components/ui/Pill.jsx'
 import {
   cancelReservation,
   completeReservation,
@@ -15,6 +20,7 @@ import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
 import {
   formatCurrency,
   formatDateReadable,
+  formatDateTimeReadable,
   paymentStatusMeta,
   reservationStatusMeta,
 } from '../../lib/formatters.js'
@@ -33,6 +39,7 @@ const filterOptions = [
 function OperatorReservations() {
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = useState('')
+  const [order, setOrder] = useState('antiguas')
   const [reservations, setReservations] = useState([])
   const [loading, setLoading] = useState(true)
   const [errorBanner, setErrorBanner] = useState('')
@@ -85,6 +92,14 @@ function OperatorReservations() {
       cancelled = true
     }
   }, [statusFilter, search, reloadKey])
+
+  // Orden por fecha de registro: así se sigue la secuencia en la que fueron llegando.
+  const ordered = useMemo(() => {
+    const list = [...reservations].sort(
+      (a, b) => new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime(),
+    )
+    return order === 'recientes' ? list.reverse() : list
+  }, [reservations, order])
 
   async function openInPersonModal() {
     setShowInPersonModal(true)
@@ -217,10 +232,9 @@ function OperatorReservations() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand">Gestión de reservas</p>
-          <h1 className="mt-1 text-3xl font-bold text-ink">Reservas recibidas</h1>
-          <p className="mt-1 text-sm text-muted">
-            Confirma, rechaza, completa, cancela o registra reservas presenciales con control de cupos.
+          <h1 className="text-3xl font-extrabold tracking-tight text-ink">Historial de Reservas</h1>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            Consulta las reservas y los detalles de tus viajeros. Confirma, rechaza, completa o cancela con control de cupos.
           </p>
         </div>
         <button
@@ -241,6 +255,17 @@ function OperatorReservations() {
           className="min-h-12 md:w-56"
         />
 
+        <FilterSelect
+          label="Orden de las reservas"
+          options={[
+            { value: 'antiguas', label: 'Orden: más antiguas primero' },
+            { value: 'recientes', label: 'Orden: más recientes primero' },
+          ]}
+          value={order}
+          onChange={(event) => setOrder(event.target.value)}
+          className="min-h-12 md:w-64"
+        />
+
         <input
           type="search"
           value={search}
@@ -252,9 +277,9 @@ function OperatorReservations() {
       </div>
 
       {errorBanner && (
-        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <FloatingNotice key={errorBanner} tone="error">
           {errorBanner}
-        </div>
+        </FloatingNotice>
       )}
 
       {loading ? (
@@ -264,116 +289,128 @@ function OperatorReservations() {
           ))}
         </div>
       ) : reservations.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-mist bg-surface p-12 text-center text-sm text-muted">
-          No se encontraron reservas con los criterios actuales.
-        </div>
+        <EmptyState description="No se encontraron reservas con los criterios actuales." />
       ) : (
-        <div className="space-y-4">
-          {reservations.map((res) => {
-            const st = reservationStatusMeta[res.status] ?? { label: res.status, tone: 'neutral' }
-            const pay = paymentStatusMeta[res.paymentStatus] ?? { label: res.paymentStatus, tone: 'neutral' }
-            const isBusy = busyId === res.id
+        <div className="overflow-x-auto rounded-2xl border border-mist bg-surface">
+          <table className="w-full min-w-[960px] text-left text-sm" aria-label="Reservas">
+            <thead className="border-b border-mist bg-canvas text-xs uppercase text-muted">
+              <tr>
+                <th scope="col" className="px-4 py-3">#</th>
+                <th scope="col" className="px-4 py-3">Reserva</th>
+                <th scope="col" className="px-4 py-3">Viajero</th>
+                <th scope="col" className="px-4 py-3">Experiencia</th>
+                <th scope="col" className="px-4 py-3">Actividad</th>
+                <th scope="col" className="px-4 py-3">Personas</th>
+                <th scope="col" className="px-4 py-3">Total</th>
+                <th scope="col" className="px-4 py-3">Estado</th>
+                <th scope="col" className="px-4 py-3">Acciones</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-mist">
+              {ordered.map((res, index) => {
+                const st = reservationStatusMeta[res.status] ?? { label: res.status, tone: 'neutral' }
+                const pay = paymentStatusMeta[res.paymentStatus] ?? { label: res.paymentStatus, tone: 'neutral' }
+                const isBusy = busyId === res.id
 
-            return (
-              <article key={res.id} className="rounded-2xl border border-mist bg-surface p-5">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-brand">
-                        {res.reservationCode}
-                      </span>
-                      <Pill tone={st.tone}>{st.label}</Pill>
-                      <Pill tone={pay.tone}>{pay.label}</Pill>
-                      <span className="rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-muted">
+                return (
+                  <tr key={res.id} className="align-top">
+                    <td className="px-4 py-3 text-xs font-semibold text-muted">{index + 1}</td>
+                    <td className="px-4 py-3">
+                      <p className="font-mono text-xs font-bold text-brand">{res.reservationCode}</p>
+                      <p className="mt-1 text-xs text-muted">
+                        Registrada {formatDateTimeReadable(res.createdAt)}
+                      </p>
+                      <span className="mt-1 inline-block rounded-full bg-canvas px-2 py-0.5 text-[11px] font-semibold text-muted">
                         {res.source}
                       </span>
-                    </div>
-                    <h2 className="text-lg font-bold text-ink">{res.experienceTitle}</h2>
-                    <p className="text-sm text-muted">
-                      <strong className="text-ink">{res.contactName}</strong>
-                      {res.contactEmail ? ` · ${res.contactEmail}` : ''}
-                      {res.contactPhone ? ` · ${res.contactPhone}` : ''}
-                    </p>
-                    <p className="text-xs text-muted">
-                      {formatDateReadable(res.activityDate)} · {res.startTime} · {res.peopleCount}{' '}
-                      {res.peopleCount === 1 ? 'persona' : 'personas'} ·{' '}
-                      <strong className="text-ink">{formatCurrency(res.total, res.currency)}</strong>
-                    </p>
-                    {res.specialNotes && (
-                      <p className="text-xs italic text-muted">Nota: {res.specialNotes}</p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {res.status === 'PENDIENTE' && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleConfirm(res)}
-                          className="rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-50"
-                        >
-                          Confirmar
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleReject(res)}
-                          className="rounded-full border border-danger/40 px-3.5 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
-                        >
-                          Rechazar
-                        </button>
-                      </>
-                    )}
-                    {res.status === 'CONFIRMADA' && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleComplete(res)}
-                          className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-                        >
-                          Completar
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleOperatorCancel(res)}
-                          className="rounded-full border border-danger/40 px-3.5 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
-                        >
-                          Cancelar (100 %)
-                        </button>
-                      </>
-                    )}
-                    {res.refund && (
-                      <Link
-                        to={`/operador/reservas/reembolso/${res.refund.refundCode}`}
-                        className="rounded-full border border-brand px-3.5 py-1.5 text-xs font-bold text-brand hover:bg-brand hover:text-white"
-                      >
-                        Ticket {res.refund.refundCode}
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              </article>
-            )
-          })}
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-ink">{res.contactName}</p>
+                      <p className="mt-1 text-xs text-muted">
+                        {[res.contactEmail, res.contactPhone].filter(Boolean).join(' · ')}
+                      </p>
+                      {res.specialNotes && <p className="mt-1 text-xs italic text-muted">Nota: {res.specialNotes}</p>}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-ink">{res.experienceTitle}</td>
+                    <td className="px-4 py-3 text-muted">
+                      {formatDateReadable(res.activityDate)}
+                      <span className="block text-xs">
+                        {res.startTime}
+                        {res.endTime ? ` – ${res.endTime}` : ''}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-ink">{res.peopleCount}</td>
+                    <td className="px-4 py-3 font-semibold text-ink">{formatCurrency(res.total, res.currency)}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-col items-start gap-1">
+                        <Pill tone={st.tone}>{st.label}</Pill>
+                        <Pill tone={pay.tone}>{pay.label}</Pill>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {res.status === 'PENDIENTE' && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleConfirm(res)}
+                              className="rounded-full bg-brand px-3.5 py-1.5 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-50"
+                            >
+                              Confirmar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleReject(res)}
+                              className="rounded-full border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
+                            >
+                              Rechazar
+                            </button>
+                          </>
+                        )}
+                        {res.status === 'CONFIRMADA' && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleComplete(res)}
+                              className="rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                            >
+                              Completar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleOperatorCancel(res)}
+                              className="rounded-full border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
+                            >
+                              Cancelar (100 %)
+                            </button>
+                          </>
+                        )}
+                        {res.refund && (
+                          <Link
+                            to={`/operador/reservas/reembolso/${res.refund.refundCode}`}
+                            className="rounded-full border border-brand px-3 py-1.5 text-xs font-bold text-brand hover:bg-brand hover:text-white"
+                          >
+                            Ticket {res.refund.refundCode}
+                          </Link>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
       {/* Modal reserva presencial */}
       {showInPersonModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Registrar reserva presencial"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
-        >
-          <form
-            onSubmit={handleCreateInPerson}
-            className="w-full max-w-lg space-y-4 rounded-2xl bg-surface p-6 shadow-xl"
-          >
-            <h2 className="text-xl font-bold text-ink">Nueva reserva presencial (RF-O12)</h2>
+        <Dialog title="Nueva reserva presencial (RF-O12)" size="lg" onClose={() => setShowInPersonModal(false)}>
+          <form onSubmit={handleCreateInPerson} className="mt-4 space-y-4">
             <p className="text-xs text-muted">
               Descuenta cupos en tiempo real y queda confirmada de inmediato.
             </p>
@@ -382,7 +419,7 @@ function OperatorReservations() {
               <label htmlFor="ip-exp" className="mb-1 block text-xs font-semibold text-muted">
                 Experiencia *
               </label>
-              <select
+              <Select size="sm"
                 id="ip-exp"
                 required
                 value={inPersonForm.experienceId}
@@ -391,7 +428,7 @@ function OperatorReservations() {
                   const firstSlot = availabilities.find((s) => s.experienceId === expId)?.id ?? ''
                   setInPersonForm((prev) => ({ ...prev, experienceId: expId, availabilityId: firstSlot }))
                 }}
-                className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+               
               >
                 <option value="">Selecciona una experiencia</option>
                 {experiences.map((exp) => (
@@ -399,19 +436,19 @@ function OperatorReservations() {
                     {exp.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
               <label htmlFor="ip-slot" className="mb-1 block text-xs font-semibold text-muted">
                 Sesión disponible *
               </label>
-              <select
+              <Select size="sm"
                 id="ip-slot"
                 required
                 value={inPersonForm.availabilityId}
                 onChange={(e) => setInPersonForm((prev) => ({ ...prev, availabilityId: e.target.value }))}
-                className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+               
               >
                 <option value="">Selecciona fecha y hora</option>
                 {matchingSlots.map((slot) => (
@@ -419,7 +456,7 @@ function OperatorReservations() {
                     {slot.date} · {slot.startTime} ({slot.availableSpots} cupos · ${slot.effectivePrice})
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -427,26 +464,26 @@ function OperatorReservations() {
                 <label htmlFor="ip-name" className="mb-1 block text-xs font-semibold text-muted">
                   Nombre del visitante *
                 </label>
-                <input
+                <Input size="sm"
                   id="ip-name"
                   type="text"
                   required
                   value={inPersonForm.contactName}
                   onChange={(e) => setInPersonForm((prev) => ({ ...prev, contactName: e.target.value }))}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
               <div>
                 <label htmlFor="ip-phone" className="mb-1 block text-xs font-semibold text-muted">
                   Teléfono *
                 </label>
-                <input
+                <Input size="sm"
                   id="ip-phone"
                   type="tel"
                   required
                   value={inPersonForm.contactPhone}
                   onChange={(e) => setInPersonForm((prev) => ({ ...prev, contactPhone: e.target.value }))}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
             </div>
@@ -456,26 +493,26 @@ function OperatorReservations() {
                 <label htmlFor="ip-people" className="mb-1 block text-xs font-semibold text-muted">
                   Personas *
                 </label>
-                <input
+                <Input size="sm"
                   id="ip-people"
                   type="number"
                   min="1"
                   required
                   value={inPersonForm.peopleCount}
                   onChange={(e) => setInPersonForm((prev) => ({ ...prev, peopleCount: e.target.value }))}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
               <div>
                 <label htmlFor="ip-email" className="mb-1 block text-xs font-semibold text-muted">
                   Correo (opcional)
                 </label>
-                <input
+                <Input size="sm"
                   id="ip-email"
                   type="email"
                   value={inPersonForm.contactEmail}
                   onChange={(e) => setInPersonForm((prev) => ({ ...prev, contactEmail: e.target.value }))}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
             </div>
@@ -497,7 +534,7 @@ function OperatorReservations() {
               </button>
             </div>
           </form>
-        </div>
+        </Dialog>
       )}
     </div>
   )

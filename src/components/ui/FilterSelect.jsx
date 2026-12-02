@@ -1,4 +1,4 @@
-import FilterIcon from '../FilterIcon.jsx'
+import FilterIcon from './FilterIcon.jsx'
 
 // Selector de filtro: aplica al elegir una opción, sin botón de aceptar.
 function FilterSelect({ label, options, className = '', wrapperClassName = 'inline-block', ...props }) {

@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import FilterSelect from '../../components/admin/FilterSelect.jsx'
-import Pill from '../../components/admin/Pill.jsx'
+import Dialog from '../../components/ui/Dialog.jsx'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import Textarea from '../../components/forms/Textarea.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import FilterSelect from '../../components/ui/FilterSelect.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import MiActividadShell from '../../components/tourist/MiActividadShell.jsx'
 import {
   cancelReservation,
   getCancelPreview,
@@ -156,36 +161,22 @@ function ActivityReservations() {
   }
 
   return (
-    <div className="w-full space-y-6 px-6 py-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand">Mi actividad</p>
-          <h1 className="mt-1 text-3xl font-bold text-ink">Historial de reservas</h1>
-          <p className="mt-1 text-sm text-muted">
-            Consulta el estado de tus reservas, comprobantes, reembolsos y reagendamientos.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <FilterSelect
-            label="Filtrar reservas por estado"
-            options={filterOptions}
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            className="min-h-12 md:w-56"
-          />
-          <Link
-            to="/turista/mi-actividad/favoritos"
-            className="rounded-full border border-mist bg-surface px-5 py-3 text-sm font-semibold text-ink transition hover:border-brand hover:text-brand"
-          >
-            ♡ Favoritos
-          </Link>
-        </div>
-      </header>
+    <MiActividadShell>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-ink">Historial de reservas</h2>
+        <FilterSelect
+          label="Filtrar reservas por estado"
+          options={filterOptions}
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value)}
+          className="min-h-12 md:w-56"
+        />
+      </div>
 
       {errorMessage && (
-        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <FloatingNotice key={errorMessage} tone="error">
           {errorMessage}
-        </div>
+        </FloatingNotice>
       )}
 
       {loading ? (
@@ -195,20 +186,13 @@ function ActivityReservations() {
           ))}
         </div>
       ) : reservations.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-mist bg-surface p-12 text-center">
-          <p className="text-lg font-bold text-ink">No tienes reservas en esta vista</p>
-          <p className="mt-1 text-sm text-muted">
-            Explora nuestras experiencias en El Salvador y reserva tu próxima aventura.
-          </p>
-          <Link
-            to="/experiencias"
-            className="mt-5 inline-block rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white"
-          >
-            Explorar catálogo
-          </Link>
-        </div>
+        <EmptyState
+          title="No tienes reservas en esta vista"
+          description="Explora nuestras experiencias en El Salvador y reserva tu próxima aventura."
+          action={{ to: '/experiencias', label: 'Explorar catálogo' }}
+        />
       ) : (
-        <div className="space-y-4">
+        <div className="grid gap-6 md:grid-cols-2">
           {reservations.map((res) => {
             const st = reservationStatusMeta[res.status] ?? { label: res.status, tone: 'neutral' }
             const pay = paymentStatusMeta[res.paymentStatus] ?? { label: res.paymentStatus, tone: 'neutral' }
@@ -219,15 +203,19 @@ function ActivityReservations() {
             return (
               <article
                 key={res.id}
-                className="rounded-2xl border border-mist bg-surface p-5 shadow-xs"
+                className="flex flex-col rounded-xl border border-mist bg-surface p-5"
               >
-                <div className="flex flex-wrap gap-5">
-                  {res.experienceCoverImageUrl && (
+                <div className="flex flex-col gap-4">
+                  {res.experienceCoverImageUrl ? (
                     <img
                       src={resolveAssetUrl(res.experienceCoverImageUrl)}
                       alt={res.experienceTitle}
-                      className="h-28 w-40 shrink-0 rounded-xl object-cover"
+                      className="h-[190px] w-full rounded-xl object-cover"
                     />
+                  ) : (
+                    <div className="grid h-[190px] w-full place-items-center rounded-xl bg-info-soft text-sm font-semibold text-muted">
+                      Sin foto
+                    </div>
                   )}
 
                   <div className="min-w-0 flex-1 space-y-2">
@@ -334,17 +322,8 @@ function ActivityReservations() {
 
       {/* Modal de cancelación */}
       {cancelTarget && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Cancelar reserva"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
-        >
-          <div className="w-full max-w-md space-y-4 rounded-2xl bg-surface p-6 shadow-xl">
-            <h2 className="text-xl font-bold text-ink">
-              Cancelar reserva {cancelTarget.reservationCode}
-            </h2>
-
+        <Dialog title={`Cancelar reserva ${cancelTarget.reservationCode}`} size="md" onClose={() => setCancelTarget(null)}>
+          <div className="mt-4 space-y-4">
             {!cancelPreview ? (
               <p className="text-sm text-muted">Calculando política de reembolso...</p>
             ) : (
@@ -364,13 +343,13 @@ function ActivityReservations() {
                   <label htmlFor="cancel-reason" className="mb-1 block text-xs font-semibold text-muted">
                     Motivo de cancelación (opcional)
                   </label>
-                  <textarea
+                  <Textarea size="sm"
                     id="cancel-reason"
                     rows={3}
                     value={cancelReason}
                     onChange={(e) => setCancelReason(e.target.value)}
                     placeholder="Ej. Cambio de itinerario"
-                    className="w-full rounded-xl border border-mist bg-canvas p-3 text-sm text-ink"
+                   
                   />
                 </div>
 
@@ -394,22 +373,13 @@ function ActivityReservations() {
               </>
             )}
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Modal de decisión RN-21 */}
       {incidentTarget && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Resolver incidencia de reserva"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
-        >
-          <div className="w-full max-w-lg space-y-4 rounded-2xl bg-surface p-6 shadow-xl">
-            <h2 className="text-xl font-bold text-ink">
-              Decide qué hacer con tu reserva {incidentTarget.reservationCode}
-            </h2>
-            <p className="text-sm text-muted">
+        <Dialog title={`Decide qué hacer con tu reserva ${incidentTarget.reservationCode}`} size="lg" onClose={() => setIncidentTarget(null)}>
+          <div className="mt-4 space-y-4">            <p className="text-sm text-muted">
               Puedes reagendar en otra sesión disponible del mismo operador con igual precio unitario (
               {formatCurrency(incidentTarget.unitPrice, incidentTarget.currency)}) o solicitar reembolso del 100 %.
             </p>
@@ -479,9 +449,9 @@ function ActivityReservations() {
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
-    </div>
+    </MiActividadShell>
   )
 }
 

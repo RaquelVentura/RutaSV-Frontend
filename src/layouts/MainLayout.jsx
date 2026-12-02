@@ -1,8 +1,8 @@
 import { Outlet } from 'react-router-dom'
-import AdminHeader from '../components/admin/AdminHeader.jsx'
-import Footer from '../components/Footer.jsx'
-import NavBar from '../components/NavBar.jsx'
-import OperatorHeader from '../components/operator/OperatorHeader.jsx'
+import AdminHeader from '../components/layout/AdminHeader.jsx'
+import Footer from '../components/layout/Footer.jsx'
+import NavBar from '../components/layout/NavBar.jsx'
+import OperatorHeader from '../components/layout/OperatorHeader.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { Roles } from '../lib/roles.js'
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import AuthCarousel from '../components/auth/AuthCarousel.jsx'
-import NavBar from '../components/NavBar.jsx'
+import NavBar from '../components/layout/NavBar.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { authSlides } from '../data/authSlides.js'
+import { logoSlide, toExperienceSlides } from '../data/authSlides.js'
+import { getPublicExperiences } from '../lib/catalogApi.js'
 
 const introKey = 'rutasv-auth-intro-visto'
 const introMs = 5600
@@ -34,6 +35,20 @@ function AuthLayout() {
   const { user, logout, refreshSession } = useAuth()
   const [intro, setIntro] = useState(shouldPlayIntro)
   const [slide, setSlide] = useState(0)
+  const [slides, setSlides] = useState([logoSlide])
+
+  // Si el catálogo no responde, el carrusel se queda solo con el logotipo.
+  useEffect(() => {
+    let cancelled = false
+    getPublicExperiences({ pageNumber: 1, pageSize: 5, sortBy: 'recent' })
+      .then((response) => {
+        if (!cancelled) setSlides([logoSlide, ...toExperienceSlides(response?.data ?? [])])
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     if (!intro) return undefined
@@ -66,7 +81,7 @@ function AuthLayout() {
           }`}
         >
           <AuthCarousel
-            slides={authSlides}
+            slides={slides}
             index={slide}
             onIndexChange={setSlide}
             autoplay={!intro}

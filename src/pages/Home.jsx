@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import ExperienceCard from '../components/ExperienceCard.jsx'
+import ExperienceCard from '../components/cards/ExperienceCard.jsx'
 import CategoriesSection from '../components/home/CategoriesSection.jsx'
 import DestinationsSection from '../components/home/DestinationsSection.jsx'
 import EditorialBanner from '../components/home/EditorialBanner.jsx'
@@ -96,7 +96,7 @@ function Home() {
       <ValuePropsSection />
       <CategoriesSection />
 
-      <section className="mx-auto max-w-7xl px-6">
+      <section className="w-full px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-brand">

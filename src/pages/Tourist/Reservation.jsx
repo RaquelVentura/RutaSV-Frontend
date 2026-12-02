@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import PageMessage from '../../components/ui/PageMessage.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { createWebReservation } from '../../lib/bookingApi.js'
 import { extractApiError, resolveAssetUrl } from '../../lib/catalogApi.js'
@@ -136,18 +138,11 @@ function Reservation() {
 
   if (!experience || !availability) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-16 text-center">
-        <h1 className="text-3xl font-bold text-ink">Selecciona una experiencia primero</h1>
-        <p className="mt-2 text-sm text-muted">
-          Para iniciar una reservación elige una experiencia, una fecha y la cantidad de cupos disponibles.
-        </p>
-        <Link
-          to="/experiencias"
-          className="mt-6 inline-block rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-dark"
-        >
-          Explorar experiencias
-        </Link>
-      </div>
+      <PageMessage
+        title="Selecciona una experiencia primero"
+        description="Para iniciar una reservación elige una experiencia, una fecha y la cantidad de cupos disponibles."
+        action={{ to: '/experiencias', label: 'Explorar experiencias' }}
+      />
     )
   }
 
@@ -244,14 +239,14 @@ function Reservation() {
       </header>
 
       {errorBanner && (
-        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <FloatingNotice key={errorBanner} tone="error">
           <p className="font-semibold">{errorBanner}</p>
           {needsVerification && (
             <Link to="/verify-email" className="mt-2 inline-block font-bold underline">
               Ir a verificar mi correo electrónico →
             </Link>
           )}
-        </div>
+        </FloatingNotice>
       )}
 
       <form noValidate onSubmit={handleSubmit} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">

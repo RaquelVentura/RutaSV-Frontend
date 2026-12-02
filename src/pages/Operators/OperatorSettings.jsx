@@ -8,6 +8,11 @@ import {
   updateCompany,
   uploadCompanyLogo,
 } from '../../lib/catalogApi.js'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import Input from '../../components/forms/Input.jsx'
+import Select from '../../components/forms/Select.jsx'
+import Textarea from '../../components/forms/Textarea.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import { notify } from '../../lib/notify.js'
 
 function OperatorSettings() {
@@ -145,9 +150,7 @@ function OperatorSettings() {
 
   if (!company) {
     return (
-      <div className="rounded-2xl border border-dashed border-mist bg-surface p-10 text-center text-sm text-muted">
-        No tienes una empresa asociada para configurar.
-      </div>
+      <EmptyState description="No tienes una empresa asociada para configurar." />
     )
   }
 
@@ -162,9 +165,9 @@ function OperatorSettings() {
       </header>
 
       {errorBanner && (
-        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <FloatingNotice key={errorBanner} tone="error">
           {errorBanner}
-        </div>
+        </FloatingNotice>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-mist bg-surface p-6">
@@ -197,25 +200,25 @@ function OperatorSettings() {
             <label htmlFor="comp-trade" className="mb-1 block text-xs font-semibold text-muted">
               Nombre comercial *
             </label>
-            <input
+            <Input
               id="comp-trade"
               type="text"
               required
               value={form.tradeName}
               onChange={(e) => setForm((p) => ({ ...p, tradeName: e.target.value }))}
-              className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+             
             />
           </div>
           <div>
             <label htmlFor="comp-legal" className="mb-1 block text-xs font-semibold text-muted">
               Razón social
             </label>
-            <input
+            <Input
               id="comp-legal"
               type="text"
               value={form.legalName}
               onChange={(e) => setForm((p) => ({ ...p, legalName: e.target.value }))}
-              className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+             
             />
           </div>
         </div>
@@ -224,12 +227,12 @@ function OperatorSettings() {
           <label htmlFor="comp-desc" className="mb-1 block text-xs font-semibold text-muted">
             Descripción
           </label>
-          <textarea
+          <Textarea size="sm"
             id="comp-desc"
             rows={3}
             value={form.description}
             onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-            className="w-full rounded-xl border border-mist bg-canvas p-3 text-sm text-ink"
+           
           />
         </div>
 
@@ -238,49 +241,49 @@ function OperatorSettings() {
             <label htmlFor="comp-email" className="mb-1 block text-xs font-semibold text-muted">
               Correo de contacto
             </label>
-            <input
+            <Input
               id="comp-email"
               type="email"
               value={form.contactEmail}
               onChange={(e) => setForm((p) => ({ ...p, contactEmail: e.target.value }))}
-              className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+             
             />
           </div>
           <div>
             <label htmlFor="comp-phone" className="mb-1 block text-xs font-semibold text-muted">
               Teléfono
             </label>
-            <input
+            <Input
               id="comp-phone"
               type="tel"
               value={form.contactPhone}
               onChange={(e) => setForm((p) => ({ ...p, contactPhone: e.target.value }))}
-              className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+             
             />
           </div>
           <div>
             <label htmlFor="comp-wa" className="mb-1 block text-xs font-semibold text-muted">
               WhatsApp
             </label>
-            <input
+            <Input
               id="comp-wa"
               type="tel"
               value={form.whatsapp}
               onChange={(e) => setForm((p) => ({ ...p, whatsapp: e.target.value }))}
-              className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+             
             />
           </div>
           <div>
             <label htmlFor="comp-web" className="mb-1 block text-xs font-semibold text-muted">
               Sitio web
             </label>
-            <input
+            <Input
               id="comp-web"
               type="url"
               value={form.website}
               onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))}
               placeholder="https://..."
-              className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+             
             />
           </div>
         </div>
@@ -290,11 +293,11 @@ function OperatorSettings() {
             <label htmlFor="comp-dept" className="mb-1 block text-xs font-semibold text-muted">
               Departamento
             </label>
-            <select
+            <Select
               id="comp-dept"
               value={departmentId}
               onChange={(e) => handleDepartmentChange(e.target.value)}
-              className="w-full rounded-xl border border-mist bg-canvas px-3 py-2.5 text-sm text-ink"
+             
             >
               <option value="">Selecciona departamento</option>
               {departments.map((d) => (
@@ -302,17 +305,17 @@ function OperatorSettings() {
                   {d.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label htmlFor="comp-muni" className="mb-1 block text-xs font-semibold text-muted">
               Municipio
             </label>
-            <select
+            <Select
               id="comp-muni"
               value={form.municipalityId}
               onChange={(e) => setForm((p) => ({ ...p, municipalityId: e.target.value }))}
-              className="w-full rounded-xl border border-mist bg-canvas px-3 py-2.5 text-sm text-ink"
+             
             >
               <option value="">Selecciona municipio</option>
               {municipalities.map((m) => (
@@ -320,7 +323,7 @@ function OperatorSettings() {
                   {m.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -328,12 +331,12 @@ function OperatorSettings() {
           <label htmlFor="comp-address" className="mb-1 block text-xs font-semibold text-muted">
             Dirección física
           </label>
-          <input
+          <Input
             id="comp-address"
             type="text"
             value={form.address}
             onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
-            className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+           
           />
         </div>
 

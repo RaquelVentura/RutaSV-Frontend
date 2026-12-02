@@ -1,6 +1,6 @@
 import heroImage from '../../assets/home/hero.jpg'
-import Container from '../Container.jsx'
-import Icon from '../Icon.jsx'
+import Container from '../ui/Container.jsx'
+import Icon from '../ui/Icon.jsx'
 
 function HeroSection() {
   return (

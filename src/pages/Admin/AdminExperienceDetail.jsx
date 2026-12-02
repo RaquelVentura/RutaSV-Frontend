@@ -1,8 +1,8 @@
 // Detalle de una experiencia para el admin: galería, datos y mapa, con las acciones de moderación.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import Dialog from '../../components/admin/Dialog.jsx'
-import Pill from '../../components/admin/Pill.jsx'
+import Dialog from '../../components/ui/Dialog.jsx'
+import Pill from '../../components/ui/Pill.jsx'
 import LeafletMap from '../../components/map/LeafletMap.jsx'
 import {
   extractApiError,

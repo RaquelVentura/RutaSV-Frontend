@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { getUserMenuItems, getUserMenuLabel } from '../lib/userMenu.js'
-import LinkButton from './LinkButton.jsx'
+import { getUserMenuItems, getUserMenuLabel } from '../../lib/userMenu.js'
+import LinkButton from '../ui/LinkButton.jsx'
 import UserMenu from './UserMenu.jsx'
 
 const linkClass = 'text-sm font-medium text-ink hover:text-brand'

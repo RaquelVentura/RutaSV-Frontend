@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom'
-import UserMenu from '../UserMenu.jsx'
+import UserMenu from './UserMenu.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { getUserMenuItems, getUserMenuLabel } from '../../lib/userMenu.js'
 

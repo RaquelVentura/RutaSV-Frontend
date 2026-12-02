@@ -1,19 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import EmptyState from '../../components/ui/EmptyState.jsx'
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
-import Avatar from '../../components/admin/Avatar.jsx'
-import FilterSelect from '../../components/admin/FilterSelect.jsx'
-import Notice from '../../components/admin/Notice.jsx'
-import Pagination from '../../components/admin/Pagination.jsx'
-import Pill from '../../components/admin/Pill.jsx'
-import SearchInput from '../../components/admin/SearchInput.jsx'
-import LinkButton from '../../components/LinkButton.jsx'
+import Avatar from '../../components/ui/Avatar.jsx'
+import FilterSelect from '../../components/ui/FilterSelect.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import SearchInput from '../../components/ui/SearchInput.jsx'
+import LinkButton from '../../components/ui/LinkButton.jsx'
+import api from '../../config/axios.js'
+import { extractBackendErrorMessage } from '../../lib/operatorRequests.js'
 import useAdminSearch from '../../lib/useAdminSearch.js'
 
 const ALL = 'todos'
-
-// El backend aún no expone un listado de usuarios: no se muestran cuentas de ejemplo.
-const users = []
+const pageSize = 10
 
 const roleOptions = [
   { value: ALL, label: 'Rol: todos' },
@@ -29,48 +30,92 @@ const statusOptions = [
   { value: 'Sin verificar', label: 'Sin verificar' },
 ]
 
+const sortOptions = [
+  { value: 'recientes', label: 'Registro: más recientes' },
+  { value: 'antiguos', label: 'Registro: más antiguos' },
+]
+
 const roleTones = { VISITANTE: 'neutral', OPERADOR: 'success', ADMIN: 'info' }
 const statusTones = { Activo: 'success', Suspendido: 'danger', 'Sin verificar': 'pending' }
 
-const actionClass =
-  'rounded-lg border px-3 py-1 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40'
-const neutralAction = `${actionClass} border-brand text-brand hover:bg-info-soft`
-const dangerAction = `${actionClass} border-danger text-danger hover:bg-danger-soft`
-
-function getActions(user) {
-  if (user.role === 'ADMIN') return [{ label: 'Editar' }, { label: 'Restablecer contraseña' }]
-  if (user.status === 'Sin verificar') {
-    return [
-      { label: 'Editar' },
-      { label: 'Reenviar correo' },
-      { label: 'Suspender', danger: true },
-    ]
-  }
-  const last =
-    user.status === 'Suspendido' ? { label: 'Reactivar' } : { label: 'Suspender', danger: true }
-  return [{ label: 'Editar' }, { label: 'Cambiar rol' }, last]
+function statusLabel(dto) {
+  if (dto.status === 'SUSPENDIDO' || dto.status === 'BLOQUEADO') return 'Suspendido'
+  if (dto.status === 'PENDIENTE_VERIFICACION' || !dto.emailVerified) return 'Sin verificar'
+  return 'Activo'
 }
+
+function toUser(dto) {
+  return {
+    id: dto.id,
+    name: `${dto.firstName ?? ''} ${dto.lastName ?? ''}`.trim() || dto.email,
+    email: dto.email,
+    role: dto.role,
+    status: statusLabel(dto),
+    createdAt: dto.createdAt,
+  }
+}
+
+const formatDate = (value) =>
+  value
+    ? new Date(value).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric' })
+    : '—'
 
 function UsersList() {
   const location = useLocation()
   const [query, setQuery] = useAdminSearch()
   const [role, setRole] = useState(ALL)
   const [status, setStatus] = useState(ALL)
+  const [sort, setSort] = useState('recientes')
+  const [page, setPage] = useState(1)
+  const [users, setUsers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [errorMessage, setErrorMessage] = useState('')
+  const [unavailable, setUnavailable] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    api
+      .get('/users')
+      .then((response) => {
+        if (!cancelled) setUsers((Array.isArray(response.data) ? response.data : []).map(toUser))
+      })
+      .catch((error) => {
+        if (cancelled) return
+        // El backend todavía puede no exponer el listado: no es un fallo, solo no está disponible.
+        if (error?.response?.status === 404) setUnavailable(true)
+        else setErrorMessage(extractBackendErrorMessage(error, 'No se pudo cargar la lista de usuarios.'))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const term = query.trim().toLowerCase()
-  const visible = users
+  const matches = users
     .filter((user) => role === ALL || user.role === role)
     .filter((user) => status === ALL || user.status === status)
     .filter(
       (user) =>
         !term || user.name.toLowerCase().includes(term) || user.email.toLowerCase().includes(term),
     )
+  const ordered = sort === 'antiguos' ? [...matches].reverse() : matches
+  const totalPages = Math.max(1, Math.ceil(ordered.length / pageSize))
+  const currentPage = Math.min(page, totalPages)
+  const visible = ordered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+
+  const filterBy = (setter) => (event) => {
+    setter(event.target.value)
+    setPage(1)
+  }
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Usuarios"
-        subtitle="Busca, crea y administra las cuentas de la plataforma."
+        subtitle="Busca y consulta las cuentas de la plataforma."
         action={
           <LinkButton to="/admin/usuarios/nuevo" className="py-2 text-xs">
             + Crear usuario
@@ -78,47 +123,57 @@ function UsersList() {
         }
       />
 
-      {location.state?.notice && <Notice tone="success">{location.state.notice}</Notice>}
+      {location.state?.notice && (
+        <FloatingNotice key={location.state.notice} tone="success">
+          {location.state.notice}
+        </FloatingNotice>
+      )}
+      {errorMessage && <FloatingNotice key={errorMessage}>{errorMessage}</FloatingNotice>}
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput
           label="Buscar usuarios"
           placeholder="Buscar por nombre o correo"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setPage(1)
+          }}
           className="min-w-64 flex-1"
         />
-        <FilterSelect label="Rol" options={roleOptions} value={role} onChange={(event) => setRole(event.target.value)} />
-        <FilterSelect label="Estado" options={statusOptions} value={status} onChange={(event) => setStatus(event.target.value)} />
-        <FilterSelect label="Registro" options={['Registro: más recientes']} />
+        <FilterSelect label="Rol" options={roleOptions} value={role} onChange={filterBy(setRole)} />
+        <FilterSelect label="Estado" options={statusOptions} value={status} onChange={filterBy(setStatus)} />
+        <FilterSelect label="Registro" options={sortOptions} value={sort} onChange={filterBy(setSort)} />
       </div>
 
-      {visible.length === 0 ? (
-        <div className="rounded-2xl border border-mist bg-surface px-6 py-16 text-center">
-          <h2 className="text-sm font-bold text-ink">
-            {users.length === 0 ? 'Aún no hay usuarios para mostrar' : 'Ningún usuario coincide con tu búsqueda'}
-          </h2>
-          <p className="mt-1 text-xs text-muted">
-            {users.length === 0
-              ? 'El listado se conectará cuando el backend exponga las cuentas de usuario. Mientras tanto puedes crear usuarios.'
-              : 'Prueba con otros filtros.'}
-          </p>
-        </div>
+      {loading ? (
+        <div className="h-40 animate-pulse rounded-2xl bg-surface" />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          size="compact"
+          title={users.length === 0 ? 'Aún no hay usuarios para mostrar' : 'Ningún usuario coincide con tu búsqueda'}
+          description={
+            users.length > 0
+              ? 'Prueba con otros filtros.'
+              : unavailable
+                ? 'El servidor aún no ofrece el listado de cuentas. Mientras tanto puedes crear usuarios.'
+                : undefined
+          }
+        />
       ) : (
         <>
           <div className="overflow-hidden rounded-2xl border border-mist bg-surface">
-            <div className="hidden grid-cols-[1.6fr_1fr_1fr_1fr_2fr] gap-4 border-b border-mist bg-canvas px-5 py-3 text-xs font-semibold text-muted md:grid">
+            <div className="hidden grid-cols-[2fr_1fr_1fr_1fr] gap-4 border-b border-mist bg-canvas px-5 py-3 text-xs font-semibold text-muted md:grid">
               <span>Usuario</span>
               <span>Rol</span>
               <span>Estado</span>
               <span>Registro</span>
-              <span>Acciones</span>
             </div>
             <ul className="divide-y divide-mist">
               {visible.map((user) => (
                 <li
                   key={user.id}
-                  className="grid items-center gap-3 px-5 py-4 md:grid-cols-[1.6fr_1fr_1fr_1fr_2fr] md:gap-4"
+                  className="grid items-center gap-3 px-5 py-4 md:grid-cols-[2fr_1fr_1fr_1fr] md:gap-4"
                 >
                   <div className="flex items-center gap-3">
                     <Avatar name={user.name} />
@@ -133,26 +188,16 @@ function UsersList() {
                   <div>
                     <Pill tone={statusTones[user.status]}>{user.status}</Pill>
                   </div>
-                  <p className="text-sm text-ink">{user.registeredAt}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {getActions(user).map((action) => (
-                      <button
-                        key={action.label}
-                        type="button"
-                        aria-label={`${action.label} a ${user.name}`}
-                        className={action.danger ? dangerAction : neutralAction}
-                      >
-                        {action.label}
-                      </button>
-                    ))}
-                  </div>
+                  <p className="text-sm text-ink">{formatDate(user.createdAt)}</p>
                 </li>
               ))}
             </ul>
           </div>
           <Pagination
-            summary={`Mostrando ${visible.length} de ${users.length} usuarios`}
-            pages={[1]}
+            summary={`Mostrando ${(currentPage - 1) * pageSize + 1}–${(currentPage - 1) * pageSize + visible.length} de ${ordered.length} usuarios`}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setPage}
           />
         </>
       )}

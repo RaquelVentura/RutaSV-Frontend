@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
-import Avatar from '../../components/admin/Avatar.jsx'
-import Notice from '../../components/admin/Notice.jsx'
-import Pagination from '../../components/admin/Pagination.jsx'
-import Pill from '../../components/admin/Pill.jsx'
-import SearchInput from '../../components/admin/SearchInput.jsx'
+import Avatar from '../../components/ui/Avatar.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import SearchInput from '../../components/ui/SearchInput.jsx'
 import { extractBackendErrorMessage, getOperatorRequests, OperatorRequestStatus } from '../../lib/operatorRequests.js'
 import useAdminSearch from '../../lib/useAdminSearch.js'
 
@@ -57,8 +58,12 @@ function OperatorsList() {
         subtitle="Consulta a los negocios que publican experiencias."
       />
 
-      {location.state?.notice && <Notice tone="success">{location.state.notice}</Notice>}
-      {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
+      {location.state?.notice && (
+        <FloatingNotice key={location.state.notice} tone="success">
+          {location.state.notice}
+        </FloatingNotice>
+      )}
+      {errorMessage && <FloatingNotice key={errorMessage}>{errorMessage}</FloatingNotice>}
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput
@@ -73,16 +78,15 @@ function OperatorsList() {
       {loading ? (
         <div className="h-40 animate-pulse rounded-2xl bg-surface" />
       ) : visible.length === 0 ? (
-        <div className="rounded-2xl border border-mist bg-surface px-6 py-16 text-center">
-          <h2 className="text-sm font-bold text-ink">
-            {operators.length === 0 ? 'Aún no hay operadores aprobados' : 'Ningún operador coincide con tu búsqueda'}
-          </h2>
-          <p className="mt-1 text-xs text-muted">
-            {operators.length === 0
+        <EmptyState
+          size="compact"
+          title={operators.length === 0 ? 'Aún no hay operadores aprobados' : 'Ningún operador coincide con tu búsqueda'}
+          description={
+            operators.length === 0
               ? 'Cuando apruebes una solicitud de operador, su negocio aparecerá aquí.'
-              : 'Prueba con otros filtros.'}
-          </p>
-        </div>
+              : 'Prueba con otros filtros.'
+          }
+        />
       ) : (
         <>
           <div className="overflow-hidden rounded-2xl border border-mist bg-surface">
