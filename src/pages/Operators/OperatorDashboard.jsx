@@ -1,5 +1,5 @@
 //PANEL DE RESUMEN OPERADOR
-
+import OperatorAttendanceCharts from '../../components/operator/OperatorAttendanceCharts.jsx'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
@@ -173,6 +173,7 @@ function OperatorDashboard() {
             />
           </ChartCard>
         </div>
+        <OperatorAttendanceCharts />
       </section>
 
       <div className="grid gap-5 xl:grid-cols-2">

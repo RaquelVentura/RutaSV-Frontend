@@ -1,8 +1,8 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { normalizeAttendanceReport } from '../../lib/operatorReports.js'
 import OperatorAttendanceCharts from './OperatorAttendanceCharts.jsx'
-import { normalizeAttendanceReport } from '../lib/operatorReports.js'
 
 afterEach(() => {
   cleanup()
@@ -28,15 +28,12 @@ describe('OperatorAttendanceCharts (HU-22)', () => {
       screen.getByRole('heading', { name: /Afluencia y fechas más concurridas/i }),
     ).toBeInTheDocument()
 
-    // Totales consistentes con los datos del reporte
-    expect(screen.getByText('18')).toBeInTheDocument() // total reservas (4+9+5)
-    expect(screen.getByText('54')).toBeInTheDocument() // total visitantes (12+28+14)
+    expect(screen.getByText('18')).toBeInTheDocument()
+    expect(screen.getByText('54')).toBeInTheDocument()
 
-    // Destaca la fecha más concurrida (02 Dic)
     expect(screen.getByText('Más concurrida')).toBeInTheDocument()
     expect(screen.getAllByText('02 Dic').length).toBeGreaterThanOrEqual(1)
 
-    // Muestra volumen por instalación/experiencia
     expect(screen.getByText('Tour Volcán Ilamatepec')).toBeInTheDocument()
     expect(screen.getByText(/34 visitantes · 11 reservas/i)).toBeInTheDocument()
   })
