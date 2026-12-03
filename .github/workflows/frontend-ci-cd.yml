@@ -44,7 +44,7 @@ jobs:
 
       - name: Compilar proyecto (verificación)
         env:
-          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api.rutasv.evervc.dev/api' }}
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api-rutasv.evervc.dev/api' }}
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
         run: npm run build
 
@@ -85,7 +85,7 @@ jobs:
           load: true
           push: false
           build-args: |
-            VITE_API_URL=${{ vars.VITE_API_URL || 'https://api.rutasv.evervc.dev/api' }}
+            VITE_API_URL=${{ vars.VITE_API_URL || 'https://api-rutasv.evervc.dev/api' }}
             VITE_GOOGLE_CLIENT_ID=${{ secrets.VITE_GOOGLE_CLIENT_ID }}
           tags: rutasv-frontend:test
 
@@ -110,7 +110,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: |
-            VITE_API_URL=${{ vars.VITE_API_URL || 'https://api.rutasv.evervc.dev/api' }}
+            VITE_API_URL=${{ vars.VITE_API_URL || 'https://api-rutasv.evervc.dev/api' }}
             VITE_GOOGLE_CLIENT_ID=${{ secrets.VITE_GOOGLE_CLIENT_ID }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
