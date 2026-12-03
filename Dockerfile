@@ -9,9 +9,11 @@ RUN npm ci
 # Copia el código fuente
 COPY . .
 
-# Recibe la URL pública de la API desde GitHub Actions y la incrusta en el bundle
+# Recibe las variables desde GitHub Actions y las incrusta en el bundle
 ARG VITE_API_URL
+ARG VITE_GOOGLE_CLIENT_ID
 ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
 
 RUN npm run build
 
