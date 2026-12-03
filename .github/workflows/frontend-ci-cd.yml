@@ -44,7 +44,8 @@ jobs:
 
       - name: Compilar proyecto (verificación)
         env:
-          VITE_API_URL: https://api.rutasv.evervc.dev
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api.rutasv.evervc.dev/api' }}
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
         run: npm run build
 
   # CD: Build Docker, Smoke Test y Publicación en GHCR
@@ -85,6 +86,7 @@ jobs:
           push: false
           build-args: |
             VITE_API_URL=${{ vars.VITE_API_URL || 'https://api.rutasv.evervc.dev/api' }}
+            VITE_GOOGLE_CLIENT_ID=${{ secrets.VITE_GOOGLE_CLIENT_ID }}
           tags: rutasv-frontend:test
 
       - name: Smoke test del contenedor antes de publicar
@@ -109,6 +111,7 @@ jobs:
           cache-to: type=gha,mode=max
           build-args: |
             VITE_API_URL=${{ vars.VITE_API_URL || 'https://api.rutasv.evervc.dev/api' }}
+            VITE_GOOGLE_CLIENT_ID=${{ secrets.VITE_GOOGLE_CLIENT_ID }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
