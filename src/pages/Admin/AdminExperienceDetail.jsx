@@ -8,10 +8,10 @@ import {
   extractApiError,
   getExperienceBySlugOrId,
   removeExperienceImage,
-  resolveAssetUrl,
   restoreExperience,
   withdrawExperience,
 } from '../../lib/catalogApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { experienceStatusMeta, formatCurrency, formatDuration } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
 
@@ -146,7 +146,7 @@ function AdminExperienceDetail() {
             {images.map((image, index) => (
               <li key={image.id} className="relative h-36 overflow-hidden rounded-xl bg-info-soft">
                 <img
-                  src={resolveAssetUrl(image.url)}
+                  src={resolveMediaUrl(image.url)}
                   alt={image.altText || `Foto ${index + 1} de ${experience.title}`}
                   className="h-full w-full object-cover"
                 />

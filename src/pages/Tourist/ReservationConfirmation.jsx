@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import PageMessage from '../../components/ui/PageMessage.jsx'
 import { getReservationById } from '../../lib/bookingApi.js'
-import { extractApiError, resolveAssetUrl } from '../../lib/catalogApi.js'
+import { extractApiError } from '../../lib/catalogApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { formatCurrency, formatDateReadable, reservationStatusMeta } from '../../lib/formatters.js'
 
 function ReservationConfirmation() {
@@ -55,7 +56,7 @@ function ReservationConfirmation() {
   const confirmed = reservation.status !== 'PENDIENTE'
   const firstName = (reservation.contactName || '').split(' ')[0]
   const people = reservation.peopleCount
-  const cover = resolveAssetUrl(reservation.experienceCoverImageUrl)
+  const cover = resolveMediaUrl(reservation.experienceCoverImageUrl)
   const schedule = `${reservation.startTime}${reservation.endTime ? ` – ${reservation.endTime}` : ''}`
 
   const nextSteps = [

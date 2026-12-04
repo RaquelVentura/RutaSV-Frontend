@@ -13,10 +13,10 @@ import {
   getExperienceBySlugOrId,
   getMunicipalities,
   publishExperience,
-  resolveAssetUrl,
   updateExperience,
   uploadExperienceImage,
 } from '../../lib/catalogApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { isInsideElSalvador } from '../../lib/geoBounds.js'
 import { notify } from '../../lib/notify.js'
 
@@ -703,7 +703,7 @@ function OperatorExperienceForm() {
                     }`}
                   >
                     <img
-                      src={resolveAssetUrl(img.url)}
+                      src={resolveMediaUrl(img.url)}
                       alt={img.altText || `Foto ${idx + 1}`}
                       className="aspect-[4/3] w-full object-cover"
                     />

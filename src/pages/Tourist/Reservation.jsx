@@ -4,7 +4,8 @@ import PageMessage from '../../components/ui/PageMessage.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { createWebReservation } from '../../lib/bookingApi.js'
-import { extractApiError, resolveAssetUrl } from '../../lib/catalogApi.js'
+import { extractApiError } from '../../lib/catalogApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { formatCurrency, formatDateReadable } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
 
@@ -219,7 +220,7 @@ function Reservation() {
   const borderFor = (key) => (errors[key] ? 'border-danger' : 'border-mist')
 
   const coverUrl =
-    resolveAssetUrl(experience.images?.[0]?.url || experience.coverImageUrl) ||
+    resolveMediaUrl(experience.images?.[0]?.url || experience.coverImageUrl) ||
     'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=70'
 
   return (
