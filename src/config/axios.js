@@ -1,6 +1,7 @@
 import axios from "axios";
+import { apiBaseUrl } from "../lib/resolveMediaUrl.js";
 
-const baseUrl = import.meta.env.VITE_API_URL || '/api';
+const baseUrl = apiBaseUrl;
 
 const api = axios.create({
     // baseURL de la API de .NET

@@ -10,8 +10,8 @@ import {
   getMyExperiences,
   pauseExperience,
   publishExperience,
-  resolveAssetUrl,
 } from '../../lib/catalogApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import {
   experienceStatusMeta,
   formatCurrency,
@@ -207,7 +207,7 @@ function OperatorExperiences() {
                 className={`overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${dimmed ? 'opacity-80' : ''}`}
               >
                 {cover?.url ? (
-                  <img src={resolveAssetUrl(cover.url)} alt={exp.title} className="h-44 w-full object-cover" />
+                  <img src={resolveMediaUrl(cover.url)} alt={exp.title} className="h-44 w-full object-cover" />
                 ) : (
                   <div className="grid h-44 place-items-center bg-info-soft text-sm font-semibold text-brand" aria-hidden="true">
                     Sin foto

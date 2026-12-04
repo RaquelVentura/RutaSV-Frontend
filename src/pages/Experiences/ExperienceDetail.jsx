@@ -13,8 +13,8 @@ import {
 import {
   extractApiError,
   getExperienceBySlugOrId,
-  resolveAssetUrl,
 } from '../../lib/catalogApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import {
   difficultyLabels,
   formatCurrency,
@@ -196,7 +196,7 @@ function ExperienceDetail() {
 
   const photos =
     experience.images?.length > 0
-      ? experience.images.map((img) => resolveAssetUrl(img.url) || fallbackPhoto)
+      ? experience.images.map((img) => resolveMediaUrl(img.url) || fallbackPhoto)
       : [fallbackPhoto]
 
   const unitPrice = selectedSlot ? Number(selectedSlot.effectivePrice) : Number(experience.price)

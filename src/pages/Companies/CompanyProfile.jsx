@@ -5,7 +5,8 @@ import EmptyState from '../../components/ui/EmptyState.jsx'
 import ExperienceCard from '../../components/cards/ExperienceCard.jsx'
 import LeafletMap from '../../components/map/LeafletMap.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { extractApiError, getCompanyProfile, resolveAssetUrl } from '../../lib/catalogApi.js'
+import { extractApiError, getCompanyProfile } from '../../lib/catalogApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { formatDuration } from '../../lib/formatters.js'
 
 const outlineButton =
@@ -87,7 +88,7 @@ function CompanyProfile() {
   const average = rated.length > 0 ? rated.reduce((sum, exp) => sum + Number(exp.averageRating), 0) / rated.length : 0
   const totalReviews = experiences.reduce((sum, exp) => sum + Number(exp.totalReviews ?? 0), 0)
   const categories = [...new Set(experiences.flatMap((exp) => (exp.categories ?? []).map((category) => category.name)))]
-  const photos = experiences.map((exp) => resolveAssetUrl(exp.coverImageUrl)).filter(Boolean)
+  const photos = experiences.map((exp) => resolveMediaUrl(exp.coverImageUrl)).filter(Boolean)
   const cover = photos[0] ?? ''
   const place = [company.municipalityName, company.departmentName].filter(Boolean).join(', ')
   const firstWithMap = experiences.find((exp) => exp.latitude !== null && Number.isFinite(Number(exp.latitude)))
@@ -116,7 +117,7 @@ function CompanyProfile() {
         <div className="flex flex-wrap items-center gap-6 p-6 sm:px-8">
           {company.logoUrl ? (
             <img
-              src={resolveAssetUrl(company.logoUrl)}
+              src={resolveMediaUrl(company.logoUrl)}
               alt={company.tradeName}
               className="size-20 shrink-0 rounded-2xl border border-mist object-cover"
             />

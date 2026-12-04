@@ -1,4 +1,5 @@
 import api from '../config/axios.js'
+import { apiUrl, resolveMediaUrl } from './resolveMediaUrl.js'
 
 export const OperatorRequestStatus = {
   PENDIENTE: 'PENDIENTE',
@@ -165,13 +166,14 @@ export function resolveDocumentImageUrl(doc) {
   }
 
   if (typeof doc.url === 'string' && doc.url.trim()) {
-    return doc.url.trim()
+    return resolveMediaUrl(doc.url)
   }
 
   if (typeof doc.objectKey === 'string' && doc.objectKey.trim()) {
-    return `/api/operator-requests/documents/file?objectKey=${encodeURIComponent(
-      doc.objectKey.trim(),
-    )}`
+    // Sin URL guardada: se construye la del endpoint de archivos del backend a partir del objectKey.
+    return resolveMediaUrl(
+      `/api/operator-requests/documents/file?objectKey=${encodeURIComponent(doc.objectKey.trim())}`,
+    )
   }
 
   return null
@@ -183,7 +185,7 @@ export async function uploadOperatorRequestDocument(file) {
   const token =
     typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null
 
-  const response = await fetch('/api/operator-requests/documents/upload', {
+  const response = await fetch(apiUrl('/operator-requests/documents/upload'), {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: formData,
