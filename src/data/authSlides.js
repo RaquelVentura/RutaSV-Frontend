@@ -1,4 +1,4 @@
-import { resolveAssetUrl } from '../lib/catalogApi.js'
+import { resolveMediaUrl } from '../lib/resolveMediaUrl.js'
 
 // Carrusel de acceso (Login y Registro): primero el logotipo y después las
 // portadas de las experiencias publicadas, con el negocio que las ofrece.
@@ -14,7 +14,7 @@ export function toExperienceSlides(experiences) {
     .map((experience) => ({
       id: String(experience.id),
       type: 'ad',
-      image: resolveAssetUrl(experience.coverImageUrl),
+      image: resolveMediaUrl(experience.coverImageUrl),
       alt: experience.title,
       label: experience.companyTradeName,
       title: experience.title,

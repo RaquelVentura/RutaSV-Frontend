@@ -4,10 +4,10 @@ import {
   getDepartments,
   getMunicipalities,
   getMyCompanies,
-  resolveAssetUrl,
   updateCompany,
   uploadCompanyLogo,
 } from '../../lib/catalogApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import Input from '../../components/forms/Input.jsx'
 import Select from '../../components/forms/Select.jsx'
@@ -174,7 +174,7 @@ function OperatorSettings() {
         <div className="flex flex-wrap items-center gap-4">
           {form.logoUrl ? (
             <img
-              src={resolveAssetUrl(form.logoUrl)}
+              src={resolveMediaUrl(form.logoUrl)}
               alt={form.tradeName}
               className="size-16 rounded-2xl border border-mist object-cover"
             />

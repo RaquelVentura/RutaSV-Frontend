@@ -7,7 +7,8 @@ import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
 import FilterSelect from '../../components/ui/FilterSelect.jsx'
 import Pill from '../../components/ui/Pill.jsx'
 import SearchInput from '../../components/ui/SearchInput.jsx'
-import { extractApiError, getMyExperiences, resolveAssetUrl } from '../../lib/catalogApi.js'
+import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { experienceStatusMeta, formatCurrency } from '../../lib/formatters.js'
 import useAdminSearch from '../../lib/useAdminSearch.js'
 
@@ -112,7 +113,7 @@ function AdminExperiences() {
                   <span className="relative block aspect-[4/3] overflow-hidden bg-info-soft">
                     {cover?.url ? (
                       <img
-                        src={resolveAssetUrl(cover.url)}
+                        src={resolveMediaUrl(cover.url)}
                         alt=""
                         loading="lazy"
                         className={`h-full w-full object-cover transition group-hover:scale-[1.03] ${item.status === 'RETIRADA' ? 'grayscale' : ''}`}

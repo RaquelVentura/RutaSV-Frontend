@@ -14,7 +14,8 @@ import {
   getMyReservations,
   resolveIncident,
 } from '../../lib/bookingApi.js'
-import { extractApiError, resolveAssetUrl } from '../../lib/catalogApi.js'
+import { extractApiError } from '../../lib/catalogApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import {
   formatCurrency,
   formatDateReadable,
@@ -208,7 +209,7 @@ function ActivityReservations() {
                 <div className="flex flex-col gap-4">
                   {res.experienceCoverImageUrl ? (
                     <img
-                      src={resolveAssetUrl(res.experienceCoverImageUrl)}
+                      src={resolveMediaUrl(res.experienceCoverImageUrl)}
                       alt={res.experienceTitle}
                       className="h-[190px] w-full rounded-xl object-cover"
                     />

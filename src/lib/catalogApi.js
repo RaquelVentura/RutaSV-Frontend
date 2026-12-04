@@ -37,14 +37,6 @@ export function extractApiError(error, fallback = 'Ocurrió un error al comunica
   }
 }
 
-export function resolveAssetUrl(url) {
-  if (!url) return ''
-  if (/^https?:\/\//i.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
-    return url
-  }
-  return url.startsWith('/') ? url : `/${url}`
-}
-
 export async function getCategories() {
   const { data } = await api.get('/categories')
   return Array.isArray(data) ? data : []
