@@ -18,9 +18,9 @@ import {
 export default function MyOperatorRequest() {
   const { user, refreshSession } = useAuth()
   const location = useLocation()
-  const initialRequest = location.state?.request
-    ? normalizeOperatorRequest(location.state.request)
-    : null
+  const [initialRequest] = useState(() =>
+    location.state?.request ? normalizeOperatorRequest(location.state.request) : null,
+  )
   const noticeMessage = location.state?.notice || ''
 
   const [request, setRequest] = useState(initialRequest)
@@ -32,9 +32,6 @@ export default function MyOperatorRequest() {
     let active = true
 
     async function loadMyRequest() {
-      if (!initialRequest) {
-        setLoading(true)
-      }
       setError('')
       try {
         const latest = await getMyOperatorRequest()
@@ -86,12 +83,9 @@ export default function MyOperatorRequest() {
   if (error && !request) {
     return (
       <section className="w-full space-y-4 px-6 pt-6">
-        <div
-          role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
-        >
+        <FloatingNotice key={error} tone="error">
           {error}
-        </div>
+        </FloatingNotice>
         <Link
           to="/operador/solicitud/formulario"
           className="inline-flex items-center justify-center rounded-xl bg-[#087E9A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-cyan-800"
@@ -201,6 +195,15 @@ export default function MyOperatorRequest() {
               : 'Modificar solicitud'}
           </Link>
         )}
+
+        {status === OperatorRequestStatus.APROBADA && (
+          <Link
+            to="/operador"
+            className="inline-flex items-center justify-center rounded-xl bg-[#087E9A] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-cyan-800"
+          >
+            Ir al Panel de Operador
+          </Link>
+        )}
       </div>
 
       {status === OperatorRequestStatus.PENDIENTE && (
@@ -215,39 +218,21 @@ export default function MyOperatorRequest() {
       )}
 
       {status === OperatorRequestStatus.RECHAZADA && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-900"
-        >
+        <FloatingNotice key="solicitud-rechazada" tone="error" duration={9000}>
           <p className="font-bold">Tu solicitud fue rechazada</p>
-          <p className="mt-1">
-            <span className="font-semibold">Motivo del rechazo: </span>
-            {request.rejectionReason ||
-              'El administrador no especificó un motivo detallado.'}
+          <p className="mt-1 text-xs sm:text-sm">
+            Revisa el motivo en «Resumen de estado», corrige los datos y vuelve a enviarla.
           </p>
-          <p className="mt-2 text-xs text-red-800">
-            Puedes modificar la información o reemplazar los documentos observados y enviar tu
-            solicitud nuevamente para revisión.
-          </p>
-        </div>
+        </FloatingNotice>
       )}
 
       {status === OperatorRequestStatus.APROBADA && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
-          <div>
-            <p className="font-bold">¡Tu solicitud fue aprobada!</p>
-            <p className="mt-1">
-              Tu empresa <strong>{request.tradeName}</strong> se encuentra activa como operador en
-              RutaSV.
-            </p>
-          </div>
-          <Link
-            to="/operador"
-            className="inline-flex items-center justify-center rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-800"
-          >
-            Ir al Panel de Operador
-          </Link>
-        </div>
+        <FloatingNotice key="solicitud-aprobada" tone="success" duration={9000}>
+          <p className="font-bold">¡Tu solicitud fue aprobada!</p>
+          <p className="mt-1 text-xs sm:text-sm">
+            <strong>{request.tradeName}</strong> ya está activa como operador en RutaSV.
+          </p>
+        </FloatingNotice>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
@@ -347,6 +332,15 @@ export default function MyOperatorRequest() {
                 </li>
               )}
             </ul>
+
+            {status === OperatorRequestStatus.RECHAZADA && (
+              <div className="mt-4 border-t border-stone-100 pt-4">
+                <p className="text-xs font-medium text-stone-500">Motivo del rechazo</p>
+                <p className="mt-1 text-sm text-stone-800">
+                  {request.rejectionReason || 'El administrador no especificó un motivo detallado.'}
+                </p>
+              </div>
+            )}
 
             {canModify && (
               <div className="mt-6 border-t border-stone-100 pt-4">

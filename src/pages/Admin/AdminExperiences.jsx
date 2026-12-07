@@ -11,6 +11,7 @@ import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { experienceStatusMeta, formatCurrency } from '../../lib/formatters.js'
 import useAdminSearch from '../../lib/useAdminSearch.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const statusOptions = [
   { value: '', label: 'Estado: todas' },
@@ -92,11 +93,7 @@ function AdminExperiences() {
       )}
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="h-64 animate-pulse rounded-2xl bg-surface" />
-          ))}
-        </div>
+        <LoadingIndicator label="Cargando experiencias…" />
       ) : visible.length === 0 ? (
         <EmptyState size="compact" title="Ninguna experiencia coincide con tu búsqueda" description="Prueba con otros filtros." />
       ) : (

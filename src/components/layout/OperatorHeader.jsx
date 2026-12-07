@@ -1,6 +1,8 @@
 import { Link, NavLink } from 'react-router-dom'
+import MenuButton from './MenuButton.jsx'
 import UserMenu from './UserMenu.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import useMobileMenu from '../../lib/useMobileMenu.js'
 import { getUserMenuItems, getUserMenuLabel } from '../../lib/userMenu.js'
 
 const navigation = [
@@ -36,6 +38,7 @@ function NavigationLink({ item }) {
 // Encabezado del operador: es el mismo en el panel y en cualquier página del sitio.
 function OperatorHeader() {
   const { user, logout } = useAuth()
+  const menu = useMobileMenu()
 
   return (
     <header className="border-b border-black/10 bg-white">
@@ -44,19 +47,27 @@ function OperatorHeader() {
           RutaSV
         </Link>
 
-        <nav aria-label="Navegación del operador" className="flex flex-wrap items-center gap-1">
+        <nav
+          id="operator-menu"
+          aria-label="Navegación del operador"
+          className={`order-last w-full flex-col gap-1 xl:order-none xl:flex xl:w-auto xl:flex-row xl:flex-wrap xl:items-center ${
+            menu.isOpen ? 'flex' : 'hidden'
+          }`}
+        >
           {navigation.map((item) => (
             <NavigationLink key={item.label} item={item} />
           ))}
         </nav>
 
-        <div className="ml-auto">
-          <UserMenu
-            label={getUserMenuLabel(user)}
-            items={getUserMenuItems(user)}
-            onLogout={logout}
-            className="max-w-[65%] md:max-w-sm"
-          />
+        <div className="ml-auto flex min-w-0 max-w-[65%] items-center gap-2 xl:max-w-sm">
+          <div className="min-w-0">
+            <UserMenu
+              label={getUserMenuLabel(user)}
+              items={getUserMenuItems(user)}
+              onLogout={logout}
+            />
+          </div>
+          <MenuButton isOpen={menu.isOpen} onClick={menu.toggle} controls="operator-menu" className="xl:hidden" />
         </div>
       </div>
     </header>

@@ -22,6 +22,8 @@ import {
   formatDuration,
 } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import { getExperienceReviews } from '../../lib/reviewsApi.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const fallbackPhoto =
   'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=75'
@@ -42,6 +44,7 @@ function ExperienceDetail() {
 
   const [experience, setExperience] = useState(null)
   const [availabilities, setAvailabilities] = useState([])
+  const [reviews, setReviews] = useState([])
   const [selectedAvailabilityId, setSelectedAvailabilityId] = useState('')
   const [peopleCount, setPeopleCount] = useState(1)
   const [isFavorite, setIsFavorite] = useState(false)
@@ -67,6 +70,14 @@ function ExperienceDetail() {
         setAvailabilities(slots)
         const firstOpen = slots.find((s) => s.status === 'ABIERTA' && s.availableSpots > 0)
         setSelectedAvailabilityId(firstOpen?.id ?? '')
+
+        getExperienceReviews(exp.id, { pageNumber: 1, pageSize: 10 })
+          .then((res) => {
+            if (!cancelled) setReviews(Array.isArray(res?.data) ? res.data : [])
+          })
+          .catch(() => {
+            if (!cancelled) setReviews([])
+          })
       } catch (error) {
         if (cancelled) return
         const parsed = extractApiError(error, 'No se pudo cargar esta experiencia.')
@@ -170,10 +181,7 @@ function ExperienceDetail() {
 
   if (loading) {
     return (
-      <div className="w-full space-y-6 px-6 py-10">
-        <div className="h-10 w-2/3 animate-pulse rounded-xl bg-surface" />
-        <div className="h-96 animate-pulse rounded-2xl bg-surface" />
-      </div>
+      <LoadingIndicator label="Cargando experiencia…" className="min-h-96" />
     )
   }
 
@@ -374,6 +382,79 @@ function ExperienceDetail() {
                   Ver perfil de empresa
                 </Link>
               </figure>
+            )}
+          </section>
+
+          <section aria-labelledby="experience-reviews-heading" className="border-t border-mist pt-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="experience-reviews-heading" className="text-2xl font-bold text-ink">
+                Opiniones de viajeros
+              </h2>
+              {experience.totalReviews > 0 && (
+                <span className="text-sm font-semibold text-brand">
+                  ★ {rating.toFixed(1)} · {experience.totalReviews}{' '}
+                  {experience.totalReviews === 1 ? 'reseña' : 'reseñas'}
+                </span>
+              )}
+            </div>
+
+            {reviews.length > 0 ? (
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                {reviews.map((review) => {
+                  const stars = Math.min(5, Math.max(1, Number(review.rating || 0)))
+                  return (
+                    <article
+                      key={review.id}
+                      className="flex flex-col rounded-2xl border border-mist bg-surface p-5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-ink">{review.visitorName}</p>
+                          {review.createdAt && (
+                            <p className="mt-0.5 text-xs text-muted">
+                              {new Intl.DateTimeFormat('es-SV', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                                timeZone: 'America/El_Salvador',
+                              }).format(new Date(review.createdAt))}
+                            </p>
+                          )}
+                        </div>
+                        <span
+                          className="shrink-0 text-xs font-bold tracking-wide text-amber-600"
+                          aria-label={`${stars} de 5 estrellas`}
+                        >
+                          {'★'.repeat(stars)}
+                          {'☆'.repeat(5 - stars)}
+                        </span>
+                      </div>
+
+                      {review.title && (
+                        <p className="mt-3 text-sm font-semibold text-ink">{review.title}</p>
+                      )}
+                      {review.comment && (
+                        <p className="mt-2 flex-1 text-sm leading-6 text-muted">{review.comment}</p>
+                      )}
+
+                      {review.operatorReply && (
+                        <div className="mt-4 rounded-xl border border-mist bg-canvas p-3 text-xs">
+                          <p className="font-bold text-ink">Respuesta del anfitrión</p>
+                          <p className="mt-1 text-muted">{review.operatorReply}</p>
+                        </div>
+                      )}
+                    </article>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-2xl border border-dashed border-mist bg-canvas px-5 py-6 text-sm text-muted">
+                Aún no hay opiniones publicadas para esta experiencia. Solo quienes completen una reserva pueden dejar una reseña desde{' '}
+                <Link to="/turista/mi-actividad/reservas" className="font-semibold text-brand hover:underline">
+                  Mis reservas
+                </Link>
+                .
+              </p>
             )}
           </section>
         </div>

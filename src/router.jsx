@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import GuestRoute from './components/routing/GuestRoute.jsx'
 import ProtectedRoute from './components/routing/ProtectedRoute.jsx'
 import AdminLayout from './layouts/AdminLayout.jsx'
 import AuthLayout from './layouts/AuthLayout.jsx'
@@ -15,8 +16,6 @@ import UsersList from './pages/Admin/UsersList.jsx'
 import EmailVerification from './pages/Auth/EmailVerification.jsx'
 import Login from './pages/Auth/Login.jsx'
 import Registration from './pages/Auth/Registration.jsx'
-import VerificationResult from './pages/Auth/VerificationResult.jsx'
-import Forbidden from './pages/Forbidden.jsx'
 import Home from './pages/Home.jsx'
 import NotFound from './pages/NotFound.jsx'
 import OperatorAvailability from './pages/Operators/OperatorAvailability.jsx'
@@ -42,8 +41,8 @@ import ReservationConfirmation from './pages/Tourist/ReservationConfirmation.jsx
 function AppRoutes() {
   return (
     <Routes>
-      {/* Panel de operador: requiere rol OPERADOR o ADMIN */}
-      <Route element={<ProtectedRoute roles={[Roles.OPERADOR, Roles.ADMIN]} />}>
+      {/* Panel de operador: solo rol OPERADOR */}
+      <Route element={<ProtectedRoute roles={[Roles.OPERADOR]} />}>
         <Route path="/operador" element={<OperatorLayout />}>
           <Route index element={<OperatorDashboard />} />
           <Route path="experiencias" element={<OperatorExperiences />} />
@@ -81,18 +80,12 @@ function AppRoutes() {
 
       {/* Acceso: carrusel con el logotipo y el formulario a la par */}
       <Route element={<AuthLayout />}>
-        <Route path="/login" element={<Login />} />
-        <Route path="/registro" element={<Registration />} />
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/registro" element={<Registration />} />
+        </Route>
         <Route path="/verify-email" element={<EmailVerification />} />
         <Route path="/registro/verificar" element={<EmailVerification />} />
-        <Route
-          path="/registro/verificacion/aceptada"
-          element={<VerificationResult accepted />}
-        />
-        <Route
-          path="/registro/verificacion/rechazada"
-          element={<VerificationResult accepted={false} />}
-        />
       </Route>
 
       {/* Rutas públicas y de visitante autenticado unificadas bajo MainLayout */}
@@ -150,7 +143,6 @@ function AppRoutes() {
           <Route path="/perfil" element={<Profile />} />
         </Route>
 
-        <Route path="/sin-permiso" element={<Forbidden />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

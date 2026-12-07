@@ -23,6 +23,7 @@ import {
   formatDateReadable,
 } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 function OperatorAvailability() {
   const [searchParams] = useSearchParams()
@@ -488,7 +489,7 @@ function OperatorAvailability() {
         </h2>
 
         {loading ? (
-          <p className="mt-4 text-sm text-muted">Cargando sesiones...</p>
+          <LoadingIndicator label="Cargando sesiones..." />
         ) : availabilities.length === 0 ? (
           <p className="mt-4 text-sm text-muted">
             No hay sesiones creadas todavía. Agrega una fecha arriba para recibir reservas.

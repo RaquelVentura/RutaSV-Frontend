@@ -14,6 +14,7 @@ import {
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { experienceStatusMeta, formatCurrency, formatDuration } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 function AdminExperienceDetail() {
   const { id } = useParams()
@@ -78,7 +79,7 @@ function AdminExperienceDetail() {
   }
 
   if (loading) {
-    return <div className="h-80 animate-pulse rounded-2xl bg-surface" />
+    return <LoadingIndicator label="Cargando experiencia…" />
   }
 
   if (!experience) {

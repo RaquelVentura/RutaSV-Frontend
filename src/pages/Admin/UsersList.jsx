@@ -12,6 +12,7 @@ import LinkButton from '../../components/ui/LinkButton.jsx'
 import api from '../../config/axios.js'
 import { extractBackendErrorMessage } from '../../lib/operatorRequests.js'
 import useAdminSearch from '../../lib/useAdminSearch.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const ALL = 'todos'
 const pageSize = 10
@@ -147,7 +148,7 @@ function UsersList() {
       </div>
 
       {loading ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-surface" />
+        <LoadingIndicator label="Cargando usuarios…" />
       ) : visible.length === 0 ? (
         <EmptyState
           size="compact"

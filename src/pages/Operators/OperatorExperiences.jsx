@@ -18,6 +18,7 @@ import {
   formatDuration,
 } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const statusFilters = [
   { value: '', label: 'Estado: todas' },
@@ -182,11 +183,7 @@ function OperatorExperiences() {
       )}
 
       {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="h-28 animate-pulse rounded-2xl border border-mist bg-surface" />
-          ))}
-        </div>
+        <LoadingIndicator label="Cargando experiencias…" />
       ) : filtered.length === 0 ? (
         <EmptyState
           title="No hay experiencias registradas"

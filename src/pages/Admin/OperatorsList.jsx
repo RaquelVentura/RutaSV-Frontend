@@ -9,6 +9,7 @@ import Pill from '../../components/ui/Pill.jsx'
 import SearchInput from '../../components/ui/SearchInput.jsx'
 import { extractBackendErrorMessage, getOperatorRequests, OperatorRequestStatus } from '../../lib/operatorRequests.js'
 import useAdminSearch from '../../lib/useAdminSearch.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const actionClass =
   'rounded-lg border px-3 py-1 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40'
@@ -76,7 +77,7 @@ function OperatorsList() {
       </div>
 
       {loading ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-surface" />
+        <LoadingIndicator label="Cargando operadores…" />
       ) : visible.length === 0 ? (
         <EmptyState
           size="compact"

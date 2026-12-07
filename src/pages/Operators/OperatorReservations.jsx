@@ -25,6 +25,7 @@ import {
   reservationStatusMeta,
 } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const filterOptions = [
   { value: '', label: 'Estado: todas' },
@@ -283,11 +284,7 @@ function OperatorReservations() {
       )}
 
       {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="h-28 animate-pulse rounded-2xl border border-mist bg-surface" />
-          ))}
-        </div>
+        <LoadingIndicator label="Cargando reservas…" />
       ) : reservations.length === 0 ? (
         <EmptyState description="No se encontraron reservas con los criterios actuales." />
       ) : (

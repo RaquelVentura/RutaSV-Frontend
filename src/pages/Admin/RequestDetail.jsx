@@ -5,7 +5,6 @@ import DetailItem from '../../components/ui/DetailItem.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import AdminCard from '../../components/admin/AdminCard.jsx'
 import Dialog from '../../components/ui/Dialog.jsx'
-import Notice from '../../components/feedback/Notice.jsx'
 import Pill from '../../components/ui/Pill.jsx'
 import Button from '../../components/ui/Button.jsx'
 import LinkButton from '../../components/ui/LinkButton.jsx'
@@ -18,7 +17,7 @@ import {
   reviewOperatorRequest,
   StatusMeta,
 } from '../../lib/operatorRequests.js'
-import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 // Tras rechazar, el aviso se queda visible este tiempo y luego se vuelve a la lista de solicitudes.
 const redirectAfterRejectMs = 5000
@@ -87,9 +86,7 @@ function RequestDetail() {
 
   if (loading) {
     return (
-      <section role="status" className="py-12 text-center text-sm text-muted">
-        Cargando detalle de la solicitud...
-      </section>
+      <LoadingIndicator label="Cargando detalle de la solicitud..." />
     )
   }
 
@@ -170,10 +167,6 @@ function RequestDetail() {
       setRequest(updated)
       setJustReviewed('RECHAZADA')
       setDialog(null)
-      notify.success('Solicitud rechazada. Se notificó al solicitante.', {
-        description: 'Volverás a la lista de solicitudes en unos segundos.',
-        duration: redirectAfterRejectMs,
-      })
     } catch (error) {
       setActionError(
         extractBackendErrorMessage(
@@ -210,17 +203,18 @@ function RequestDetail() {
         </FloatingNotice>
       )}
 
-      {status === OperatorRequestStatus.APROBADA && (
-        <Notice tone="success">
+      {/* Solo al resolver: al volver a abrirla, el estado se ve en la etiqueta y el historial. */}
+      {justReviewed === 'APROBADA' && (
+        <FloatingNotice key="aprobada" tone="success" duration={7000}>
           Solicitud aprobada. Se envió un correo a {request.name} y su rol pasó a{' '}
           {request.userRole || 'OPERADOR'}.
-        </Notice>
+        </FloatingNotice>
       )}
-      {status === OperatorRequestStatus.RECHAZADA && (
-        <Notice tone="warning">
-          Solicitud rechazada. Se notificó al solicitante.
-          {request.rejectionReason ? ` Motivo: ${request.rejectionReason}` : ''}
-        </Notice>
+      {justReviewed === 'RECHAZADA' && (
+        <FloatingNotice key="rechazada" tone="success" duration={redirectAfterRejectMs}>
+          <p className="font-semibold">Solicitud rechazada. Se notificó al solicitante.</p>
+          <p className="mt-1 text-xs">Volverás a la lista de solicitudes en unos segundos.</p>
+        </FloatingNotice>
       )}
 
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
@@ -307,7 +301,7 @@ function RequestDetail() {
               un correo.
             </p>
             <Button
-              className="mt-4 w-full"
+              className="mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50"
               disabled={resolved || isSubmitting}
               onClick={() => {
                 setActionError('')

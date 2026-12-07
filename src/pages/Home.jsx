@@ -20,6 +20,7 @@ import { extractApiError, getPublicExperiences } from '../lib/catalogApi.js'
 import { formatDuration } from '../lib/formatters.js'
 import { getDisplayName } from '../lib/userMenu.js'
 import { notify } from '../lib/notify.js'
+import LoadingIndicator from '../components/feedback/LoadingIndicator.jsx'
 
 function Home() {
   const { user, isAuthenticated } = useAuth()
@@ -116,14 +117,7 @@ function Home() {
         </div>
 
         {loading ? (
-          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((item) => (
-              <div
-                key={item}
-                className="h-80 animate-pulse rounded-2xl border border-mist bg-surface"
-              />
-            ))}
-          </div>
+          <LoadingIndicator label="Cargando experiencias…" className="mt-8" />
         ) : experiences.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-dashed border-mist bg-surface p-10 text-center">
             <p className="text-base font-semibold text-ink">

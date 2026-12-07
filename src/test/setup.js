@@ -34,4 +34,6 @@ if (typeof window !== 'undefined') {
     configurable: true,
     writable: true,
   })
+  // jsdom no desplaza la página y avisa cada vez que se intenta.
+  window.scrollTo = () => {}
 }
