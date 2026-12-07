@@ -80,15 +80,67 @@ describe('Home', () => {
   it('lista las experiencias destacadas desde el backend con precio y cupos', async () => {
     renderHome()
 
-    expect(await screen.findByText('Surf al atardecer en El Tunco')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Surf al atardecer en El Tunco' }),
+    ).toBeInTheDocument()
     expect(screen.getByText('$45.00 USD')).toBeInTheDocument()
     expect(screen.getByText('Hasta 6 pers.')).toBeInTheDocument()
+  })
+
+  it('lleva cada tarjeta de categoría al catálogo ya filtrado', () => {
+    renderHome()
+
+    fireEvent.click(screen.getByRole('link', { name: /volcanes y aventura/i }))
+    expect(screen.getByText('/experiencias?categoria=aventura,montana,caminata')).toBeInTheDocument()
+  })
+
+  it('cuenta las experiencias reales de cada categoría', async () => {
+    api.get.mockResolvedValue({
+      data: {
+        data: [
+          { id: 'a', slug: 'a', title: 'Cumbre', categories: [{ id: 2, name: 'Montaña' }] },
+          { id: 'b', slug: 'b', title: 'Cráter', categories: [{ id: 7, name: 'Aventura' }] },
+          { id: 'c', slug: 'c', title: 'Olas', categories: [{ id: 3, name: 'Surf' }] },
+        ],
+      },
+    })
+    renderHome()
+
+    expect(
+      await screen.findByRole('link', { name: /volcanes y aventura 2 experiencias/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /surf y playa 1 experiencia$/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /pueblos con encanto 0 experiencias/i })).toBeInTheDocument()
+  })
+
+  it('rota en la portada las 5 experiencias mejor calificadas', async () => {
+    api.get.mockResolvedValue({
+      data: {
+        data: [
+          { id: 'a', slug: 'cumbre', title: 'Cumbre', averageRating: 5, coverImageUrl: 'https://example.com/a.jpg' },
+          { id: 'b', slug: 'olas', title: 'Olas', averageRating: 4.5, coverImageUrl: 'https://example.com/b.jpg' },
+        ],
+      },
+    })
+    renderHome()
+
+    expect(await screen.findByRole('link', { name: '★ 5.0 · Cumbre' })).toHaveAttribute(
+      'href',
+      '/experiencias/cumbre',
+    )
+    expect(api.get).toHaveBeenCalledWith(
+      '/experiences',
+      expect.objectContaining({ params: expect.objectContaining({ pageSize: 5, sortBy: 'rating' }) }),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Experiencia siguiente' }))
+    expect(screen.getByRole('link', { name: '★ 4.5 · Olas' })).toBeInTheDocument()
   })
 
   it('valida el correo del boletín', () => {
     renderHome()
 
     fireEvent.click(screen.getByRole('button', { name: /quiero inspirarme/i }))
-    expect(screen.getByRole('status')).toHaveTextContent(/ingresa tu correo/i)
+    expect(screen.getByText(/ingresa tu correo/i)).toBeInTheDocument()
   })
 })

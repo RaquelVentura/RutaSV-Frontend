@@ -5,6 +5,7 @@ import { getReservationById } from '../../lib/bookingApi.js'
 import { extractApiError } from '../../lib/catalogApi.js'
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { formatCurrency, formatDateReadable, reservationStatusMeta } from '../../lib/formatters.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 function ReservationConfirmation() {
   const location = useLocation()
@@ -37,7 +38,7 @@ function ReservationConfirmation() {
   if (loading) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-16">
-        <div className="h-64 animate-pulse rounded-2xl bg-surface" />
+        <LoadingIndicator label="Cargando confirmación…" />
       </div>
     )
   }

@@ -127,7 +127,7 @@ function renderAt(path) {
 }
 
 describe('Vistas de administrador', () => {
-  it('bloquea el acceso a /admin/solicitudes cuando el usuario es VISITANTE', () => {
+  it('devuelve al inicio al VISITANTE que intenta entrar a /admin/solicitudes', () => {
     const visitorToken = createMockJwt({
       sub: '3f2504e0-4f89-11d3-9a0c-0305e82c3301',
       email: 'visitante@rutasv.com',
@@ -140,7 +140,7 @@ describe('Vistas de administrador', () => {
     localStorage.setItem('token', visitorToken)
 
     renderAt('/admin/solicitudes')
-    expect(screen.getByRole('heading', { name: /sin permiso/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /el salvador se vive, no solo se visita/i })).toBeInTheDocument()
   })
 
   it('muestra el dashboard con resumen, solicitudes pendientes desde el backend y actividad', async () => {
@@ -311,6 +311,10 @@ describe('Vistas de administrador', () => {
       await screen.findByText(/solicitud aprobada\. se envió un correo/i),
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    // Es una notificación flotante: se puede cerrar y no queda como bloque en la página.
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.queryByText(/solicitud aprobada\. se envió un correo/i)).not.toBeInTheDocument()
   })
 
   it('exige un motivo para rechazar y envía POST /operator-requests/:id/review con isApproved=false', async () => {

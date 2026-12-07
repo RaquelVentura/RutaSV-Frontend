@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import MenuButton from './MenuButton.jsx'
 import UserMenu from './UserMenu.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import useAdminSearch from '../../lib/useAdminSearch.js'
+import useMobileMenu from '../../lib/useMobileMenu.js'
 import { getUserMenuItems, getUserMenuLabel } from '../../lib/userMenu.js'
 import SearchInput from '../ui/SearchInput.jsx'
 
@@ -34,6 +36,7 @@ function AdminHeader() {
   const navigate = useNavigate()
   const [urlQuery, setUrlQuery] = useAdminSearch()
   const [draft, setDraft] = useState('')
+  const menu = useMobileMenu()
   const isSearchable = searchableRoutes.includes(pathname)
 
   function handleSearchSubmit(event) {
@@ -51,32 +54,42 @@ function AdminHeader() {
           RutaSV
         </Link>
 
-        <form role="search" onSubmit={handleSearchSubmit} className="hidden md:block md:w-72">
-          <SearchInput
-            label="¿Qué vas a gestionar?"
-            placeholder="¿Qué vas a gestionar?"
-            value={isSearchable ? urlQuery : draft}
-            onChange={(event) =>
-              isSearchable ? setUrlQuery(event.target.value) : setDraft(event.target.value)
-            }
-          />
-        </form>
+        <div
+          id="admin-menu"
+          className={`order-last w-full flex-col gap-3 xl:order-none xl:flex xl:w-auto xl:flex-1 xl:flex-row xl:flex-wrap xl:items-center xl:gap-x-6 ${
+            menu.isOpen ? 'flex' : 'hidden'
+          }`}
+        >
+          <form role="search" onSubmit={handleSearchSubmit} className="w-full xl:w-72">
+            <SearchInput
+              label="¿Qué vas a gestionar?"
+              placeholder="¿Qué vas a gestionar?"
+              value={isSearchable ? urlQuery : draft}
+              onChange={(event) =>
+                isSearchable ? setUrlQuery(event.target.value) : setDraft(event.target.value)
+              }
+            />
+          </form>
 
-        <nav aria-label="Secciones del panel" className="flex flex-wrap items-center gap-1">
-          {sections.map((section) => (
-            <NavLink key={section.label} to={section.to} end={section.end} className={sectionClass}>
-              {section.label}
-            </NavLink>
-          ))}
-        </nav>
+          <nav aria-label="Secciones del panel" className="flex flex-col gap-1 xl:flex-row xl:flex-wrap xl:items-center">
+            {sections.map((section) => (
+              <NavLink key={section.label} to={section.to} end={section.end} className={sectionClass}>
+                {section.label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
 
-        <div className="ml-auto flex items-center gap-4">
+        <div className="ml-auto flex min-w-0 max-w-[65%] items-center gap-2 sm:gap-4 xl:max-w-sm">
           <span className="hidden text-xs font-semibold text-brand sm:inline">ES / EN ▾</span>
-          <UserMenu
-            label={getUserMenuLabel(user)}
-            items={getUserMenuItems(user)}
-            onLogout={logout}
-          />
+          <div className="min-w-0">
+            <UserMenu
+              label={getUserMenuLabel(user)}
+              items={getUserMenuItems(user)}
+              onLogout={logout}
+            />
+          </div>
+          <MenuButton isOpen={menu.isOpen} onClick={menu.toggle} controls="admin-menu" className="xl:hidden" />
         </div>
       </div>
     </header>

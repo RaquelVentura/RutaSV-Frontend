@@ -7,6 +7,7 @@ import { getMyFavorites, removeFavorite } from '../../lib/bookingApi.js'
 import { extractApiError } from '../../lib/catalogApi.js'
 import { formatDuration } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 function ActivityFavorites() {
   const [favorites, setFavorites] = useState([])
@@ -59,11 +60,7 @@ function ActivityFavorites() {
       )}
 
       {loading ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((idx) => (
-            <div key={idx} className="h-80 animate-pulse rounded-2xl border border-mist bg-surface" />
-          ))}
-        </div>
+        <LoadingIndicator label="Cargando favoritos…" />
       ) : favorites.length === 0 ? (
         <EmptyState
           title="Todavía no has guardado favoritos"

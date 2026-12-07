@@ -4,7 +4,7 @@ import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import GoogleSignIn from '../../components/auth/GoogleSignIn.jsx';
 import api from '../../config/axios';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { Roles } from '../../lib/roles.js';
+import { getRoleHome } from '../../lib/roles.js';
 
 export default function Login() {
   const [errors, setErrors] = useState({});
@@ -18,10 +18,7 @@ export default function Login() {
 
   // Sin una ruta pedida, cada rol entra primero a su panel.
   function getRedirectTarget(loggedUser) {
-    if (requestedTarget) return requestedTarget;
-    if (loggedUser?.role === Roles.ADMIN) return '/admin';
-    if (loggedUser?.role === Roles.OPERADOR) return '/operador';
-    return '/';
+    return requestedTarget ?? getRoleHome(loggedUser?.role);
   }
 
   function getFieldError(input) {

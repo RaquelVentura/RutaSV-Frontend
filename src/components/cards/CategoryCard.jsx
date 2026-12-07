@@ -10,7 +10,11 @@ function CategoryCard({ title, count, image, to = '/experiencias' }) {
         className="aspect-[3/2] w-full rounded-2xl object-cover transition group-hover:brightness-95"
       />
       <h3 className="mt-3 text-lg font-bold text-ink">{title}</h3>
-      <p className="text-sm text-muted">{count} experiencias</p>
+      {count != null && (
+        <p className="text-sm text-muted">
+          {count} {count === 1 ? 'experiencia' : 'experiencias'}
+        </p>
+      )}
     </Link>
   )
 }

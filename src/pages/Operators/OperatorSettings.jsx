@@ -14,6 +14,7 @@ import Select from '../../components/forms/Select.jsx'
 import Textarea from '../../components/forms/Textarea.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 function OperatorSettings() {
   const [company, setCompany] = useState(null)
@@ -145,7 +146,7 @@ function OperatorSettings() {
   }
 
   if (loading) {
-    return <div className="h-72 animate-pulse rounded-2xl bg-surface" />
+    return <LoadingIndicator label="Cargando datos de la empresa…" />
   }
 
   if (!company) {

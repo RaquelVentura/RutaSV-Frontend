@@ -19,6 +19,7 @@ import {
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { isInsideElSalvador } from '../../lib/geoBounds.js'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const maxPhotos = 8
 const maxPhotoBytes = 5 * 1024 * 1024
@@ -320,7 +321,7 @@ function OperatorExperienceForm() {
   }
 
   if (loading) {
-    return <div className="h-96 animate-pulse rounded-2xl bg-surface" />
+    return <LoadingIndicator label="Cargando formulario…" />
   }
 
   return (

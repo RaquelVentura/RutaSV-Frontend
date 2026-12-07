@@ -1,8 +1,6 @@
 // Disponibilidad de ejemplo para el calendario del detalle. Se reemplaza por los
 // cupos reales por fecha cuando la API los devuelva (HU-11 y HU-16).
 
-const dayMs = 24 * 60 * 60 * 1000
-
 export function toIsoDate(date) {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -35,15 +33,6 @@ export function getMonthDays(year, month) {
   const cells = Array.from({ length: offset }, () => null)
   for (let day = 1; day <= total; day += 1) cells.push(new Date(year, month, day))
   return cells
-}
-
-export function findFirstAvailableDate(capacity, today = new Date()) {
-  for (let i = 0; i < 90; i += 1) {
-    const candidate = new Date(startOfDay(today).getTime() + i * dayMs)
-    const { status } = getSpotsForDate(candidate, capacity, today)
-    if (status === 'available' || status === 'few') return candidate
-  }
-  return null
 }
 
 const longFormatter = new Intl.DateTimeFormat('es-SV', {

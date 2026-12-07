@@ -268,6 +268,75 @@ describe('OperatorRequestForm', () => {
     ).toBeInTheDocument()
   })
 
+  it('avisa la aprobación con una notificación que se puede cerrar, sin bloque fijo', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('sin red')))
+    api.get.mockResolvedValue({
+      status: 200,
+      data: {
+        id: 'req-1',
+        status: 'APROBADA',
+        createdAt: '2026-10-30T15:30:00Z',
+        reviewedAt: '2026-10-31T10:00:00Z',
+        company: { id: 'c1', tradeName: 'Surf El Tunco', status: 'APROBADA' },
+        documents: [],
+      },
+    })
+
+    renderForm('/operador/solicitud')
+
+    const title = await screen.findByText('¡Tu solicitud fue aprobada!')
+    expect(title.closest('[role="status"]')).toContainElement(
+      screen.getByRole('button', { name: 'Cerrar aviso' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+
+    expect(screen.queryByText('¡Tu solicitud fue aprobada!')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir al Panel de Operador' })).toHaveAttribute(
+      'href',
+      '/operador',
+    )
+  })
+
+  it('consulta la solicitud una sola vez al llegar desde el formulario', async () => {
+    const request = {
+      id: 'req-1',
+      status: 'PENDIENTE',
+      createdAt: '2026-10-30T15:30:00Z',
+      company: { id: 'c1', tradeName: 'Surf El Tunco', status: 'PENDIENTE' },
+      documents: [],
+    }
+    api.get.mockResolvedValue({ status: 200, data: request })
+
+    renderForm({ pathname: '/operador/solicitud', state: { request } })
+    await screen.findByRole('heading', { name: /mi solicitud de operador/i })
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    expect(api.get).toHaveBeenCalledTimes(1)
+  })
+
+  it('conserva el motivo del rechazo después de cerrar la notificación', async () => {
+    api.get.mockResolvedValue({
+      status: 200,
+      data: {
+        id: 'req-1',
+        status: 'RECHAZADA',
+        rejectionReason: 'Falta la foto del local.',
+        createdAt: '2026-10-30T15:30:00Z',
+        reviewedAt: '2026-10-31T10:00:00Z',
+        company: { id: 'c1', tradeName: 'Surf El Tunco', status: 'RECHAZADA' },
+        documents: [],
+      },
+    })
+
+    renderForm('/operador/solicitud')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tu solicitud fue rechazada')
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByText('Falta la foto del local.')).toBeInTheDocument()
+  })
+
   it('muestra el motivo de rechazo en /operador/solicitud y permite modificar y reenviar con PUT /operator-requests/:id', async () => {
     const rejectedDto = {
       id: '98c5934f-b45d-485b-9819-f99a4fd1d91b',

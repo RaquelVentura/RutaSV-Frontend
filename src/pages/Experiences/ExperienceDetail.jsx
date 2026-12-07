@@ -23,6 +23,7 @@ import {
 } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
 import { getExperienceReviews } from '../../lib/reviewsApi.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const fallbackPhoto =
   'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=75'
@@ -180,10 +181,7 @@ function ExperienceDetail() {
 
   if (loading) {
     return (
-      <div className="w-full space-y-6 px-6 py-10">
-        <div className="h-10 w-2/3 animate-pulse rounded-xl bg-surface" />
-        <div className="h-96 animate-pulse rounded-2xl bg-surface" />
-      </div>
+      <LoadingIndicator label="Cargando experiencia…" className="min-h-96" />
     )
   }
 
