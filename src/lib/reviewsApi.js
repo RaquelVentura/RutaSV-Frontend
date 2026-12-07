@@ -188,3 +188,46 @@ export async function createReservationReview(reservationId, payload) {
   const { data } = await api.post(`/reservations/${reservationId}/reviews`, payload)
   return data
 }
+
+/**
+ * Determina si la fecha/hora de fin de una reserva ya pasó (hora de El Salvador, UTC-6).
+ * Si la reserva tiene `endTime` válido mayor que `startTime`, usa `endTime`;
+ * de lo contrario asume una duración por defecto de 2 horas desde `startTime`.
+ */
+export function hasReservationSessionEnded(reservation, now = new Date()) {
+  if (!reservation?.activityDate || !reservation?.startTime) return false
+
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(reservation.activityDate).trim())
+  const startMatch = /^(\d{1,2}):(\d{2})/.exec(String(reservation.startTime).trim())
+  if (!dateMatch || !startMatch) return false
+
+  const year = Number(dateMatch[1])
+  const month = Number(dateMatch[2])
+  const day = Number(dateMatch[3])
+  const startHours = Number(startMatch[1])
+  const startMinutes = Number(startMatch[2])
+
+  let endHours = startHours
+  let endMinutes = startMinutes
+  let addDefaultMinutes = 120
+
+  const endMatch = reservation.endTime
+    ? /^(\d{1,2}):(\d{2})/.exec(String(reservation.endTime).trim())
+    : null
+
+  if (endMatch) {
+    const parsedEndH = Number(endMatch[1])
+    const parsedEndM = Number(endMatch[2])
+    if (parsedEndH * 60 + parsedEndM > startHours * 60 + startMinutes) {
+      endHours = parsedEndH
+      endMinutes = parsedEndM
+      addDefaultMinutes = 0
+    }
+  }
+
+  // Hora de El Salvador es UTC-6 fijo (sin horario de verano): hora UTC = hora local + 6 h.
+  const endUtcMs =
+    Date.UTC(year, month - 1, day, endHours + 6, endMinutes) + addDefaultMinutes * 60 * 1000
+
+  return now.getTime() >= endUtcMs
+}

@@ -63,6 +63,40 @@ const sampleReservations = [
     paymentStatus: 'REEMBOLSADO_DEMO',
     history: [],
   },
+  {
+    id: 'res-confirmed-past',
+    reservationCode: 'RSV-2026-PAST04',
+    experienceId: 'exp-1',
+    experienceTitle: 'Surf al atardecer en El Tunco',
+    experienceSlug: 'surf-el-tunco',
+    activityDate: '2025-05-10',
+    startTime: '09:00',
+    endTime: '11:00',
+    peopleCount: 2,
+    unitPrice: 45,
+    total: 90,
+    currency: 'USD',
+    status: 'CONFIRMADA',
+    paymentStatus: 'PAGADO_DEMO',
+    history: [],
+  },
+  {
+    id: 'res-confirmed-future',
+    reservationCode: 'RSV-2026-FUT05',
+    experienceId: 'exp-1',
+    experienceTitle: 'Surf al atardecer en El Tunco',
+    experienceSlug: 'surf-el-tunco',
+    activityDate: '2099-12-20',
+    startTime: '09:00',
+    endTime: '11:00',
+    peopleCount: 1,
+    unitPrice: 45,
+    total: 45,
+    currency: 'USD',
+    status: 'CONFIRMADA',
+    paymentStatus: 'PAGADO_DEMO',
+    history: [],
+  },
 ]
 
 beforeEach(() => {
@@ -109,9 +143,13 @@ describe('ActivityReservations — creación de reseñas (RF-V08 / RN-10)', () =
 
     expect(await screen.findByText('RSV-2026-COMP01')).toBeInTheDocument()
 
-    // Solo una reserva cumple: COMPLETADA y sin reseña (res-completed)
+    // Dos reservas elegibles: COMPLETADA sin reseña (res-completed) + CONFIRMADA ya finalizada (res-confirmed-past)
+    // Ni la CANCELADA, ni la ya reseñada, ni la CONFIRMADA futura muestran el botón.
     const reviewButtons = screen.getAllByRole('button', { name: /Calificar experiencia/i })
-    expect(reviewButtons).toHaveLength(1)
+    expect(reviewButtons).toHaveLength(2)
+
+    // Solo la CONFIRMADA futura ofrece "Cancelar reserva"
+    expect(screen.getAllByRole('button', { name: /Cancelar reserva/i })).toHaveLength(1)
 
     // La reserva ya reseñada muestra su valoración y la respuesta del operador
     const reviewedBox = screen.getByTestId('reservation-review-res-already-reviewed')
@@ -137,8 +175,8 @@ describe('ActivityReservations — creación de reseñas (RF-V08 / RN-10)', () =
 
     renderPage()
 
-    const reviewBtn = await screen.findByRole('button', { name: /Calificar experiencia/i })
-    await user.click(reviewBtn)
+    const reviewButtons = await screen.findAllByRole('button', { name: /Calificar experiencia/i })
+    await user.click(reviewButtons[0])
 
     const dialog = screen.getByRole('dialog', { name: /Calificar experiencia/i })
 
@@ -164,11 +202,11 @@ describe('ActivityReservations — creación de reseñas (RF-V08 / RN-10)', () =
       })
     })
 
-    // Modal cerrado, botón desaparece y se muestra la valoración creada
+    // Modal cerrado, queda 1 botón (el de la reserva confirmada vencida) y se muestra la valoración creada
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
-    expect(screen.queryByRole('button', { name: /Calificar experiencia/i })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Calificar experiencia/i })).toHaveLength(1)
 
     const createdBox = screen.getByTestId('reservation-review-res-completed')
     expect(within(createdBox).getByText('Inolvidable')).toBeInTheDocument()

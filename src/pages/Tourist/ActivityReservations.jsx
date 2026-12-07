@@ -16,7 +16,7 @@ import {
   resolveIncident,
 } from '../../lib/bookingApi.js'
 import { extractApiError } from '../../lib/catalogApi.js'
-import { getMyReviews } from '../../lib/reviewsApi.js'
+import { getMyReviews, hasReservationSessionEnded } from '../../lib/reviewsApi.js'
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import {
   formatCurrency,
@@ -189,6 +189,13 @@ function ActivityReservations() {
         ...prev,
         [createdReview.reservationId]: createdReview,
       }))
+      setReservations((prev) =>
+        prev.map((item) =>
+          item.id === createdReview.reservationId && item.status === 'CONFIRMADA'
+            ? { ...item, status: 'COMPLETADA' }
+            : item,
+        ),
+      )
     }
     setReviewTarget(null)
     notify.success('¡Gracias! Tu reseña se publicó correctamente.')
@@ -230,10 +237,13 @@ function ActivityReservations() {
           {reservations.map((res) => {
             const st = reservationStatusMeta[res.status] ?? { label: res.status, tone: 'neutral' }
             const pay = paymentStatusMeta[res.paymentStatus] ?? { label: res.paymentStatus, tone: 'neutral' }
-            const canCancel = res.status === 'PENDIENTE' || res.status === 'CONFIRMADA'
+            const sessionEnded = hasReservationSessionEnded(res)
+            const canCancel = (res.status === 'PENDIENTE' || res.status === 'CONFIRMADA') && !sessionEnded
             const isDecisionPending = res.status === 'PENDIENTE_DECISION'
             const existingReview = reviewsByReservationId[res.id] ?? null
-            const canReview = res.status === 'COMPLETADA' && !existingReview
+            const canReview =
+              (res.status === 'COMPLETADA' || (res.status === 'CONFIRMADA' && sessionEnded)) &&
+              !existingReview
             const isExpanded = expandedHistoryId === res.id
 
             return (
