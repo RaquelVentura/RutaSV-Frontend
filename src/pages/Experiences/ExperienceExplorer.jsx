@@ -13,8 +13,10 @@ import {
   getDepartments,
   getPublicExperiences,
 } from '../../lib/catalogApi.js'
+import { categorySlug } from '../../lib/categorySlug.js'
 import { difficultyLabels, formatDuration } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const pageSize = 6
 
@@ -36,7 +38,6 @@ const emptyFilters = {
   difficulty: '',
   priceMin: '',
   priceMax: '',
-  departments: [],
   categories: [],
 }
 
@@ -68,6 +69,8 @@ function ExperienceExplorer() {
   const { isAuthenticated } = useAuth()
   const [searchParams] = useSearchParams()
   const query = searchParams.get('q')?.trim() ?? ''
+  // Las tarjetas del inicio enlazan con ?categoria=surf,playa
+  const categoryParam = searchParams.get('categoria') ?? ''
 
   const [draft, setDraft] = useState({ ...emptyFilters })
   const [applied, setApplied] = useState({ ...emptyFilters })
@@ -90,12 +93,19 @@ function ExperienceExplorer() {
         if (cancelled) return
         setCategories(cats)
         setDepartments(depts)
+
+        const wanted = categoryParam.split(',').filter(Boolean)
+        if (wanted.length === 0) return
+        const ids = cats.filter((cat) => wanted.includes(categorySlug(cat.name))).map((cat) => cat.id)
+        setDraft((current) => ({ ...current, categories: ids }))
+        setApplied((current) => ({ ...current, categories: ids }))
+        setPage(1)
       })
       .catch(() => {})
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [categoryParam])
 
   useEffect(() => {
     if (!isAuthenticated) return undefined
@@ -141,7 +151,6 @@ function ExperienceExplorer() {
     const zoneId = applied.zone ? Number(applied.zone) : null
     return experiences.filter((experience) => {
       if (zoneId !== null && experience.departmentId !== zoneId) return false
-      if (applied.departments.length > 0 && !applied.departments.includes(experience.departmentId)) return false
       if (applied.categories.length > 0) {
         const ids = (experience.categories ?? []).map((category) => category.id)
         if (!applied.categories.some((id) => ids.includes(id))) return false
@@ -290,7 +299,6 @@ function ExperienceExplorer() {
             />
           </fieldset>
 
-          <CheckGroup title="Departamento" options={departments} selected={draft.departments} onToggle={toggle('departments')} />
           <CheckGroup title="Categoría" options={categories} selected={draft.categories} onToggle={toggle('categories')} />
 
           <button
@@ -343,11 +351,7 @@ function ExperienceExplorer() {
           )}
 
           {loading ? (
-            <div className="mt-6 grid gap-6 sm:grid-cols-2">
-              {[1, 2, 3, 4].map((n) => (
-                <div key={n} className="h-72 animate-pulse rounded-2xl bg-surface" />
-              ))}
-            </div>
+            <LoadingIndicator label="Cargando experiencias…" className="mt-6" />
           ) : results.length === 0 ? (
             <div role="status" className="mt-6 rounded-2xl border border-mist bg-surface p-8 text-center">
               <p className="font-bold text-ink">No encontramos experiencias con esos filtros.</p>

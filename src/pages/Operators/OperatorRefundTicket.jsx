@@ -10,6 +10,7 @@ import {
   refundStatusMeta,
 } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 function OperatorRefundTicket() {
   const { refundId } = useParams()
@@ -57,7 +58,7 @@ function OperatorRefundTicket() {
   }
 
   if (loading) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-surface" />
+    return <LoadingIndicator label="Cargando reembolso…" />
   }
 
   if (!refund) {

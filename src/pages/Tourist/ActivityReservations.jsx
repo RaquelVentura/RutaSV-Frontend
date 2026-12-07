@@ -27,6 +27,7 @@ import {
   reservationStatusMeta,
 } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const filterOptions = [
   { value: '', label: 'Estado: todas' },
@@ -221,11 +222,7 @@ function ActivityReservations() {
       )}
 
       {loading ? (
-        <div className="space-y-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-40 animate-pulse rounded-2xl border border-mist bg-surface" />
-          ))}
-        </div>
+        <LoadingIndicator label="Cargando reservas…" />
       ) : reservations.length === 0 ? (
         <EmptyState
           title="No tienes reservas en esta vista"

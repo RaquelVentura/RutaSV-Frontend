@@ -38,10 +38,10 @@ export const valueProps = [
 ]
 
 export const categories = [
-  { id: 'surf', title: 'Surf y playa', count: 12, image: catSurf },
-  { id: 'cafe', title: 'Café y naturaleza', count: 18, image: catCafe },
-  { id: 'pueblos', title: 'Pueblos con encanto', count: 15, image: catPueblos },
-  { id: 'volcanes', title: 'Volcanes y aventura', count: 9, image: catVolcanes },
+  { id: 'surf', title: 'Surf y playa', slugs: ['surf', 'playa'], image: catSurf },
+  { id: 'cafe', title: 'Café y naturaleza', slugs: ['comida', 'montana', 'parque'], image: catCafe },
+  { id: 'pueblos', title: 'Pueblos con encanto', slugs: ['cultura', 'museo'], image: catPueblos },
+  { id: 'volcanes', title: 'Volcanes y aventura', slugs: ['aventura', 'montana', 'caminata'], image: catVolcanes },
 ]
 
 export const featuredExperiences = [

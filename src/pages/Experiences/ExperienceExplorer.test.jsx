@@ -101,7 +101,15 @@ describe('Explorar experiencias (integrado con Backend)', () => {
     })
   })
 
-  it('filtra por departamento y categoría desde el panel lateral', async () => {
+  it('filtra el departamento  por departamento y categoría desde el panel lateral', async () => {
+    renderExplorer()
+    await screen.findByText('Surf al atardecer en El Tunco')
+
+    expect(screen.getByRole('option', { name: 'La Libertad' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'La Libertad' })).not.toBeInTheDocument()
+  })
+
+  it('filtra por categoría desde el panel lateral', async () => {
     renderExplorer()
     await screen.findByText('Surf al atardecer en El Tunco')
 
@@ -113,6 +121,22 @@ describe('Explorar experiencias (integrado con Backend)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Surf' }))
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }))
     expect(await screen.findByText('Surf al atardecer en El Tunco')).toBeInTheDocument()
+  })
+
+  it('llega filtrado por las categorías indicadas en el enlace', async () => {
+    renderExplorer('/experiencias?categoria=playa')
+
+    expect(await screen.findByText('No encontramos experiencias con esos filtros.')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Playa' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Surf' })).not.toBeChecked()
+  })
+
+  it('muestra las experiencias de cualquiera de las categorías del enlace', async () => {
+    renderExplorer('/experiencias?categoria=surf,playa')
+
+    expect(await screen.findByText('Surf al atardecer en El Tunco')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Surf' })).toBeChecked())
+    expect(screen.getByRole('checkbox', { name: 'Playa' })).toBeChecked()
   })
 
   it('cambia entre vista de lista y de mapa', async () => {

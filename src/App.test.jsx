@@ -219,6 +219,25 @@ describe('App — Integración end-to-end (rutas, turista, operador y admin)', (
     )
   })
 
+  it('no deja al admin entrar al panel de operador', () => {
+    setSession('ADMIN')
+    renderApp('/operador/cupos')
+    expect(screen.getByRole('heading', { name: /sin permiso/i })).toBeInTheDocument()
+  })
+
+  it('no muestra el inicio de sesión ni el registro a quien ya tiene sesión', async () => {
+    setSession('OPERADOR')
+    renderApp('/login')
+    expect(await screen.findByRole('heading', { name: 'Resumen', level: 1 })).toBeInTheDocument()
+
+    cleanup()
+    setSession('VISITANTE')
+    renderApp('/registro')
+    expect(
+      screen.getByRole('heading', { name: /el salvador se vive, no solo se visita/i }),
+    ).toBeInTheDocument()
+  })
+
   it('muestra página 404 para rutas desconocidas', () => {
     renderApp('/ruta-que-no-existe')
     expect(screen.getByRole('heading', { name: /página no encontrada/i })).toBeInTheDocument()

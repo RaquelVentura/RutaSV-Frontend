@@ -311,6 +311,10 @@ describe('Vistas de administrador', () => {
       await screen.findByText(/solicitud aprobada\. se envió un correo/i),
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    // Es una notificación flotante: se puede cerrar y no queda como bloque en la página.
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.queryByText(/solicitud aprobada\. se envió un correo/i)).not.toBeInTheDocument()
   })
 
   it('exige un motivo para rechazar y envía POST /operator-requests/:id/review con isApproved=false', async () => {

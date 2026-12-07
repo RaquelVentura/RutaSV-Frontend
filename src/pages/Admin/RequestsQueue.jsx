@@ -15,6 +15,7 @@ import {
   StatusMeta,
 } from '../../lib/operatorRequests.js'
 import useAdminSearch from '../../lib/useAdminSearch.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const allStatuses = 'todos'
 const defaultPageSize = 10
@@ -161,12 +162,7 @@ function RequestsQueue() {
       )}
 
       {loading ? (
-        <div
-          role="status"
-          className="rounded-2xl border border-mist bg-surface px-6 py-16 text-center text-sm text-muted"
-        >
-          Cargando solicitudes de operador...
-        </div>
+        <LoadingIndicator label="Cargando solicitudes de operador..." />
       ) : requests.length === 0 ? (
         <EmptyQueue filtered={filtered} />
       ) : (
