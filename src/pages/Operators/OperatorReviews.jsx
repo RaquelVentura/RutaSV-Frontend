@@ -1,88 +1,172 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
-import FilterSelect from '../../components/ui/FilterSelect.jsx'
-import { useAuth } from '../../context/AuthContext.jsx'
+import OperatorReviewKpis from '../../components/operator/OperatorReviewKpis.jsx'
+import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
 import {
-  readOperatorCollection,
-  saveOperatorCollection,
-} from './operatorRepository.js'
+  getOperatorReviews,
+  noDataLabel,
+  replyToOperatorReview,
+} from '../../lib/reviewsApi.js'
+
+const ratingFilters = [
+  { value: '', label: 'Todas las estrellas' },
+  { value: '5', label: '5 ★' },
+  { value: '4', label: '4 ★' },
+  { value: '3', label: '3 ★' },
+  { value: '2', label: '2 ★' },
+  { value: '1', label: '1 ★' },
+]
+
+function formatReviewDate(isoDate) {
+  if (!isoDate) return ''
+  const parsed = new Date(isoDate)
+  if (Number.isNaN(parsed.getTime())) return String(isoDate)
+  return new Intl.DateTimeFormat('es-SV', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'America/El_Salvador',
+  }).format(parsed)
+}
 
 function OperatorReviews() {
-  const { user } = useAuth()
-  const initialReviews = useMemo(
-    () => readOperatorCollection(user, 'reviews'),
-    [user],
-  )
-  const [reviews, setReviews] = useState(initialReviews)
-  const [experience, setExperience] = useState('Todas las experiencias')
-  const [openReviewId, setOpenReviewId] = useState(null)
-  const [notice, setNotice] = useState(null)
-  const [replyDrafts, setReplyDrafts] = useState({})
-  const filteredReviews = reviews.filter(
-    (review) => experience === 'Todas las experiencias' || review.experience === experience,
-  )
-  const experienceOptions = [...new Set(reviews.map((review) => review.experience))]
-  const averageRating = reviews.length
-    ? (
-        reviews.reduce((total, review) => total + Number(review.rating || 0), 0) /
-        reviews.length
-      ).toFixed(1)
-    : '—'
+  const [experiences, setExperiences] = useState([])
+  const [experienceId, setExperienceId] = useState('')
+  const [period, setPeriod] = useState('all')
+  const [customRange, setCustomRange] = useState({ from: '', to: '' })
+  const [ratingFilter, setRatingFilter] = useState('')
 
-  function handleReply(event, reviewId) {
+  const [reviews, setReviews] = useState([])
+  const [loadingReviews, setLoadingReviews] = useState(true)
+  const [reviewsError, setReviewsError] = useState('')
+
+  const [openReviewId, setOpenReviewId] = useState(null)
+  const [replyDrafts, setReplyDrafts] = useState({})
+  const [submittingId, setSubmittingId] = useState(null)
+  const [notice, setNotice] = useState(null)
+  const [kpiRefreshKey, setKpiRefreshKey] = useState(0)
+
+  const invalidCustomRange = Boolean(
+    period === 'custom' && customRange.from && customRange.to && customRange.from > customRange.to,
+  )
+
+  useEffect(() => {
+    let active = true
+    getMyExperiences({ pageNumber: 1, pageSize: 100 })
+      .then((response) => {
+        if (active) setExperiences(response?.data ?? [])
+      })
+      .catch(() => {
+        if (active) setExperiences([])
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const loadReviews = useCallback(() => {
+    if (invalidCustomRange) return () => {}
+
+    let active = true
+    Promise.resolve().then(() => {
+      if (!active) return
+      setLoadingReviews(true)
+      setReviewsError('')
+    })
+
+    getOperatorReviews({
+      pageNumber: 1,
+      pageSize: 50,
+      experienceId: experienceId || undefined,
+      rating: ratingFilter ? Number(ratingFilter) : undefined,
+      period,
+      from: period === 'custom' ? customRange.from || undefined : undefined,
+      to: period === 'custom' ? customRange.to || undefined : undefined,
+    })
+      .then((response) => {
+        if (!active) return
+        const items = Array.isArray(response?.data)
+          ? response.data
+          : Array.isArray(response)
+            ? response
+            : []
+        setReviews(items)
+      })
+      .catch((error) => {
+        if (!active) return
+        setReviewsError(extractApiError(error, 'No se pudieron cargar las reseñas de tu negocio.').message)
+        setReviews([])
+      })
+      .finally(() => {
+        if (active) setLoadingReviews(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [experienceId, ratingFilter, period, customRange.from, customRange.to, invalidCustomRange])
+
+  useEffect(() => {
+    return loadReviews()
+  }, [loadReviews])
+
+  async function handleReply(event, reviewId) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
-    const reply = String(formData.get('reply')).trim()
+    const reply = String(formData.get('reply') ?? '').trim()
     if (!reply) return
 
-    const updatedReviews = reviews.map((review) =>
-      review.id === reviewId ? { ...review, reply } : review,
-    )
+    setSubmittingId(reviewId)
+    setNotice(null)
+
     try {
-      saveOperatorCollection(user, 'reviews', updatedReviews)
-      setReviews(updatedReviews)
+      const updated = await replyToOperatorReview(reviewId, reply)
+      setReviews((current) =>
+        current.map((item) =>
+          item.id === reviewId
+            ? {
+                ...item,
+                operatorReply: updated?.operatorReply ?? reply,
+                repliedAt: updated?.repliedAt ?? new Date().toISOString(),
+              }
+            : item,
+        ),
+      )
       setOpenReviewId(null)
+      setKpiRefreshKey((prev) => prev + 1)
       setNotice({
         type: 'success',
-        text: 'Respuesta guardada en este navegador; se podrá sincronizar con el backend al integrarlo.',
+        text: 'Tu respuesta pública se guardó correctamente.',
       })
     } catch (error) {
       setNotice({
         type: 'error',
-        text: `No se pudo guardar la respuesta: ${error.message}`,
+        text: extractApiError(error, 'No se pudo guardar la respuesta.').message,
       })
+    } finally {
+      setSubmittingId(null)
     }
   }
 
   return (
     <div className="space-y-7 lg:space-y-9">
-      <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink">Reseñas</h1>
+      <header>
+        <h1 className="text-3xl font-extrabold tracking-tight text-ink">Reseñas y KPIs</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
-          Conoce las opiniones de quienes vivieron tus experiencias.
+          Analiza las calificaciones de tu negocio, filtra por experiencia o periodo y responde a tus visitantes.
         </p>
-      </div>
+      </header>
 
-      <section className="grid gap-5 rounded-2xl border border-black/10 bg-white p-5 shadow-sm md:grid-cols-[minmax(0,1fr)_minmax(260px,0.8fr)] md:items-center lg:p-7">
-        <div className="flex items-center gap-3">
-          <span className="text-4xl font-extrabold tracking-tight text-ink">{averageRating}</span>
-          <div>
-            <p className="text-lg tracking-wide text-brand" aria-label="Calificación de cinco estrellas">★★★★★</p>
-            <p className="mt-1 text-sm text-muted">Basado en {reviews.length} reseñas</p>
-          </div>
-        </div>
-        <label htmlFor="review-experience" className="sr-only">
-          Filtrar reseñas por experiencia
-        </label>
-        <FilterSelect
-          id="review-experience"
-          options={['Todas las experiencias', ...experienceOptions]}
-          value={experience}
-          onChange={(event) => setExperience(event.target.value)}
-          className="min-h-12"
-          wrapperClassName="block w-full"
-        />
-      </section>
+      <OperatorReviewKpis
+        key={kpiRefreshKey}
+        experiences={experiences}
+        selectedExperienceId={experienceId}
+        onExperienceChange={setExperienceId}
+        selectedPeriod={period}
+        onPeriodChange={setPeriod}
+        customRange={customRange}
+        onCustomRangeChange={setCustomRange}
+      />
 
       {notice && (
         <FloatingNotice key={notice.text} tone={notice.type === 'error' ? 'error' : 'success'}>
@@ -90,86 +174,170 @@ function OperatorReviews() {
         </FloatingNotice>
       )}
 
-      <section className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3" aria-label="Opiniones de viajeros">
-        {filteredReviews.map((review) => {
-          const isOpen = openReviewId === review.id
-          const formId = `review-reply-${review.id}`
+      <section aria-labelledby="operator-reviews-list-heading" className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="operator-reviews-list-heading" className="text-lg font-bold text-ink">
+              Opiniones de viajeros
+            </h2>
+            <p className="mt-0.5 text-xs text-muted">
+              Reseñas visibles asociadas a tus experiencias según los filtros activos.
+            </p>
+          </div>
 
-          return (
-            <article key={review.id} className="flex min-h-56 flex-col rounded-2xl border border-black/10 bg-white p-5 shadow-sm lg:p-6">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-bold text-ink">{review.name}</h2>
-                  <p className="mt-1 text-xs text-muted">{review.experience}</p>
-                </div>
-                <span className="shrink-0 text-sm tracking-wide text-brand" aria-label={`${review.rating} de 5 estrellas`}>
-                  {'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}
-                </span>
-              </div>
-              <p className="my-5 flex-1 text-sm leading-6 text-muted">{review.text}</p>
-              {review.reply && !isOpen && (
-                <div className="mb-4 rounded-xl border border-black/10 bg-canvas p-4">
-                  <p className="text-xs font-bold text-ink">Tu respuesta</p>
-                  <p className="mt-1 text-sm leading-5 text-muted">{review.reply}</p>
-                </div>
-              )}
-              <div className="flex items-center justify-between border-t border-black/10 pt-4">
-                <span className="text-xs text-muted">{review.date}</span>
+          <div
+            role="group"
+            aria-label="Filtrar reseñas por estrellas"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {ratingFilters.map((opt) => {
+              const active = ratingFilter === opt.value
+              return (
                 <button
+                  key={opt.value || 'all'}
                   type="button"
-                  aria-expanded={isOpen}
-                  aria-controls={formId}
-                  onClick={() => {
-                    setOpenReviewId((current) => current === review.id ? null : review.id)
-                    setNotice(null)
-                  }}
-                  className="text-sm font-semibold text-brand hover:text-brand-dark"
+                  aria-pressed={active}
+                  onClick={() => setRatingFilter(opt.value)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? 'bg-brand text-white shadow-xs'
+                      : 'border border-black/10 bg-white text-muted hover:border-brand hover:text-brand'
+                  }`}
                 >
-                  {isOpen ? 'Cancelar' : review.reply ? 'Editar respuesta' : 'Responder'}
+                  {opt.label}
                 </button>
-              </div>
+              )
+            })}
+          </div>
+        </div>
+
+        {reviewsError && (
+          <p role="alert" className="rounded-xl border border-danger/20 bg-danger-soft px-4 py-3 text-xs font-medium text-danger">
+            {reviewsError}
+          </p>
+        )}
+
+        {loadingReviews ? (
+          <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3" role="status">
+            {[1, 2, 3].map((slot) => (
               <div
-                className={`grid transition-all duration-300 ease-in-out ${
-                  isOpen ? 'mt-4 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-                }`}
-                aria-hidden={!isOpen}
+                key={slot}
+                className="min-h-48 animate-pulse rounded-2xl border border-black/10 bg-white p-5 shadow-sm"
               >
-                <div className="overflow-hidden">
-                  <form id={formId} onSubmit={(event) => handleReply(event, review.id)} className="grid gap-3">
-                    <label htmlFor={`${formId}-text`} className="text-sm font-semibold text-ink">
-                      Respuesta pública
-                    </label>
-                    <textarea
-                      id={`${formId}-text`}
-                      name="reply"
-                      required
-                      rows="3"
-                      value={replyDrafts[review.id] ?? review.reply ?? ''}
-                      onChange={(event) => {
-                        const reply = event.target.value
-                        setReplyDrafts((drafts) => ({ ...drafts, [review.id]: reply }))
-                      }}
-                      tabIndex={isOpen ? 0 : -1}
-                      placeholder="Escribe una respuesta amable para tu viajero…"
-                      className="w-full resize-y rounded-xl border border-black/15 bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-                    />
-                    <button
-                      type="submit"
-                      tabIndex={isOpen ? 0 : -1}
-                      className="justify-self-end rounded-full bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark"
-                    >
-                      Guardar respuesta
-                    </button>
-                  </form>
+                <div className="h-4 w-32 rounded bg-mist" />
+                <div className="mt-2 h-3 w-44 rounded bg-mist" />
+                <div className="mt-6 space-y-2">
+                  <div className="h-3 w-full rounded bg-mist" />
+                  <div className="h-3 w-4/5 rounded bg-mist" />
                 </div>
               </div>
-            </article>
-          )
-        })}
-        {!filteredReviews.length && (
-          <p className="rounded-2xl border border-dashed border-black/20 bg-white px-5 py-12 text-center text-sm text-muted lg:col-span-2 2xl:col-span-3">
-            Aún no hay reseñas para mostrar.
-          </p>
+            ))}
+          </div>
+        ) : reviews.length > 0 ? (
+          <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3" aria-label="Listado de reseñas de viajeros">
+            {reviews.map((review) => {
+              const isOpen = openReviewId === review.id
+              const formId = `review-reply-${review.id}`
+              const numericRating = Math.min(5, Math.max(1, Number(review.rating || 0)))
+              const replyText = review.operatorReply ?? ''
+
+              return (
+                <article
+                  key={review.id}
+                  className="flex min-h-56 flex-col rounded-2xl border border-black/10 bg-white p-5 shadow-sm transition hover:shadow-md lg:p-6"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-base font-bold text-ink">{review.visitorName}</h3>
+                      <p className="mt-1 truncate text-xs text-muted">{review.experienceTitle}</p>
+                    </div>
+                    <span
+                      className="shrink-0 rounded-full bg-info-soft px-2.5 py-1 text-xs font-bold text-brand"
+                      aria-label={`${numericRating} de 5 estrellas`}
+                    >
+                      {'★'.repeat(numericRating)}
+                      {'☆'.repeat(5 - numericRating)}
+                    </span>
+                  </div>
+
+                  {review.title && (
+                    <p className="mt-4 text-sm font-semibold text-ink">{review.title}</p>
+                  )}
+
+                  <p className="my-4 flex-1 text-sm leading-6 text-muted">
+                    {review.comment || 'El visitante dejó una calificación sin comentario adicional.'}
+                  </p>
+
+                  {replyText && !isOpen && (
+                    <div className="mb-4 rounded-xl border border-black/10 bg-canvas p-4">
+                      <p className="text-xs font-bold text-ink">Tu respuesta</p>
+                      <p className="mt-1 text-sm leading-5 text-muted">{replyText}</p>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between border-t border-black/10 pt-4">
+                    <span className="text-xs text-muted">{formatReviewDate(review.createdAt)}</span>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={formId}
+                      onClick={() => {
+                        setOpenReviewId((current) => (current === review.id ? null : review.id))
+                        setNotice(null)
+                      }}
+                      className="text-sm font-semibold text-brand hover:text-brand-dark"
+                    >
+                      {isOpen ? 'Cancelar' : replyText ? 'Editar respuesta' : 'Responder'}
+                    </button>
+                  </div>
+
+                  <div
+                    className={`grid transition-all duration-300 ease-in-out ${
+                      isOpen ? 'mt-4 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                    }`}
+                    aria-hidden={!isOpen}
+                  >
+                    <div className="overflow-hidden">
+                      <form id={formId} onSubmit={(event) => handleReply(event, review.id)} className="grid gap-3">
+                        <label htmlFor={`${formId}-text`} className="text-sm font-semibold text-ink">
+                          Respuesta pública
+                        </label>
+                        <textarea
+                          id={`${formId}-text`}
+                          name="reply"
+                          required
+                          rows="3"
+                          value={replyDrafts[review.id] ?? replyText}
+                          onChange={(event) => {
+                            const value = event.target.value
+                            setReplyDrafts((drafts) => ({ ...drafts, [review.id]: value }))
+                          }}
+                          tabIndex={isOpen ? 0 : -1}
+                          placeholder="Escribe una respuesta amable para tu viajero…"
+                          className="w-full resize-y rounded-xl border border-black/15 bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                        />
+                        <button
+                          type="submit"
+                          disabled={submittingId === review.id}
+                          tabIndex={isOpen ? 0 : -1}
+                          className="justify-self-end rounded-full bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark disabled:opacity-60"
+                        >
+                          {submittingId === review.id ? 'Guardando…' : 'Guardar respuesta'}
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-black/20 bg-white px-5 py-12 text-center">
+            <p className="text-base font-extrabold text-ink">{noDataLabel}</p>
+            <p className="mt-1 text-sm text-muted">
+              Aún no hay reseñas que coincidan con los filtros seleccionados.
+            </p>
+          </div>
         )}
       </section>
     </div>

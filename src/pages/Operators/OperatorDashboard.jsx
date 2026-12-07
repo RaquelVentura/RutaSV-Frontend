@@ -1,6 +1,7 @@
 //PANEL DE RESUMEN OPERADOR
 import OperatorAttendanceCharts from '../../components/operator/OperatorAttendanceCharts.jsx'
-import { useEffect, useState } from 'react'
+import OperatorReviewKpis from '../../components/operator/OperatorReviewKpis.jsx'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import { BarChart, ChartCard, DonutChart, LineChart } from '../../components/operator/Charts.jsx'
@@ -8,6 +9,7 @@ import CuposCalendar from '../../components/operator/CuposCalendar.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
 import { formatCurrency, formatDuration } from '../../lib/formatters.js'
+import { noDataLabel } from '../../lib/reviewsApi.js'
 import {
   cancellationShare,
   dayRangeLabel,
@@ -29,7 +31,12 @@ function OperatorDashboard() {
   const [showStatistics, setShowStatistics] = useState(true)
   const [calendarDate, setCalendarDate] = useState('')
   const [experiences, setExperiences] = useState([])
+  const [reviewKpis, setReviewKpis] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
+
+  const handleReviewKpisLoaded = useCallback((loaded) => {
+    setReviewKpis(loaded)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -53,11 +60,20 @@ function OperatorDashboard() {
   const evolution = monthlyCumulative(noReservations, 6)
   const monthName = new Intl.DateTimeFormat('es-SV', { month: 'long', year: 'numeric' }).format(new Date())
 
+  const ratingValue =
+    reviewKpis?.hasData && reviewKpis.averageRating !== null
+      ? `${reviewKpis.averageRating.toFixed(1)} / 5`
+      : noDataLabel
+
+  const ratingDetail = reviewKpis?.hasData
+    ? `${reviewKpis.totalReviews} ${reviewKpis.totalReviews === 1 ? 'reseña de viajeros' : 'reseñas de viajeros'}`
+    : 'Sin reseñas registradas en tu negocio'
+
   const stats = [
     { label: 'Reservas registradas', value: '0', detail: '0 confirmadas · 0 pendientes · 0 canceladas' },
     { label: 'Ingresos confirmados', value: formatCurrency(0), detail: '0 viajeros confirmados o atendidos' },
     { label: 'Ocupación', value: '0%', detail: '0 cupos asignados de 0' },
-    { label: 'Valoración', value: '— / 5', detail: '0 reseñas de viajeros' },
+    { label: 'Valoración', value: ratingValue, detail: ratingDetail },
   ]
 
   const calendarMonth = { year: new Date().getFullYear(), month: new Date().getMonth() }
@@ -173,6 +189,10 @@ function OperatorDashboard() {
             />
           </ChartCard>
         </div>
+        <OperatorReviewKpis
+          experiences={experiences}
+          onKpisLoaded={handleReviewKpisLoaded}
+        />
         <OperatorAttendanceCharts />
       </section>
 
