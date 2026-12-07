@@ -7,6 +7,7 @@ import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import FilterSelect from '../../components/ui/FilterSelect.jsx'
 import Pill from '../../components/ui/Pill.jsx'
 import MiActividadShell from '../../components/tourist/MiActividadShell.jsx'
+import ReviewReservationModal from '../../components/tourist/ReviewReservationModal.jsx'
 import {
   cancelReservation,
   getCancelPreview,
@@ -15,6 +16,7 @@ import {
   resolveIncident,
 } from '../../lib/bookingApi.js'
 import { extractApiError } from '../../lib/catalogApi.js'
+import { getMyReviews, hasReservationSessionEnded } from '../../lib/reviewsApi.js'
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import {
   formatCurrency,
@@ -54,6 +56,8 @@ function ActivityReservations() {
   const [selectedNewSlotId, setSelectedNewSlotId] = useState('')
   const [incidentLoading, setIncidentLoading] = useState(false)
   const [incidentSubmitting, setIncidentSubmitting] = useState(false)
+  const [reviewsByReservationId, setReviewsByReservationId] = useState({})
+  const [reviewTarget, setReviewTarget] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   function loadReservations() {
@@ -64,14 +68,32 @@ function ActivityReservations() {
     let cancelled = false
     async function fetchItems() {
       try {
-        const response = await getMyReservations({
-          pageNumber: 1,
-          pageSize: 50,
-          status: statusFilter || undefined,
-        })
+        const [reservationsResult, reviewsResult] = await Promise.allSettled([
+          getMyReservations({
+            pageNumber: 1,
+            pageSize: 50,
+            status: statusFilter || undefined,
+          }),
+          getMyReviews(),
+        ])
+
+        if (reservationsResult.status === 'rejected') {
+          throw reservationsResult.reason
+        }
+
         if (!cancelled) {
           setErrorMessage('')
-          setReservations(response?.data ?? [])
+          setReservations(reservationsResult.value?.data ?? [])
+
+          if (reviewsResult.status === 'fulfilled' && Array.isArray(reviewsResult.value)) {
+            const byReservation = {}
+            for (const review of reviewsResult.value) {
+              if (review?.reservationId) {
+                byReservation[review.reservationId] = review
+              }
+            }
+            setReviewsByReservationId(byReservation)
+          }
         }
       } catch (error) {
         if (!cancelled) {
@@ -161,6 +183,24 @@ function ActivityReservations() {
     }
   }
 
+  function handleReviewSubmitted(createdReview) {
+    if (createdReview?.reservationId) {
+      setReviewsByReservationId((prev) => ({
+        ...prev,
+        [createdReview.reservationId]: createdReview,
+      }))
+      setReservations((prev) =>
+        prev.map((item) =>
+          item.id === createdReview.reservationId && item.status === 'CONFIRMADA'
+            ? { ...item, status: 'COMPLETADA' }
+            : item,
+        ),
+      )
+    }
+    setReviewTarget(null)
+    notify.success('¡Gracias! Tu reseña se publicó correctamente.')
+  }
+
   return (
     <MiActividadShell>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -197,8 +237,13 @@ function ActivityReservations() {
           {reservations.map((res) => {
             const st = reservationStatusMeta[res.status] ?? { label: res.status, tone: 'neutral' }
             const pay = paymentStatusMeta[res.paymentStatus] ?? { label: res.paymentStatus, tone: 'neutral' }
-            const canCancel = res.status === 'PENDIENTE' || res.status === 'CONFIRMADA'
+            const sessionEnded = hasReservationSessionEnded(res)
+            const canCancel = (res.status === 'PENDIENTE' || res.status === 'CONFIRMADA') && !sessionEnded
             const isDecisionPending = res.status === 'PENDIENTE_DECISION'
+            const existingReview = reviewsByReservationId[res.id] ?? null
+            const canReview =
+              (res.status === 'COMPLETADA' || (res.status === 'CONFIRMADA' && sessionEnded)) &&
+              !existingReview
             const isExpanded = expandedHistoryId === res.id
 
             return (
@@ -269,6 +314,36 @@ function ActivityReservations() {
                       </div>
                     )}
 
+                    {existingReview && (
+                      <div
+                        data-testid={`reservation-review-${res.id}`}
+                        className="rounded-xl border border-brand/20 bg-info-soft/70 p-3.5 text-xs text-ink"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-brand">Tu valoración</span>
+                          <span
+                            className="font-bold tracking-wide text-amber-600"
+                            aria-label={`${existingReview.rating} de 5 estrellas`}
+                          >
+                            {'★'.repeat(Math.min(5, Math.max(1, Number(existingReview.rating || 0))))}
+                            {'☆'.repeat(5 - Math.min(5, Math.max(1, Number(existingReview.rating || 0))))}
+                          </span>
+                        </div>
+                        {existingReview.title && (
+                          <p className="mt-1.5 font-semibold text-ink">{existingReview.title}</p>
+                        )}
+                        {existingReview.comment && (
+                          <p className="mt-1 leading-5 text-muted">{existingReview.comment}</p>
+                        )}
+                        {existingReview.operatorReply && (
+                          <div className="mt-2.5 rounded-lg border border-black/10 bg-surface p-2.5">
+                            <p className="font-bold text-ink">Respuesta del operador</p>
+                            <p className="mt-0.5 text-muted">{existingReview.operatorReply}</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center gap-3 pt-2">
                       <Link
                         to={`/turista/reservar/confirmacion?id=${res.id}`}
@@ -285,6 +360,17 @@ function ActivityReservations() {
                       >
                         {isExpanded ? 'Ocultar historial' : `Ver historial (${res.history?.length ?? 0})`}
                       </button>
+
+                      {canReview && (
+                        <button
+                          type="button"
+                          onClick={() => setReviewTarget(res)}
+                          className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-white transition hover:bg-brand-dark"
+                        >
+                          <span aria-hidden="true">★</span>
+                          Calificar experiencia
+                        </button>
+                      )}
 
                       {canCancel && (
                         <button
@@ -375,6 +461,15 @@ function ActivityReservations() {
             )}
           </div>
         </Dialog>
+      )}
+
+      {/* Modal para calificar experiencia completada (RF-V08 / RN-10) */}
+      {reviewTarget && (
+        <ReviewReservationModal
+          reservation={reviewTarget}
+          onClose={() => setReviewTarget(null)}
+          onSubmitted={handleReviewSubmitted}
+        />
       )}
 
       {/* Modal de decisión RN-21 */}
