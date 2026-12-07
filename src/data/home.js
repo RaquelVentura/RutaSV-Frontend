@@ -2,22 +2,11 @@ import catSurf from '../assets/home/cat-surf.jpg'
 import catCafe from '../assets/home/cat-cafe.jpg'
 import catPueblos from '../assets/home/cat-pueblos.jpg'
 import catVolcanes from '../assets/home/cat-volcanes.jpg'
-import expTunco from '../assets/home/exp-tunco.jpg'
-import expApaneca from '../assets/home/exp-apaneca.jpg'
-import expAtaco from '../assets/home/exp-ataco.jpg'
 import destLibertad from '../assets/home/dest-libertad.jpg'
 import destFlores from '../assets/home/dest-flores.jpg'
 import destSantaAna from '../assets/home/dest-santa-ana.jpg'
 
 // Contenido de ejemplo de la portada. Se reemplaza por datos de la API cuando el catálogo esté conectado.
-
-export const searchCategories = [
-  'Surf, café, pueblos',
-  'Surf y playa',
-  'Café y naturaleza',
-  'Pueblos con encanto',
-  'Volcanes y aventura',
-]
 
 export const valueProps = [
   {
@@ -42,39 +31,6 @@ export const categories = [
   { id: 'cafe', title: 'Café y naturaleza', slugs: ['comida', 'montana', 'parque'], image: catCafe },
   { id: 'pueblos', title: 'Pueblos con encanto', slugs: ['cultura', 'museo'], image: catPueblos },
   { id: 'volcanes', title: 'Volcanes y aventura', slugs: ['aventura', 'montana', 'caminata'], image: catVolcanes },
-]
-
-export const featuredExperiences = [
-  {
-    slug: 'surf-atardecer-el-tunco',
-    image: expTunco,
-    location: 'El Tunco, La Libertad',
-    rating: 4.9,
-    title: 'Surf al atardecer en El Tunco',
-    details: 'Guía local · Grupo pequeño · 2 horas',
-    price: 45,
-    spots: 6,
-  },
-  {
-    slug: 'cafetal-a-tu-taza-apaneca',
-    image: expApaneca,
-    location: 'Apaneca, Ahuachapán',
-    rating: 4.9,
-    title: 'Del cafetal a tu taza en Apaneca',
-    details: 'Guía local · Grupo pequeño · 2 horas',
-    price: 32,
-    spots: 8,
-  },
-  {
-    slug: 'colores-y-sabores-ataco',
-    image: expAtaco,
-    location: 'Ataco, Ahuachapán',
-    rating: 4.8,
-    title: 'Colores y sabores de Ataco',
-    details: 'Guía local · Grupo pequeño · 2 horas',
-    price: 28,
-    spots: 10,
-  },
 ]
 
 export const destinations = [

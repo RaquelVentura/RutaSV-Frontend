@@ -157,7 +157,7 @@ describe('App — Integración end-to-end (rutas, turista, operador y admin)', (
   it('protege /operador para VISITANTE y permite acceso a OPERADOR mostrando métricas reales', async () => {
     setSession('VISITANTE')
     renderApp('/operador')
-    expect(screen.getByRole('heading', { name: /sin permiso/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /el salvador se vive, no solo se visita/i })).toBeInTheDocument()
 
     cleanup()
     setSession('OPERADOR')
@@ -219,10 +219,10 @@ describe('App — Integración end-to-end (rutas, turista, operador y admin)', (
     )
   })
 
-  it('no deja al admin entrar al panel de operador', () => {
+  it('devuelve al admin a su inicio si intenta entrar al panel de operador', () => {
     setSession('ADMIN')
     renderApp('/operador/cupos')
-    expect(screen.getByRole('heading', { name: /sin permiso/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /hola, administrador/i })).toBeInTheDocument()
   })
 
   it('no muestra el inicio de sesión ni el registro a quien ya tiene sesión', async () => {

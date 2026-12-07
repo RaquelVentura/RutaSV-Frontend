@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { getRoleHome } from '../../lib/roles.js'
 
 function ProtectedRoute({ roles, children }) {
   const { user, isAuthenticated } = useAuth()
@@ -10,7 +11,7 @@ function ProtectedRoute({ roles, children }) {
   }
 
   if (roles && roles.length > 0 && !roles.includes(user.role)) {
-    return <Navigate to="/sin-permiso" replace />
+    return <Navigate to={getRoleHome(user.role)} replace />
   }
 
   return children ?? <Outlet />

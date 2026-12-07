@@ -155,7 +155,6 @@ RutaSV-Fronted/
     │       ├── Login.jsx / Login.test.jsx   Inicio de sesión
     │       ├── Registration.jsx             Registro
     │       ├── EmailVerification.jsx        Ingreso del código de 6 dígitos
-    │       └── VerificationResult.jsx       Resultado: aceptada o rechazada
     ├── lib/
     │   └── api.js              apiFetch: función base para hablar con el backend
     └── test/setup.js           Preparación de las pruebas (jest-dom)
@@ -233,8 +232,6 @@ flowchart TD
 | `/login` | Inicio de sesión (`Login`) |
 | `/registro` | Registro (`Registration`) |
 | `/registro/verificar` | Código de verificación de 6 dígitos (`EmailVerification`) |
-| `/registro/verificacion/aceptada` | Resultado positivo (`VerificationResult accepted`) |
-| `/registro/verificacion/rechazada` | Resultado negativo (`VerificationResult accepted={false}`) |
 | `*` | Página no encontrada (`NotFound`) |
 
 Cómo funciona hoy:
