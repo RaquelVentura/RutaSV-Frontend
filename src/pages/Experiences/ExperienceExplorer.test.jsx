@@ -61,7 +61,14 @@ beforeEach(() => {
   })
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  delete window.matchMedia
+})
+
+function usePhoneScreen() {
+  window.matchMedia = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })
+}
 
 function renderExplorer(path = '/experiencias', isAuthenticated = true) {
   return render(
@@ -137,6 +144,41 @@ describe('Explorar experiencias (integrado con Backend)', () => {
     expect(await screen.findByText('Surf al atardecer en El Tunco')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Surf' })).toBeChecked())
     expect(screen.getByRole('checkbox', { name: 'Playa' })).toBeChecked()
+  })
+
+  it('en el teléfono filtra al instante con los botones − y +', async () => {
+    usePhoneScreen()
+    renderExplorer()
+    await screen.findByText('Surf al atardecer en El Tunco')
+
+    const people = screen.getByRole('group', { name: 'Personas' })
+    expect(people).toHaveTextContent('2')
+    for (let i = 0; i < 5; i += 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'Más personas' }))
+    }
+    // La experiencia admite hasta 6 personas.
+    expect(people).toHaveTextContent('7')
+    expect(screen.getByText('No encontramos experiencias con esos filtros.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Más precio máximo' }))
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith(
+        '/experiences',
+        expect.objectContaining({ params: expect.objectContaining({ maxPrice: 10 }) }),
+      )
+    })
+  })
+
+  it('en el teléfono las categorías se despliegan en una lista', async () => {
+    usePhoneScreen()
+    renderExplorer()
+    await screen.findByText('Surf al atardecer en El Tunco')
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /categoría: todas/i }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Playa' }))
+    expect(screen.getByRole('button', { name: /categoría: playa/i })).toBeInTheDocument()
+    expect(screen.getByText('No encontramos experiencias con esos filtros.')).toBeInTheDocument()
   })
 
   it('cambia entre vista de lista y de mapa', async () => {

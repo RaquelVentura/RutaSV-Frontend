@@ -8,12 +8,12 @@ si dos vistas usan lo mismo, va en la carpeta que le corresponde y las vistas lo
 | `ui/` | Piezas genéricas: `Button`, `LinkButton`, `Container`, `Dialog`, `Pill`, `Avatar`, `FilterSelect`, `SearchInput`, `Pagination`, `PriceRange`, `EmptyState`, `PageMessage`, `DetailItem`, `SectionHeading`, `Icon`, `FilterIcon` |
 | `forms/` | Campos de formulario: `Input`, `Select`, `Textarea` (un solo estilo, con `size`), `FormField`, `SelectField` |
 | `feedback/` | Avisos: `FloatingNotice` (flotante, se quita solo; todos comparten una pila arriba a la derecha) y `LoadingIndicator` (mientras llega el contenido) |
-| `layout/` | Estructura de página: `NavBar`, `Footer`, `UserMenu`, `AdminHeader`, `OperatorHeader` |
-| `routing/` | `ProtectedRoute` (con sesión y rol), `GuestRoute` (solo sin sesión) |
+| `layout/` | Estructura de página: `NavBar`, `Footer`, `UserMenu`, `AdminHeader`, `OperatorHeader`, `MenuButton` (hamburguesa en pantallas pequeñas) |
+| `routing/` | `ProtectedRoute` (con sesión y rol), `GuestRoute` (solo sin sesión), `ScrollToTop` (cada vista abre desde arriba) |
 | `cards/` | Tarjetas: `ExperienceCard`, `CategoryCard`, `DestinationCard`, `TestimonialCard` |
 | `admin/` | Piezas propias del panel del administrador: `AdminCard`, `AdminPageHeader` |
 | `operator/` | Panel del operador: `Charts`, `CuposCalendar`, `RequestDocumentCard` |
-| `experience/` | Ficha de experiencia: `PhotoGallery`, `SlotCalendar` |
+| `experience/` | Ficha de experiencia: `PhotoGallery`, `SlotCalendar`, `MobileFilters` (filtros del explorador en teléfono) |
 | `tourist/` | `MiActividadShell` (cabecera y pestañas de Mi actividad) |
 | `auth/` | Acceso: `AnimatedLogo`, `AuthCarousel`, `GoogleSignIn` |
 | `home/` | Secciones del inicio |

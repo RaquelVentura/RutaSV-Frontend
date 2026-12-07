@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import FilterSelect from '../../components/ui/FilterSelect.jsx'
 import ExperienceCard from '../../components/cards/ExperienceCard.jsx'
+import MobileFilters from '../../components/experience/MobileFilters.jsx'
 import LeafletMap from '../../components/map/LeafletMap.jsx'
 import PriceRange from '../../components/ui/PriceRange.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -16,6 +17,7 @@ import {
 import { categorySlug } from '../../lib/categorySlug.js'
 import { difficultyLabels, formatDuration } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import useIsDesktop from '../../lib/useIsDesktop.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const pageSize = 6
@@ -67,6 +69,7 @@ function CheckGroup({ title, options, selected, onToggle }) {
 // mapa y paginación. El precio y el orden los resuelve la API; el resto se filtra aquí.
 function ExperienceExplorer() {
   const { isAuthenticated } = useAuth()
+  const isDesktop = useIsDesktop()
   const [searchParams] = useSearchParams()
   const query = searchParams.get('q')?.trim() ?? ''
   // Las tarjetas del inicio enlazan con ?categoria=surf,playa
@@ -176,6 +179,12 @@ function ExperienceExplorer() {
         : [...current[field], value],
     }))
 
+  function changeNow(patch) {
+    setDraft((current) => ({ ...current, ...patch }))
+    setApplied((current) => ({ ...current, ...patch }))
+    setPage(1)
+  }
+
   function apply(event) {
     event?.preventDefault()
     setApplied({ ...draft, people: Number(draft.people) })
@@ -221,93 +230,105 @@ function ExperienceExplorer() {
 
       <header className="mt-4">
         <p className="text-xs font-bold uppercase tracking-wide text-brand">Encuentra tu próxima historia</p>
-        <h1 className="mt-2 text-4xl font-extrabold text-ink">Sal de la rutina. Entra en El Salvador.</h1>
+        <h1 className="mt-2 text-2xl font-extrabold text-ink sm:text-4xl">Sal de la rutina. Entra en El Salvador.</h1>
         <p className="mt-2 text-muted">
           {query ? `Resultados para «${query}».` : 'Planes locales para descubrir el país a tu manera.'}
         </p>
       </header>
 
-      <form
-        onSubmit={apply}
-        role="search"
-        aria-label="Buscar experiencias"
-        className="mt-6 grid gap-4 rounded-2xl border border-mist bg-surface p-5 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end"
-      >
-        <div>
-          <label htmlFor="explorer-zone" className="mb-1.5 block text-xs font-semibold text-ink">
-            Zona
-          </label>
-          <FilterSelect
-            id="explorer-zone"
-            options={[{ value: '', label: 'Todo El Salvador' }, ...departments.map((d) => ({ value: d.id, label: d.name }))]}
-            value={draft.zone}
-            onChange={update('zone')}
-            wrapperClassName="block w-full"
-          />
-        </div>
-        <div>
-          <label htmlFor="explorer-difficulty" className="mb-1.5 block text-xs font-semibold text-ink">
-            Dificultad
-          </label>
-          <FilterSelect
-            id="explorer-difficulty"
-            options={[
-              { value: '', label: 'Cualquier nivel' },
-              ...Object.entries(difficultyLabels).map(([value, label]) => ({ value, label })),
-            ]}
-            value={draft.difficulty}
-            onChange={update('difficulty')}
-            wrapperClassName="block w-full"
-          />
-        </div>
-        <div>
-          <label htmlFor="explorer-people" className="mb-1.5 block text-xs font-semibold text-ink">
-            Personas
-          </label>
-          <FilterSelect
-            id="explorer-people"
-            options={peopleOptions}
-            value={draft.people}
-            onChange={update('people')}
-            wrapperClassName="block w-full"
-          />
-        </div>
-        <button
-          type="submit"
-          className="rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
+      {isDesktop ? (
+        <form
+          onSubmit={apply}
+          role="search"
+          aria-label="Buscar experiencias"
+          className="mt-6 grid gap-4 rounded-2xl border border-mist bg-surface p-5 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end"
         >
-          Actualizar búsqueda
-        </button>
-      </form>
-
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <form onSubmit={apply} aria-label="Filtros" className="space-y-4 rounded-2xl border border-mist bg-surface p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-ink">Filtros</h2>
-            <button type="button" onClick={clear} className="text-xs font-semibold text-brand hover:underline">
-              Limpiar
-            </button>
-          </div>
-
-          <fieldset className="border-t border-mist pt-4">
-            <legend className="mb-2 text-sm font-bold text-ink">Precio por persona (USD)</legend>
-            <PriceRange
-              max={250}
-              minValue={draft.priceMin}
-              maxValue={draft.priceMax}
-              onChange={(priceMin, priceMax) => setDraft((current) => ({ ...current, priceMin, priceMax }))}
+          <div>
+            <label htmlFor="explorer-zone" className="mb-1.5 block text-xs font-semibold text-ink">
+              Zona
+            </label>
+            <FilterSelect
+              id="explorer-zone"
+              options={[{ value: '', label: 'Todo El Salvador' }, ...departments.map((d) => ({ value: d.id, label: d.name }))]}
+              value={draft.zone}
+              onChange={update('zone')}
+              wrapperClassName="block w-full"
             />
-          </fieldset>
-
-          <CheckGroup title="Categoría" options={categories} selected={draft.categories} onToggle={toggle('categories')} />
-
+          </div>
+          <div>
+            <label htmlFor="explorer-difficulty" className="mb-1.5 block text-xs font-semibold text-ink">
+              Dificultad
+            </label>
+            <FilterSelect
+              id="explorer-difficulty"
+              options={[
+                { value: '', label: 'Cualquier nivel' },
+                ...Object.entries(difficultyLabels).map(([value, label]) => ({ value, label })),
+              ]}
+              value={draft.difficulty}
+              onChange={update('difficulty')}
+              wrapperClassName="block w-full"
+            />
+          </div>
+          <div>
+            <label htmlFor="explorer-people" className="mb-1.5 block text-xs font-semibold text-ink">
+              Personas
+            </label>
+            <FilterSelect
+              id="explorer-people"
+              options={peopleOptions}
+              value={draft.people}
+              onChange={update('people')}
+              wrapperClassName="block w-full"
+            />
+          </div>
           <button
             type="submit"
-            className="w-full rounded-xl bg-brand py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
+            className="rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
           >
-            Aplicar filtros
+            Actualizar búsqueda
           </button>
         </form>
+      ) : (
+        <MobileFilters
+          filters={applied}
+          departments={departments}
+          categories={categories}
+          onChange={changeNow}
+          onClear={clear}
+        />
+      )}
+
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+        {isDesktop && (
+          <form onSubmit={apply} aria-label="Filtros" className="space-y-4 rounded-2xl border border-mist bg-surface p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-ink">Filtros</h2>
+              <button type="button" onClick={clear} className="text-xs font-semibold text-brand hover:underline">
+                Limpiar
+              </button>
+            </div>
+
+            <fieldset className="border-t border-mist pt-4">
+              <legend className="mb-2 text-sm font-bold text-ink">Precio por persona (USD)</legend>
+              <PriceRange
+                max={250}
+                minValue={draft.priceMin}
+                maxValue={draft.priceMax}
+                onChange={(priceMin, priceMax) => setDraft((current) => ({ ...current, priceMin, priceMax }))}
+              />
+            </fieldset>
+
+            <CheckGroup title="Categoría" options={categories} selected={draft.categories} onToggle={toggle('categories')} />
+
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-brand py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
+            >
+              Aplicar filtros
+            </button>
+          </form>
+        )}
 
         <section aria-labelledby="explorer-results">
           <div className="flex flex-wrap items-center justify-between gap-3">
