@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router-dom'
 import Pill from '../../components/ui/Pill.jsx'
 import Button from '../../components/ui/Button.jsx'
@@ -7,11 +8,12 @@ import LinkButton from '../../components/ui/LinkButton.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { notify } from '../../lib/notify.js'
 import { Roles } from '../../lib/roles.js'
+import i18n from '../../i18n/index.js'
 
 const accountLinks = [
-  { to: '/perfil', label: 'Mi perfil', end: true },
-  { to: '/turista/mi-actividad/reservas', label: 'Mis reservas' },
-  { to: '/turista/mi-actividad/favoritos', label: 'Favoritos' },
+  { to: '/perfil', labelKey: 'profile.myProfile', end: true },
+  { to: '/turista/mi-actividad/reservas', labelKey: 'profile.myBookings' },
+  { to: '/turista/mi-actividad/favoritos', labelKey: 'profile.favorites' },
 ]
 
 const roleTones = {
@@ -41,9 +43,9 @@ function getInitialValues(user) {
 
 function validate(values) {
   const errors = {}
-  if (!values.firstName.trim()) errors.firstName = 'Escribe tu nombre.'
-  if (!values.lastName.trim()) errors.lastName = 'Escribe tus apellidos.'
-  if (!values.publicName.trim()) errors.publicName = 'Elige cómo quieres que te vean.'
+  if (!values.firstName.trim()) errors.firstName = i18n.t('profile.errFirstName')
+  if (!values.lastName.trim()) errors.lastName = i18n.t('profile.errLastName')
+  if (!values.publicName.trim()) errors.publicName = i18n.t('profile.errPublicName')
   return errors
 }
 
@@ -55,6 +57,7 @@ const navItemClass = ({ isActive }) =>
   }`
 
 function Profile() {
+  const { t } = useTranslation()
   const { user, logout } = useAuth()
   const [saved, setSaved] = useState(() => getInitialValues(user))
   const [values, setValues] = useState(saved)
@@ -83,7 +86,7 @@ function Profile() {
     }
     setSaved(trimmed)
     setValues(trimmed)
-    notify.success('Cambios guardados.')
+    notify.success(t('profile.saved'))
   }
 
   function handleCancel() {
@@ -94,13 +97,13 @@ function Profile() {
   return (
     <div className="w-full space-y-6 px-6 pt-6">
       <header>
-        <p className="text-xs text-muted">Inicio / Mi perfil</p>
+        <p className="text-xs text-muted">{t('profile.breadcrumb')}</p>
         <p className="mt-2 text-xs font-bold uppercase tracking-wide text-brand">
-          Administra tu cuenta
+          {t('profile.eyebrow')}
         </p>
-        <h1 className="mt-1 text-4xl font-bold text-ink">Mi perfil</h1>
+        <h1 className="mt-1 text-4xl font-bold text-ink">{t('profile.myProfile')}</h1>
         <p className="mt-2 text-base text-muted">
-          Actualiza tus datos personales y gestiona lo que ven otros viajeros.
+          {t('profile.intro')}
         </p>
       </header>
 
@@ -115,15 +118,17 @@ function Profile() {
             </span>
             <p className="mt-2 text-lg font-bold text-ink">{displayName}</p>
             <p className="break-all text-sm text-muted">{user?.email}</p>
-            <Pill tone={roleTones[user?.role] ?? 'neutral'}>{user?.role ?? Roles.VISITANTE}</Pill>
+            <Pill tone={roleTones[user?.role] ?? 'neutral'}>
+              {t(`roles.${user?.role ?? Roles.VISITANTE}`, { defaultValue: user?.role })}
+            </Pill>
           </div>
 
-          <nav aria-label="Cuenta" className="mt-5 border-t border-mist pt-4">
+          <nav aria-label={t('profile.account')} className="mt-5 border-t border-mist pt-4">
             <ul className="space-y-1">
               {accountLinks.map((link) => (
                 <li key={link.to}>
                   <NavLink to={link.to} end={link.end} className={navItemClass}>
-                    {link.label}
+                    {t(link.labelKey)}
                   </NavLink>
                 </li>
               ))}
@@ -134,7 +139,7 @@ function Profile() {
                 onClick={logout}
                 className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-danger hover:bg-danger-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40"
               >
-                Cerrar sesión
+                {t('profile.logout')}
               </button>
             </div>
           </nav>
@@ -142,9 +147,9 @@ function Profile() {
 
         <div className="space-y-5">
           <section className="rounded-2xl border border-mist bg-surface p-7">
-            <h2 className="text-xl font-bold text-ink">Información personal</h2>
+            <h2 className="text-xl font-bold text-ink">{t('profile.personal')}</h2>
             <p className="mt-1 text-sm text-muted">
-              Esta información se muestra en tu perfil público de RutaSV.
+              {t('profile.personalHelp')}
             </p>
 
             <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
@@ -153,7 +158,7 @@ function Profile() {
                   <FormField
                     id="profile-first-name"
                     name="firstName"
-                    label="Nombre"
+                    label={t('profile.firstName')}
                     autoComplete="given-name"
                     value={values.firstName}
                     onChange={handleChange}
@@ -169,7 +174,7 @@ function Profile() {
                   <FormField
                     id="profile-last-name"
                     name="lastName"
-                    label="Apellidos"
+                    label={t('profile.lastName')}
                     autoComplete="family-name"
                     value={values.lastName}
                     onChange={handleChange}
@@ -187,8 +192,8 @@ function Profile() {
                 <FormField
                   id="profile-public-name"
                   name="publicName"
-                  label="Nombre público"
-                  hint="Así te verán otros viajeros en tus reseñas."
+                  label={t('profile.publicName')}
+                  hint={t('profile.publicHint')}
                   value={values.publicName}
                   onChange={handleChange}
                   aria-invalid={Boolean(errors.publicName)}
@@ -205,7 +210,7 @@ function Profile() {
                   htmlFor="profile-email"
                   className="mb-1.5 block text-sm font-semibold text-ink"
                 >
-                  Correo electrónico
+                  {t('common.email')}
                 </label>
                 <div className="flex items-center gap-3 rounded-xl border border-mist bg-canvas px-4 py-3">
                   <input
@@ -216,24 +221,24 @@ function Profile() {
                     className="min-w-0 flex-1 bg-transparent text-muted focus:outline-none"
                   />
                   {user?.emailVerified ? (
-                    <Pill tone="success">Verificado</Pill>
+                    <Pill tone="success">{t('profile.verified')}</Pill>
                   ) : (
                     <Link to="/verify-email" className="shrink-0">
-                      <Pill tone="pending">Verificar correo</Pill>
+                      <Pill tone="pending">{t('profile.verify')}</Pill>
                     </Link>
                   )}
                 </div>
                 <p className="mt-1.5 text-xs text-muted">
-                  Para cambiar tu correo, contacta a soporte.
+                  {t('profile.emailHelp')}
                 </p>
               </div>
 
               <div className="flex flex-wrap justify-end gap-3 pt-2">
                 <Button variant="outline" onClick={handleCancel} disabled={!isDirty}>
-                  Cancelar
+                  {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={!isDirty} className="disabled:opacity-50">
-                  Guardar cambios
+                  {t('profile.saveChanges')}
                 </Button>
               </div>
             </form>
@@ -243,14 +248,13 @@ function Profile() {
             <section className="flex flex-wrap items-center gap-5 rounded-2xl border border-mist bg-info-soft p-6">
               <div className="min-w-0 flex-1">
                 <h2 className="text-base font-bold text-ink">
-                  ¿Tienes un negocio o servicio turístico?
+                  {t('profile.businessTitle')}
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  Solicita ser operador y publica tus experiencias para que más viajeros te
-                  encuentren.
+                  {t('profile.businessText')}
                 </p>
               </div>
-              <LinkButton to="/operador/solicitud">Solicitar ser operador</LinkButton>
+              <LinkButton to="/operador/solicitud">{t('profile.apply')}</LinkButton>
             </section>
           )}
         </div>

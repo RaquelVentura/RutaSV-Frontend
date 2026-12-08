@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import LanguageSwitcher from './LanguageSwitcher.jsx'
 import MenuButton from './MenuButton.jsx'
 import UserMenu from './UserMenu.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -12,12 +14,12 @@ import SearchInput from '../ui/SearchInput.jsx'
 const searchableRoutes = ['/admin/solicitudes', '/admin/usuarios', '/admin/operadores', '/admin/experiencias']
 
 const sections = [
-  { label: 'Resumen', to: '/admin', end: true },
-  { label: 'Solicitudes', to: '/admin/solicitudes' },
-  { label: 'Usuarios', to: '/admin/usuarios' },
-  { label: 'Operadores', to: '/admin/operadores' },
-  { label: 'Experiencias', to: '/admin/experiencias' },
-  { label: 'Ver sitio', to: '/', end: true },
+  { key: 'summary', to: '/admin', end: true },
+  { key: 'requests', to: '/admin/solicitudes' },
+  { key: 'users', to: '/admin/usuarios' },
+  { key: 'operators', to: '/admin/operadores' },
+  { key: 'experiences', to: '/admin/experiencias' },
+  { key: 'viewSite', to: '/', end: true },
 ]
 
 // Enlaces del encabezado: sin forma de botón; solo el hover y el subrayado de la
@@ -31,6 +33,7 @@ const sectionClass = ({ isActive }) =>
 
 // Encabezado del administrador: es el mismo en el panel y en cualquier página del sitio.
 function AdminHeader() {
+  const { t } = useTranslation()
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -62,8 +65,8 @@ function AdminHeader() {
         >
           <form role="search" onSubmit={handleSearchSubmit} className="w-full xl:w-72">
             <SearchInput
-              label="¿Qué vas a gestionar?"
-              placeholder="¿Qué vas a gestionar?"
+              label={t('adminNav.search')}
+              placeholder={t('adminNav.search')}
               value={isSearchable ? urlQuery : draft}
               onChange={(event) =>
                 isSearchable ? setUrlQuery(event.target.value) : setDraft(event.target.value)
@@ -71,17 +74,18 @@ function AdminHeader() {
             />
           </form>
 
-          <nav aria-label="Secciones del panel" className="flex flex-col gap-1 xl:flex-row xl:flex-wrap xl:items-center">
+          <nav aria-label={t('adminNav.label')} className="flex flex-col gap-1 xl:flex-row xl:flex-wrap xl:items-center">
             {sections.map((section) => (
-              <NavLink key={section.label} to={section.to} end={section.end} className={sectionClass}>
-                {section.label}
+              <NavLink key={section.key} to={section.to} end={section.end} className={sectionClass}>
+                {t(`adminNav.${section.key}`)}
               </NavLink>
             ))}
           </nav>
+          <LanguageSwitcher className="self-start sm:hidden" />
         </div>
 
         <div className="ml-auto flex min-w-0 max-w-[65%] items-center gap-2 sm:gap-4 xl:max-w-sm">
-          <span className="hidden text-xs font-semibold text-brand sm:inline">ES / EN ▾</span>
+          <LanguageSwitcher className="hidden sm:flex" />
           <div className="min-w-0">
             <UserMenu
               label={getUserMenuLabel(user)}

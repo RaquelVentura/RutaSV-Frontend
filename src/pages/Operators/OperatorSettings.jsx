@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n/index.js'
 import {
   extractApiError,
   getDepartments,
@@ -17,6 +19,7 @@ import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 function OperatorSettings() {
+  const { t } = useTranslation()
   const [company, setCompany] = useState(null)
   const [departments, setDepartments] = useState([])
   const [municipalities, setMunicipalities] = useState([])
@@ -75,7 +78,7 @@ function OperatorSettings() {
         }
       } catch (error) {
         if (!cancelled) {
-          setErrorBanner(extractApiError(error, 'No se pudo cargar el perfil de empresa.').message)
+          setErrorBanner(extractApiError(error, i18n.t('settings.loadError')).message)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -106,9 +109,9 @@ function OperatorSettings() {
     try {
       const res = await uploadCompanyLogo(file)
       setForm((prev) => ({ ...prev, logoUrl: res.url }))
-      notify.success('Logotipo subido. Guarda los cambios para aplicarlo.')
+      notify.success(t('settings.logoUploaded'))
     } catch (error) {
-      notify.error(extractApiError(error, 'No se pudo subir el logotipo.').message)
+      notify.error(extractApiError(error, t('settings.logoError')).message)
     } finally {
       setUploadingLogo(false)
     }
@@ -118,7 +121,7 @@ function OperatorSettings() {
     event.preventDefault()
     if (!company) return
     if (!form.tradeName.trim()) {
-      setErrorBanner('El nombre comercial es obligatorio.')
+      setErrorBanner(t('settings.tradeRequired'))
       return
     }
     setSaving(true)
@@ -137,31 +140,31 @@ function OperatorSettings() {
         address: form.address.trim() || null,
       })
       setCompany(updated)
-      notify.success('Perfil de empresa actualizado correctamente.')
+      notify.success(t('settings.updated'))
     } catch (error) {
-      setErrorBanner(extractApiError(error, 'No se pudo actualizar la empresa.').message)
+      setErrorBanner(extractApiError(error, t('settings.updateError')).message)
     } finally {
       setSaving(false)
     }
   }
 
   if (loading) {
-    return <LoadingIndicator label="Cargando datos de la empresa…" />
+    return <LoadingIndicator label={t('settings.loading')} />
   }
 
   if (!company) {
     return (
-      <EmptyState description="No tienes una empresa asociada para configurar." />
+      <EmptyState description={t('settings.noCompany')} />
     )
   }
 
   return (
     <div className="w-full space-y-6">
       <header>
-        <p className="text-xs font-bold uppercase tracking-wide text-brand">Perfil de empresa</p>
-        <h1 className="mt-1 text-3xl font-bold text-ink">Configuración del negocio</h1>
+        <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('settings.eyebrow')}</p>
+        <h1 className="mt-1 text-3xl font-bold text-ink">{t('settings.title')}</h1>
         <p className="mt-1 text-sm text-muted">
-          Actualiza la información pública y de contacto de tu empresa turística en RutaSV.
+          {t('settings.subtitle')}
         </p>
       </header>
 
@@ -185,7 +188,7 @@ function OperatorSettings() {
             </div>
           )}
           <label className="cursor-pointer rounded-full border border-mist bg-canvas px-4 py-2 text-xs font-semibold text-ink hover:border-brand">
-            {uploadingLogo ? 'Subiendo logo...' : 'Cambiar logotipo'}
+            {uploadingLogo ? t('settings.uploading') : t('settings.changeLogo')}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -199,7 +202,7 @@ function OperatorSettings() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="comp-trade" className="mb-1 block text-xs font-semibold text-muted">
-              Nombre comercial *
+              {t('settings.tradeName')}
             </label>
             <Input
               id="comp-trade"
@@ -212,7 +215,7 @@ function OperatorSettings() {
           </div>
           <div>
             <label htmlFor="comp-legal" className="mb-1 block text-xs font-semibold text-muted">
-              Razón social
+              {t('settings.legalName')}
             </label>
             <Input
               id="comp-legal"
@@ -226,7 +229,7 @@ function OperatorSettings() {
 
         <div>
           <label htmlFor="comp-desc" className="mb-1 block text-xs font-semibold text-muted">
-            Descripción
+            {t('settings.description')}
           </label>
           <Textarea size="sm"
             id="comp-desc"
@@ -240,7 +243,7 @@ function OperatorSettings() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="comp-email" className="mb-1 block text-xs font-semibold text-muted">
-              Correo de contacto
+              {t('settings.contactEmail')}
             </label>
             <Input
               id="comp-email"
@@ -252,7 +255,7 @@ function OperatorSettings() {
           </div>
           <div>
             <label htmlFor="comp-phone" className="mb-1 block text-xs font-semibold text-muted">
-              Teléfono
+              {t('settings.phone')}
             </label>
             <Input
               id="comp-phone"
@@ -276,7 +279,7 @@ function OperatorSettings() {
           </div>
           <div>
             <label htmlFor="comp-web" className="mb-1 block text-xs font-semibold text-muted">
-              Sitio web
+              {t('settings.website')}
             </label>
             <Input
               id="comp-web"
@@ -292,7 +295,7 @@ function OperatorSettings() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="comp-dept" className="mb-1 block text-xs font-semibold text-muted">
-              Departamento
+              {t('settings.department')}
             </label>
             <Select
               id="comp-dept"
@@ -300,7 +303,7 @@ function OperatorSettings() {
               onChange={(e) => handleDepartmentChange(e.target.value)}
              
             >
-              <option value="">Selecciona departamento</option>
+              <option value="">{t('settings.chooseDepartment')}</option>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -310,7 +313,7 @@ function OperatorSettings() {
           </div>
           <div>
             <label htmlFor="comp-muni" className="mb-1 block text-xs font-semibold text-muted">
-              Municipio
+              {t('settings.municipality')}
             </label>
             <Select
               id="comp-muni"
@@ -318,7 +321,7 @@ function OperatorSettings() {
               onChange={(e) => setForm((p) => ({ ...p, municipalityId: e.target.value }))}
              
             >
-              <option value="">Selecciona municipio</option>
+              <option value="">{t('settings.chooseMunicipality')}</option>
               {municipalities.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
@@ -330,7 +333,7 @@ function OperatorSettings() {
 
         <div>
           <label htmlFor="comp-address" className="mb-1 block text-xs font-semibold text-muted">
-            Dirección física
+            {t('settings.address')}
           </label>
           <Input
             id="comp-address"
@@ -347,7 +350,7 @@ function OperatorSettings() {
             disabled={saving}
             className="rounded-full bg-brand px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
           >
-            {saving ? 'Guardando...' : 'Guardar cambios de empresa'}
+            {saving ? t('common.saving') : t('settings.save')}
           </button>
         </div>
       </form>

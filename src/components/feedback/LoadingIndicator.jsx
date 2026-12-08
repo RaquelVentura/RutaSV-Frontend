@@ -1,5 +1,8 @@
+import { useTranslation } from 'react-i18next'
+
 // Aviso visible mientras llega el contenido del servidor.
-function LoadingIndicator({ label = 'Cargando…', className = '' }) {
+function LoadingIndicator({ label, className = '' }) {
+  const { t } = useTranslation()
   return (
     <div
       role="status"
@@ -9,7 +12,7 @@ function LoadingIndicator({ label = 'Cargando…', className = '' }) {
         aria-hidden="true"
         className="h-10 w-10 animate-spin rounded-full border-4 border-mist border-t-brand"
       />
-      <p className="text-sm font-semibold text-muted">{label}</p>
+      <p className="text-sm font-semibold text-muted">{label ?? t('common.loading')}</p>
     </div>
   )
 }

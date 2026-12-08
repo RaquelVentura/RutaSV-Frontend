@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 // Galería de la ficha, como la de Google: tocar una foto la amplía; el ícono de la
 // esquina abre la cuadrícula con todas las fotos, y desde ahí se puede ampliar cualquiera.
@@ -29,6 +30,7 @@ function CloseButton({ label, onClick }) {
 }
 
 function Viewer({ photos, title, index, onChange, onClose, closeLabel }) {
+  const { t } = useTranslation()
   const previous = useCallback(() => onChange((index - 1 + photos.length) % photos.length), [index, onChange, photos.length])
   const next = useCallback(() => onChange((index + 1) % photos.length), [index, onChange, photos.length])
 
@@ -46,7 +48,7 @@ function Viewer({ photos, title, index, onChange, onClose, closeLabel }) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Foto ${index + 1} de ${photos.length} de ${title}`}
+      aria-label={t('gallery.viewer', { number: index + 1, total: photos.length, title })}
       className="fixed inset-0 z-[60] flex flex-col bg-black/95 p-4 sm:p-6"
     >
       <div className="flex items-center justify-between text-white">
@@ -59,7 +61,7 @@ function Viewer({ photos, title, index, onChange, onClose, closeLabel }) {
       <div className="relative my-4 flex min-h-0 flex-1 items-center justify-center px-14 sm:px-20">
         <img
           src={photos[index]}
-          alt={`${title}: foto ${index + 1} de ${photos.length}`}
+          alt={t('gallery.photoOf', { title, number: index + 1, total: photos.length })}
           className="h-full w-full rounded-xl object-contain"
         />
         {photos.length > 1 && (
@@ -67,7 +69,7 @@ function Viewer({ photos, title, index, onChange, onClose, closeLabel }) {
             <button
               type="button"
               onClick={previous}
-              aria-label="Foto anterior"
+              aria-label={t('gallery.previous')}
               className="absolute left-0 grid h-12 w-12 place-items-center rounded-full bg-white/15 text-2xl text-white transition hover:bg-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:left-2"
             >
               ‹
@@ -75,7 +77,7 @@ function Viewer({ photos, title, index, onChange, onClose, closeLabel }) {
             <button
               type="button"
               onClick={next}
-              aria-label="Foto siguiente"
+              aria-label={t('gallery.next')}
               className="absolute right-0 grid h-12 w-12 place-items-center rounded-full bg-white/15 text-2xl text-white transition hover:bg-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-2"
             >
               ›
@@ -84,13 +86,13 @@ function Viewer({ photos, title, index, onChange, onClose, closeLabel }) {
         )}
       </div>
 
-      <ul className="flex shrink-0 justify-center gap-2 overflow-x-auto pb-1" aria-label="Miniaturas">
+      <ul className="flex shrink-0 justify-center gap-2 overflow-x-auto pb-1" aria-label={t('gallery.thumbnails')}>
         {photos.map((photo, position) => (
           <li key={`${photo}-${position}`}>
             <button
               type="button"
               onClick={() => onChange(position)}
-              aria-label={`Ver foto ${position + 1}`}
+              aria-label={t('gallery.viewPhoto', { number: position + 1 })}
               aria-current={position === index ? 'true' : undefined}
               className={`block h-14 w-20 overflow-hidden rounded-lg border-2 transition ${
                 position === index ? 'border-white' : 'border-transparent opacity-60 hover:opacity-100'
@@ -106,6 +108,7 @@ function Viewer({ photos, title, index, onChange, onClose, closeLabel }) {
 }
 
 function PhotoGallery({ photos, title, totalPhotos }) {
+  const { t } = useTranslation()
   // view: null | { mode: 'grid' } | { mode: 'viewer', index, from: 'page' | 'grid' }
   const [view, setView] = useState(null)
   const [main, ...rest] = photos
@@ -117,7 +120,7 @@ function PhotoGallery({ photos, title, totalPhotos }) {
     [],
   )
 
-  const showAll = `Ver las ${totalPhotos} fotos`
+  const showAll = t('gallery.showAll', { count: totalPhotos })
 
   return (
     <>
@@ -126,10 +129,10 @@ function PhotoGallery({ photos, title, totalPhotos }) {
           <button
             type="button"
             onClick={() => openViewer(0, 'page')}
-            aria-label="Ampliar foto 1"
+            aria-label={t('gallery.enlarge', { number: 1 })}
             className="block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <img src={main} alt={`${title}: foto principal`} className="h-full w-full object-cover transition hover:scale-[1.02]" />
+            <img src={main} alt={t('gallery.mainAlt', { title })} className="h-full w-full object-cover transition hover:scale-[1.02]" />
           </button>
           <button
             type="button"
@@ -146,10 +149,10 @@ function PhotoGallery({ photos, title, totalPhotos }) {
             <button
               type="button"
               onClick={() => openViewer(index + 1, 'page')}
-              aria-label={`Ampliar foto ${index + 2}`}
+              aria-label={t('gallery.enlarge', { number: index + 2 })}
               className="block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <img src={photo} alt={`${title}: foto ${index + 2}`} className="h-full w-full object-cover transition hover:scale-[1.02]" />
+              <img src={photo} alt={t('gallery.photoAlt', { title, number: index + 2 })} className="h-full w-full object-cover transition hover:scale-[1.02]" />
             </button>
             {index === thumbnails.length - 1 && (
               <button
@@ -170,13 +173,13 @@ function PhotoGallery({ photos, title, totalPhotos }) {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Fotos de ${title}`}
+          aria-label={t('gallery.gridLabel', { title })}
           className="fixed inset-0 z-50 overflow-y-auto bg-ink/90 p-4 sm:p-8"
         >
           <div className="mx-auto max-w-5xl">
             <div className="mb-4 flex items-center justify-between gap-3">
               <p className="text-sm font-semibold text-white">{title}</p>
-              <CloseButton label="Cerrar" onClick={() => setView(null)} />
+              <CloseButton label={t('common.close')} onClick={() => setView(null)} />
             </div>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {photos.map((photo, index) => (
@@ -184,7 +187,7 @@ function PhotoGallery({ photos, title, totalPhotos }) {
                   <button
                     type="button"
                     onClick={() => openViewer(index, 'grid')}
-                    aria-label={`Ampliar foto ${index + 1} de ${photos.length}`}
+                    aria-label={t('gallery.enlargeOf', { number: index + 1, total: photos.length })}
                     className="block aspect-[4/3] w-full overflow-hidden rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   >
                     <img src={photo} alt="" className="h-full w-full object-cover transition hover:scale-[1.03]" />
@@ -203,7 +206,7 @@ function PhotoGallery({ photos, title, totalPhotos }) {
           index={view.index}
           onChange={(index) => setView((current) => ({ ...current, index }))}
           onClose={closeViewer}
-          closeLabel={view.from === 'grid' ? 'Volver' : 'Cerrar'}
+          closeLabel={view.from === 'grid' ? t('common.back') : t('common.close')}
         />
       )}
     </>

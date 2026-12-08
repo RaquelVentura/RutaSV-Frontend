@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Pill from '../ui/Pill.jsx'
 import {
   DocumentTypeLabels,
@@ -6,21 +7,20 @@ import {
   resolveDocumentImageUrl,
 } from '../../lib/operatorRequests.js'
 
-const missingPreview = {
-  // Lo ve quien envió la solicitud
-  owner: 'Vista previa no disponible en el servidor. Haz clic en «Modificar solicitud» para volver a subir este archivo.',
-  // Lo ve el administrador
-  admin:
-    'No se pudo cargar la vista previa de esta imagen. Si fue adjuntada antes de habilitar el almacenamiento, el solicitante puede volver a subirla desde «Modificar solicitud».',
+// owner: lo ve quien envió la solicitud; admin: lo ve el administrador
+const missingPreviewKey = {
+  owner: 'requestDoc.missingOwner',
+  admin: 'requestDoc.missingAdmin',
 }
 
 // Documento de una solicitud de operador (DUI, fotos, enlace de redes) con vista previa ampliable.
 // Lo usan el panel del administrador y la vista «Mi solicitud» del solicitante.
 function RequestDocumentCard({ document, onPreview, viewer = 'admin' }) {
+  const { t } = useTranslation()
   const [imageError, setImageError] = useState(false)
   const typeKey = String(document.type || 'OTRO').toUpperCase()
   const label = DocumentTypeLabels[typeKey] || typeKey
-  const reference = document.objectKey || document.url || 'Documento adjunto'
+  const reference = document.objectKey || document.url || t('requestDoc.attached')
   const isSocialLink = typeKey === OperatorRequestDocumentType.ENLACE_REDES
   const imageUrl = resolveDocumentImageUrl(document)
 
@@ -47,7 +47,7 @@ function RequestDocumentCard({ document, onPreview, viewer = 'admin' }) {
               type="button"
               onClick={() => onPreview?.({ label, imageUrl, reference })}
               className="group relative block w-full text-left focus:outline-none"
-              title="Haz clic para ampliar la imagen"
+              title={t('requestDoc.zoomHint')}
             >
               <img
                 src={imageUrl}
@@ -56,13 +56,13 @@ function RequestDocumentCard({ document, onPreview, viewer = 'admin' }) {
                 className="h-44 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
               />
               <span className="absolute right-2 bottom-2 rounded-md bg-black/65 px-2 py-1 text-[11px] font-semibold text-white">
-                Ampliar
+                {t('requestDoc.zoom')}
               </span>
             </button>
           </div>
         ) : (
           <div className="mt-3 rounded-lg border border-dashed border-mist bg-white/70 p-3 text-xs text-muted">
-            {missingPreview[viewer]}
+            {t(missingPreviewKey[viewer])}
           </div>
         )}
       </div>
@@ -78,7 +78,7 @@ function RequestDocumentCard({ document, onPreview, viewer = 'admin' }) {
             rel="noreferrer"
             className="shrink-0 text-xs font-semibold text-brand hover:underline"
           >
-            Abrir
+            {t('requestDoc.open')}
           </a>
         )}
       </div>

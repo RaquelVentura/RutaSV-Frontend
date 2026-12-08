@@ -1,18 +1,11 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Dialog from '../ui/Dialog.jsx'
 import Input from '../forms/Input.jsx'
 import Textarea from '../forms/Textarea.jsx'
 import { extractApiError } from '../../lib/catalogApi.js'
 import { formatDateReadable } from '../../lib/formatters.js'
 import { createReservationReview } from '../../lib/reviewsApi.js'
-
-const ratingLabels = {
-  1: 'Muy mala',
-  2: 'Regular',
-  3: 'Buena',
-  4: 'Muy buena',
-  5: 'Excelente',
-}
 
 function StarSvg({ filled, className = 'h-7 w-7' }) {
   return (
@@ -30,6 +23,8 @@ function StarSvg({ filled, className = 'h-7 w-7' }) {
 }
 
 function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
+  const { t } = useTranslation()
+  const ratingLabel = (value) => t(`reviewModal.ratings.${value}`)
   const [rating, setRating] = useState(0)
   const [hoveredRating, setHoveredRating] = useState(0)
   const [title, setTitle] = useState('')
@@ -43,7 +38,7 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
     event.preventDefault()
 
     if (rating < 1 || rating > 5) {
-      setErrorMessage('Selecciona una calificación de 1 a 5 estrellas.')
+      setErrorMessage(t('reviewModal.chooseRating'))
       return
     }
 
@@ -59,7 +54,7 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
       onSubmitted(created)
     } catch (error) {
       setErrorMessage(
-        extractApiError(error, 'No se pudo publicar tu reseña. Inténtalo de nuevo.').message,
+        extractApiError(error, t('reviewModal.publishError')).message,
       )
     } finally {
       setSubmitting(false)
@@ -68,7 +63,7 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
 
   return (
     <Dialog
-      title="Calificar experiencia"
+      title={t('reviewModal.title')}
       size="md"
       onClose={() => {
         if (!submitting) onClose()
@@ -77,7 +72,7 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
       <div className="mt-3 rounded-xl border border-mist bg-canvas p-3.5 text-xs">
         <p className="font-bold text-ink">{reservation.experienceTitle}</p>
         <p className="mt-1 text-muted">
-          Reserva <span className="font-mono font-semibold text-brand">{reservation.reservationCode}</span>
+          {t('reviewModal.booking')} <span className="font-mono font-semibold text-brand">{reservation.reservationCode}</span>
           {reservation.activityDate ? ` · ${formatDateReadable(reservation.activityDate)}` : ''}
         </p>
       </div>
@@ -85,12 +80,12 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <fieldset className="space-y-2">
           <legend className="text-xs font-semibold uppercase tracking-wide text-muted">
-            Tu calificación *
+            {t('reviewModal.yourRating')}
           </legend>
 
           <div
             role="radiogroup"
-            aria-label="Seleccionar calificación de 1 a 5 estrellas"
+            aria-label={t('reviewModal.ratingGroup')}
             onMouseLeave={() => setHoveredRating(0)}
             className="flex flex-wrap items-center gap-2"
           >
@@ -103,7 +98,7 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  aria-label={`${value} ${value === 1 ? 'estrella' : 'estrellas'} — ${ratingLabels[value]}`}
+                  aria-label={t('reviewModal.stars', { count: value, label: ratingLabel(value) })}
                   onMouseEnter={() => setHoveredRating(value)}
                   onFocus={() => setHoveredRating(value)}
                   onBlur={() => setHoveredRating(0)}
@@ -122,15 +117,15 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
 
             <span className="ml-1 text-xs font-bold text-ink">
               {displayedRating > 0
-                ? `${displayedRating}/5 · ${ratingLabels[displayedRating]}`
-                : 'Elige las estrellas'}
+                ? `${displayedRating}/5 · ${ratingLabel(displayedRating)}`
+                : t('reviewModal.chooseStars')}
             </span>
           </div>
         </fieldset>
 
         <div>
           <label htmlFor="review-title" className="mb-1 block text-xs font-semibold text-muted">
-            Título de tu reseña (opcional)
+            {t('reviewModal.reviewTitle')}
           </label>
           <Input
             id="review-title"
@@ -138,7 +133,7 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
             maxLength={120}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="Ej. Una experiencia inolvidable"
+            placeholder={t('reviewModal.titlePlaceholder')}
             className="bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
           />
         </div>
@@ -146,7 +141,7 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
         <div>
           <div className="mb-1 flex items-center justify-between">
             <label htmlFor="review-comment" className="text-xs font-semibold text-muted">
-              Cuéntanos cómo te fue (opcional)
+              {t('reviewModal.comment')}
             </label>
             <span className="text-[11px] text-muted tabular-nums">{comment.length}/2000</span>
           </div>
@@ -157,7 +152,7 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
             maxLength={2000}
             value={comment}
             onChange={(event) => setComment(event.target.value)}
-            placeholder="Comparte detalles sobre el guía, la puntualidad, el lugar o recomendaciones para otros visitantes…"
+            placeholder={t('reviewModal.commentPlaceholder')}
             className="bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
           />
         </div>
@@ -178,14 +173,14 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
             onClick={onClose}
             className="rounded-full border border-mist px-4 py-2 text-sm font-semibold text-ink transition hover:bg-canvas disabled:opacity-50"
           >
-            Cancelar
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
             disabled={submitting}
             className="rounded-full bg-brand px-5 py-2 text-sm font-bold text-white transition hover:bg-brand-dark disabled:opacity-50"
           >
-            {submitting ? 'Publicando…' : 'Publicar reseña'}
+            {submitting ? t('reviewModal.publishing') : t('reviewModal.publish')}
           </button>
         </div>
       </form>

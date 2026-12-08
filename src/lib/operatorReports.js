@@ -1,4 +1,5 @@
 import api from '../config/axios.js'
+import i18n from '../i18n/index.js'
 
 /**
  * Normaliza los datos de reservas/reportes (compatible con la estructura de HU-20)
@@ -27,7 +28,7 @@ export function normalizeAttendanceReport(rawData) {
   const byExperience = Array.isArray(rawData.byExperience)
     ? rawData.byExperience.map((item) => ({
         id: item.id || item.name,
-        name: item.name || item.experienceName || 'Experiencia sin nombre',
+        name: item.name || item.experienceName || i18n.t('reports.unnamedExperience'),
         reservations: Number(item.reservations ?? item.count ?? 0),
         visitors: Number(item.visitors ?? item.guests ?? 0),
       }))

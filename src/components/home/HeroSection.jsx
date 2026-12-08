@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import heroImage from '../../assets/home/hero.jpg'
@@ -15,6 +16,7 @@ const arrowClass =
 // Portada del inicio: las 5 experiencias mejor calificadas van rotando detrás del titular.
 // Si el catálogo no responde o aún no hay fotos, queda la imagen fija.
 function HeroSection() {
+  const { t } = useTranslation()
   const [slides, setSlides] = useState([])
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -50,8 +52,8 @@ function HeroSection() {
   return (
     <Container className="">
       <section
-        aria-roledescription={total > 0 ? 'carrusel' : undefined}
-        aria-label={total > 0 ? 'Experiencias mejor calificadas' : undefined}
+        aria-roledescription={total > 0 ? t('home.hero.carousel') : undefined}
+        aria-label={total > 0 ? t('home.hero.carouselLabel') : undefined}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)}
@@ -73,16 +75,9 @@ function HeroSection() {
         <div className="absolute inset-0 bg-gradient-to-r from-ink/60 to-transparent" />
 
         <div className="relative px-6 pt-16 sm:px-12 sm:py-6">
-          <p className="text-xs font-bold uppercase tracking-wide text-white/90">
-            Hecho de olas, café y buenas historias
-          </p>
-          <h1 className="mt-4 max-w-xl text-4xl font-extrabold leading-tight sm:text-6xl">
-            El Salvador se vive, no solo se visita.
-          </h1>
-          <p className="mt-5 max-w-md text-lg text-white/90">
-            Encuentra experiencias auténticas, conoce a guías locales y vuelve con algo más que
-            fotografías.
-          </p>
+          <p className="text-xs font-bold uppercase tracking-wide text-white/90">{t('home.hero.eyebrow')}</p>
+          <h1 className="mt-4 max-w-xl text-4xl font-extrabold leading-tight sm:text-6xl">{t('home.hero.title')}</h1>
+          <p className="mt-5 max-w-md text-lg text-white/90">{t('home.hero.text')}</p>
           <p className="mt-5 flex items-center gap-2 text-sm text-white/90">
             <Icon name="pin" className="h-4 w-4" />
             {place}
@@ -100,7 +95,7 @@ function HeroSection() {
 
               {total > 1 && (
                 <div className="flex items-center gap-1 rounded-full bg-ink/60 px-2 py-1">
-                  <button type="button" onClick={() => go(index - 1)} aria-label="Experiencia anterior" className={arrowClass}>
+                  <button type="button" onClick={() => go(index - 1)} aria-label={t('home.hero.previous')} className={arrowClass}>
                     <span aria-hidden="true">‹</span>
                   </button>
                   {slides.map((slide, i) => (
@@ -108,14 +103,14 @@ function HeroSection() {
                       key={slide.id}
                       type="button"
                       onClick={() => go(i)}
-                      aria-label={`Ver experiencia ${i + 1} de ${total}`}
+                      aria-label={t('home.hero.goTo', { number: i + 1, total })}
                       aria-current={i === index}
                       className={`h-2 rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                         i === index ? 'w-6 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
                       }`}
                     />
                   ))}
-                  <button type="button" onClick={() => go(index + 1)} aria-label="Experiencia siguiente" className={arrowClass}>
+                  <button type="button" onClick={() => go(index + 1)} aria-label={t('home.hero.next')} className={arrowClass}>
                     <span aria-hidden="true">›</span>
                   </button>
                 </div>

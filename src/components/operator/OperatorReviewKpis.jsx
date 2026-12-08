@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n/index.js'
 import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
 import {
   getOperatorReviewKpis,
-  noDataLabel,
   normalizeOperatorReviewKpis,
   reviewKpiPeriods,
 } from '../../lib/reviewsApi.js'
@@ -27,7 +28,7 @@ function StarRatingVisual({ value }) {
   return (
     <div
       className="flex items-center gap-0.5 text-amber-500"
-      aria-label={`${Number(value).toFixed(1)} de 5 estrellas`}
+      aria-label={i18n.t('common.starsOf5', { value: Number(value).toFixed(1) })}
     >
       {[1, 2, 3, 4, 5].map((star) => (
         <StarIcon
@@ -42,15 +43,15 @@ function StarRatingVisual({ value }) {
 
 function getRatingQualityMeta(rating) {
   if (rating >= 4.5) {
-    return { label: 'Excelente', className: 'bg-success-soft text-success' }
+    return { label: i18n.t('reviewKpis.excellent'), className: 'bg-success-soft text-success' }
   }
   if (rating >= 4.0) {
-    return { label: 'Muy buena', className: 'bg-info-soft text-brand' }
+    return { label: i18n.t('reviewKpis.veryGood'), className: 'bg-info-soft text-brand' }
   }
   if (rating >= 3.0) {
-    return { label: 'Buena', className: 'bg-amber-50 text-amber-900' }
+    return { label: i18n.t('reviewKpis.good'), className: 'bg-amber-50 text-amber-900' }
   }
-  return { label: 'Oportunidad de mejora', className: 'bg-danger-soft text-danger' }
+  return { label: i18n.t('reviewKpis.improve'), className: 'bg-danger-soft text-danger' }
 }
 
 function getBarColorClass(stars) {
@@ -67,7 +68,7 @@ function KpisSkeleton() {
   return (
     <div
       role="status"
-      aria-label="Cargando KPIs de calificaciones y reseñas"
+      aria-label={i18n.t('reviewKpis.loading')}
       className="space-y-5 animate-pulse"
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -113,6 +114,8 @@ export default function OperatorReviewKpis({
   showExperienceBreakdown = true,
   className = '',
 }) {
+  const { t } = useTranslation()
+  const noDataLabel = t('common.noData')
   const headingId = useId()
   const expSelectId = useId()
   const periodSelectId = useId()
@@ -223,7 +226,7 @@ export default function OperatorReviewKpis({
       })
       .catch((err) => {
         if (!active) return
-        const parsed = extractApiError(err, 'No se pudieron cargar los KPIs de reseñas.')
+        const parsed = extractApiError(err, i18n.t('reviewKpis.loadError'))
         setError(parsed.message)
         setFetchedKpis(normalizeOperatorReviewKpis(null))
       })
@@ -258,7 +261,7 @@ export default function OperatorReviewKpis({
 
     for (const exp of source) {
       if (exp?.id) {
-        map.set(exp.id, exp.title || exp.name || 'Experiencia')
+        map.set(exp.id, exp.title || exp.name || t('common.experience'))
       }
     }
 
@@ -271,16 +274,16 @@ export default function OperatorReviewKpis({
     }
 
     return Array.from(map.entries()).map(([id, title]) => ({ id, title }))
-  }, [providedExperiences, loadedExperiences, kpis])
+  }, [providedExperiences, loadedExperiences, kpis, t])
 
   const activePeriodLabel =
-    reviewKpiPeriods.find((opt) => opt.value === period)?.label ?? 'Todo el historial'
+    reviewKpiPeriods.find((opt) => opt.value === period)?.label ?? t('reviewPeriods.all')
 
   const activeExperienceLabel = experienceId
     ? experienceOptions.find((exp) => exp.id === experienceId)?.title ??
       kpis?.experienceTitle ??
-      'Experiencia seleccionada'
-    : 'Todas las experiencias'
+      t('reviewKpis.selectedExperience')
+    : t('reviewKpis.allExperiences')
 
   const hasActiveFilters = Boolean(
     experienceId || period !== 'all' || range.from || range.to,
@@ -317,14 +320,14 @@ export default function OperatorReviewKpis({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 id={headingId} className="text-lg font-bold tracking-tight text-ink">
-              KPIs de calificaciones y reseñas
+              {t('reviewKpis.title')}
             </h3>
             <span className="inline-flex items-center rounded-full bg-info-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand">
-              Solo tu negocio
+              {t('reviewKpis.onlyYours')}
             </span>
           </div>
           <p className="mt-1 text-xs leading-5 text-muted">
-            Indicadores calculados con las reseñas visibles de tus visitantes por experiencia y periodo.
+            {t('reviewKpis.subtitle')}
           </p>
         </div>
 
@@ -332,16 +335,16 @@ export default function OperatorReviewKpis({
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           <div className="flex min-w-[200px] flex-1 flex-col gap-1 sm:flex-initial">
             <label htmlFor={expSelectId} className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Experiencia
+              {t('reviewKpis.experience')}
             </label>
             <select
               id={expSelectId}
-              aria-label="Filtrar por experiencia"
+              aria-label={t('reviewKpis.filterExperience')}
               value={experienceId}
               onChange={(event) => handleExperienceChange(event.target.value)}
               className="min-h-10 w-full rounded-xl border border-black/15 bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             >
-              <option value="">Todas las experiencias</option>
+              <option value="">{t('reviewKpis.allExperiences')}</option>
               {experienceOptions.map((exp) => (
                 <option key={exp.id} value={exp.id}>
                   {exp.title}
@@ -352,11 +355,11 @@ export default function OperatorReviewKpis({
 
           <div className="flex min-w-[175px] flex-1 flex-col gap-1 sm:flex-initial">
             <label htmlFor={periodSelectId} className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Periodo
+              {t('reviewKpis.period')}
             </label>
             <select
               id={periodSelectId}
-              aria-label="Filtrar por periodo"
+              aria-label={t('reviewKpis.filterPeriod')}
               value={period}
               onChange={(event) => handlePeriodChange(event.target.value)}
               className="min-h-10 w-full rounded-xl border border-black/15 bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
@@ -375,7 +378,7 @@ export default function OperatorReviewKpis({
               onClick={handleResetFilters}
               className="min-h-10 rounded-xl border border-black/15 bg-canvas px-3.5 py-2 text-xs font-semibold text-brand transition hover:border-brand hover:bg-info-soft"
             >
-              Limpiar filtros
+              {t('common.clearFilters')}
             </button>
           )}
         </div>
@@ -386,12 +389,12 @@ export default function OperatorReviewKpis({
         <div className="flex flex-col gap-3 rounded-xl border border-black/10 bg-canvas p-3.5 sm:flex-row sm:flex-wrap sm:items-end">
           <div className="flex flex-1 flex-col gap-1 sm:max-w-[200px]">
             <label htmlFor={fromInputId} className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Desde
+              {t('common.from')}
             </label>
             <input
               id={fromInputId}
               type="date"
-              aria-label="Fecha inicial del periodo"
+              aria-label={t('reviewKpis.fromDate')}
               value={range.from}
               max={range.to || undefined}
               onChange={(event) => handleRangeChange({ from: event.target.value })}
@@ -400,12 +403,12 @@ export default function OperatorReviewKpis({
           </div>
           <div className="flex flex-1 flex-col gap-1 sm:max-w-[200px]">
             <label htmlFor={toInputId} className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Hasta
+              {t('common.to')}
             </label>
             <input
               id={toInputId}
               type="date"
-              aria-label="Fecha final del periodo"
+              aria-label={t('reviewKpis.toDate')}
               value={range.to}
               min={range.from || undefined}
               onChange={(event) => handleRangeChange({ to: event.target.value })}
@@ -414,7 +417,7 @@ export default function OperatorReviewKpis({
           </div>
           {invalidCustomRange && (
             <p role="alert" className="text-xs font-semibold text-danger">
-              La fecha inicial no puede ser posterior a la fecha final.
+              {t('reviewKpis.invalidRange')}
             </p>
           )}
         </div>
@@ -435,7 +438,7 @@ export default function OperatorReviewKpis({
             onClick={() => setReloadTick((tick) => tick + 1)}
             className="rounded-lg bg-white px-3 py-1.5 font-semibold text-danger shadow-xs transition hover:bg-danger hover:text-white"
           >
-            Reintentar
+            {t('common.retry')}
           </button>
         </div>
       )}
@@ -452,7 +455,7 @@ export default function OperatorReviewKpis({
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                  Calificación promedio
+                  {t('reviewKpis.average')}
                 </p>
                 {qualityMeta && (
                   <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${qualityMeta.className}`}>
@@ -480,7 +483,7 @@ export default function OperatorReviewKpis({
                     {noDataLabel}
                   </p>
                   <p className="text-xs leading-5 text-muted">
-                    Aún no hay calificaciones en este filtro.
+                    {t('reviewKpis.noRatings')}
                   </p>
                 </>
               )}
@@ -492,7 +495,7 @@ export default function OperatorReviewKpis({
               className="flex flex-col justify-between rounded-xl border border-black/10 bg-canvas p-4 sm:p-5"
             >
               <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                Total de reseñas
+                {t('reviewKpis.total')}
               </p>
 
               {kpis.hasData ? (
@@ -502,7 +505,7 @@ export default function OperatorReviewKpis({
                       {kpis.totalReviews}
                     </span>
                     <span className="text-xs font-medium text-muted">
-                      {kpis.totalReviews === 1 ? 'reseña visible' : 'reseñas visibles'}
+                      {t('reviewKpis.visible', { count: kpis.totalReviews })}
                     </span>
                   </div>
                   <p className="truncate text-xs leading-5 text-muted" title={activeExperienceLabel}>
@@ -515,7 +518,7 @@ export default function OperatorReviewKpis({
                     {noDataLabel}
                   </p>
                   <p className="text-xs leading-5 text-muted">
-                    Sin reseñas registradas para la selección actual.
+                    {t('reviewKpis.noReviews')}
                   </p>
                 </>
               )}
@@ -527,7 +530,7 @@ export default function OperatorReviewKpis({
               className="flex flex-col justify-between rounded-xl border border-black/10 bg-info-soft/60 p-4 sm:col-span-2 sm:p-5 lg:col-span-1"
             >
               <p className="text-xs font-semibold uppercase tracking-wide text-brand">
-                Reseñas respondidas
+                {t('reviewKpis.responded')}
               </p>
 
               {kpis.hasData && kpis.responseRatePercentage !== null ? (
@@ -537,7 +540,7 @@ export default function OperatorReviewKpis({
                       {kpis.responseRatePercentage.toFixed(0)}%
                     </span>
                     <span className="text-xs font-medium text-muted">
-                      ({kpis.respondedReviews} de {kpis.totalReviews})
+                      {t('reviewKpis.respondedOf', { responded: kpis.respondedReviews, total: kpis.totalReviews })}
                     </span>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-white/80">
@@ -553,7 +556,7 @@ export default function OperatorReviewKpis({
                     {noDataLabel}
                   </p>
                   <p className="text-xs leading-5 text-muted">
-                    Sin respuestas por medir en este periodo.
+                    {t('reviewKpis.noResponses')}
                   </p>
                 </>
               )}
@@ -570,20 +573,20 @@ export default function OperatorReviewKpis({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 className="text-sm font-bold text-ink">Distribución por estrellas</h4>
+                  <h4 className="text-sm font-bold text-ink">{t('reviewKpis.distribution')}</h4>
                   <p className="mt-0.5 text-xs text-muted">
-                    Proporción de valoraciones de 5 a 1 estrella
+                    {t('reviewKpis.distributionText')}
                   </p>
                 </div>
                 {kpis.hasData && (
                   <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-muted ring-1 ring-black/10">
-                    {kpis.totalReviews} {kpis.totalReviews === 1 ? 'calificación' : 'calificaciones'}
+                    {t('reviewKpis.ratings', { count: kpis.totalReviews })}
                   </span>
                 )}
               </div>
 
               {kpis.hasData ? (
-                <ul className="mt-4 space-y-3" aria-label="Distribución de calificaciones por estrellas">
+                <ul className="mt-4 space-y-3" aria-label={t('reviewKpis.distributionLabel')}>
                   {kpis.starDistribution.map((row) => (
                     <li
                       key={row.stars}
@@ -597,7 +600,7 @@ export default function OperatorReviewKpis({
 
                       <div
                         role="progressbar"
-                        aria-label={`${row.stars} estrellas: ${row.count} reseñas (${row.percentage}%)`}
+                        aria-label={t('reviewKpis.starRow', { stars: row.stars, count: row.count, percentage: row.percentage })}
                         aria-valuenow={row.percentage}
                         aria-valuemin={0}
                         aria-valuemax={100}
@@ -630,9 +633,9 @@ export default function OperatorReviewKpis({
                   </span>
                   <p className="mt-3 text-base font-extrabold text-ink">{noDataLabel}</p>
                   <p className="mt-1 max-w-md text-xs leading-5 text-muted">
-                    No hay reseñas de visitantes para{' '}
+                    {t('reviewKpis.emptyBefore')}{' '}
                     <span className="font-semibold text-ink">{activeExperienceLabel.toLowerCase()}</span>{' '}
-                    en el periodo seleccionado. Cuando recibas valoraciones, aquí verás el promedio y el detalle por estrellas.
+                    {t('reviewKpis.emptyAfter')}
                   </p>
                   {hasActiveFilters && (
                     <button
@@ -640,7 +643,7 @@ export default function OperatorReviewKpis({
                       onClick={handleResetFilters}
                       className="mt-4 rounded-full border border-brand/30 bg-info-soft px-4 py-1.5 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
                     >
-                      Ver todo el historial
+                      {t('reviewKpis.viewAllHistory')}
                     </button>
                   )}
                 </div>
@@ -654,9 +657,9 @@ export default function OperatorReviewKpis({
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h4 className="text-sm font-bold text-ink">Por experiencia</h4>
+                    <h4 className="text-sm font-bold text-ink">{t('reviewKpis.byExperience')}</h4>
                     <p className="mt-0.5 text-xs text-muted">
-                      Selecciona una experiencia para ver su detalle
+                      {t('reviewKpis.byExperienceText')}
                     </p>
                   </div>
                   <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-muted ring-1 ring-black/10">
@@ -678,7 +681,7 @@ export default function OperatorReviewKpis({
                           </p>
                           <p className="mt-0.5 text-[11px] text-muted">
                             {item.hasData
-                              ? `${item.totalReviews} ${item.totalReviews === 1 ? 'reseña' : 'reseñas'}`
+                              ? t('common.reviews', { count: item.totalReviews })
                               : noDataLabel}
                           </p>
                         </div>

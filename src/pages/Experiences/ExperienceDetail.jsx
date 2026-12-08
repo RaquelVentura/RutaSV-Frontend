@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import PhotoGallery from '../../components/experience/PhotoGallery.jsx'
 import SlotCalendar from '../../components/experience/SlotCalendar.jsx'
@@ -14,7 +15,9 @@ import {
   extractApiError,
   getExperienceBySlugOrId,
 } from '../../lib/catalogApi.js'
+import { categoryLabel } from '../../lib/categorySlug.js'
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
+import { currentLocale } from '../../i18n/index.js'
 import {
   difficultyLabels,
   formatCurrency,
@@ -37,6 +40,7 @@ function splitLines(text) {
 }
 
 function ExperienceDetail() {
+  const { t } = useTranslation()
   const { slug } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -80,7 +84,7 @@ function ExperienceDetail() {
           })
       } catch (error) {
         if (cancelled) return
-        const parsed = extractApiError(error, 'No se pudo cargar esta experiencia.')
+        const parsed = extractApiError(error, t('detail.loadError'))
         if (parsed.status === 404) {
           setNotFound(true)
         } else {
@@ -94,6 +98,8 @@ function ExperienceDetail() {
     return () => {
       cancelled = true
     }
+    // Cambiar de idioma no debe volver a cargar la experiencia.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug])
 
   useEffect(() => {
@@ -126,7 +132,7 @@ function ExperienceDetail() {
   async function handleToggleFavorite() {
     if (!experience) return
     if (!isAuthenticated) {
-      notify.error('Inicia sesión para guardar esta experiencia en favoritos.')
+      notify.error(t('detail.loginForFavorite'))
       navigate('/login', { state: { from: location } })
       return
     }
@@ -134,11 +140,11 @@ function ExperienceDetail() {
       if (effectiveFavorite) {
         await removeFavorite(experience.id)
         setIsFavorite(false)
-        notify.success('Experiencia quitada de favoritos.')
+        notify.success(t('detail.favoriteRemoved'))
       } else {
         await addFavorite(experience.id)
         setIsFavorite(true)
-        notify.success('Experiencia agregada a favoritos.')
+        notify.success(t('detail.favoriteAdded'))
       }
     } catch (error) {
       notify.error(extractApiError(error).message)
@@ -148,9 +154,9 @@ function ExperienceDetail() {
   async function handleShare() {
     try {
       await navigator.clipboard.writeText(window.location.href)
-      setShareNotice('Enlace copiado')
+      setShareNotice(t('common.linkCopied'))
     } catch {
-      setShareNotice('No se pudo copiar el enlace')
+      setShareNotice(t('common.linkCopyFailed'))
     }
   }
 
@@ -161,12 +167,12 @@ function ExperienceDetail() {
       return
     }
     if (user && !user.emailVerified) {
-      notify.error('Debes verificar tu correo electrónico antes de reservar (RN-20).')
+      notify.error(t('detail.verifyBeforeBooking'))
       navigate('/verify-email')
       return
     }
     if (!selectedSlot) {
-      notify.error('Selecciona una fecha y horario con cupos disponibles.')
+      notify.error(t('detail.selectSlot'))
       return
     }
 
@@ -181,22 +187,22 @@ function ExperienceDetail() {
 
   if (loading) {
     return (
-      <LoadingIndicator label="Cargando experiencia…" className="min-h-96" />
+      <LoadingIndicator label={t('detail.loading')} className="min-h-96" />
     )
   }
 
   if (notFound || !experience) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-20 text-center">
-        <h1 className="text-3xl font-bold text-ink">Experiencia no encontrada</h1>
+        <h1 className="text-3xl font-bold text-ink">{t('detail.notFoundTitle')}</h1>
         <p className="mt-2 text-sm text-muted">
-          {errorMessage || 'Esta actividad no existe o ya no se encuentra publicada.'}
+          {errorMessage || t('detail.notFoundText')}
         </p>
         <Link
           to="/experiencias"
           className="mt-6 inline-block rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-dark"
         >
-          Volver al explorador
+          {t('detail.backToExplorer')}
         </Link>
       </div>
     )
@@ -237,13 +243,13 @@ function ExperienceDetail() {
 
   return (
     <div className="w-full px-6 pt-6">
-      <nav aria-label="Migas de pan" className="text-xs text-muted">
+      <nav aria-label={t('detail.breadcrumb')} className="text-xs text-muted">
         <Link to="/" className="hover:underline">
-          Inicio
+          {t('common.home')}
         </Link>
         {' / '}
         <Link to="/experiencias" className="hover:underline">
-          Experiencias
+          {t('detail.experiences')}
         </Link>
         {experience.departmentName && ` / ${experience.departmentName}`}
         {experience.municipalityName && ` / ${experience.municipalityName}`}
@@ -253,16 +259,19 @@ function ExperienceDetail() {
         <div>
           <p className="inline-block rounded-full bg-info-soft px-3 py-1 text-xs font-semibold text-muted">
             {[
-              experience.categories?.[0]?.name,
-              experience.difficulty ? `Dificultad ${(difficultyLabels[experience.difficulty] ?? experience.difficulty).toLowerCase()}` : null,
+              experience.categories?.[0]?.name && categoryLabel(experience.categories[0].name),
+              experience.difficulty
+                ? t('detail.difficulty', { level: (difficultyLabels[experience.difficulty] ?? experience.difficulty).toLowerCase() })
+                : null,
             ]
               .filter(Boolean)
-              .join(' · ') || 'Experiencia local'}
+              .join(' · ') || t('detail.localExperience')}
           </p>
           <h1 className="mt-3 text-4xl font-extrabold text-ink">{experience.title}</h1>
           <p className="mt-2 text-sm text-muted">
-            ★ {rating > 0 ? rating.toFixed(1) : 'Nuevo'}
-            {experience.totalReviews > 0 ? ` · ${experience.totalReviews} reseñas` : ''} · {experience.municipalityName},{' '}
+            ★ {rating > 0 ? rating.toFixed(1) : t('card.new')}
+            {experience.totalReviews > 0 ? ` · ${t('common.reviews', { count: experience.totalReviews })}` : ''} ·{' '}
+            {experience.municipalityName},{' '}
             {experience.departmentName}
           </p>
         </div>
@@ -273,10 +282,10 @@ function ExperienceDetail() {
             </span>
           )}
           <button type="button" onClick={handleToggleFavorite} aria-pressed={effectiveFavorite} className={outlineButton}>
-            {effectiveFavorite ? '♥ Guardada' : '♡ Agregar a favoritos'}
+            {effectiveFavorite ? t('detail.saved') : t('detail.addFavorite')}
           </button>
           <button type="button" onClick={handleShare} className={outlineButton}>
-            Compartir
+            {t('common.share')}
           </button>
         </div>
       </header>
@@ -298,18 +307,18 @@ function ExperienceDetail() {
                 </span>
                 <div>
                   <p className="text-lg font-bold text-ink">
-                    Tu anfitrión:{' '}
+                    {t('detail.host')}{' '}
                     <Link to={`/empresas/${experience.company.id}`} className="hover:text-brand hover:underline">
                       {experience.company.tradeName}
                     </Link>
                   </p>
                   <p className="text-sm text-muted">
-                    {experience.autoConfirmation ? 'Confirmación inmediata' : 'Confirmada por el operador'}
+                    {experience.autoConfirmation ? t('detail.instantConfirmation') : t('detail.operatorConfirmation')}
                   </p>
                 </div>
               </div>
               <span className="rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">
-                Operador local
+                {t('detail.localOperator')}
               </span>
             </section>
           )}
@@ -318,8 +327,8 @@ function ExperienceDetail() {
             <li>{formatDuration(experience.durationMinutes)}</li>
             <li>
               {experience.hasLimitedCapacity && experience.maxPeople
-                ? `Hasta ${experience.maxPeople} personas`
-                : `Mínimo ${experience.minPeople ?? 1} persona(s)`}
+                ? t('detail.upTo', { count: experience.maxPeople })
+                : t('detail.minimum', { count: experience.minPeople ?? 1 })}
             </li>
             {experience.difficulty && <li>{difficultyLabels[experience.difficulty] ?? experience.difficulty}</li>}
           </ul>
@@ -331,7 +340,7 @@ function ExperienceDetail() {
 
           {(includesList.length > 0 || excludesList.length > 0 || bringList.length > 0) && (
             <section className="border-t border-mist pt-8">
-              <h2 className="text-2xl font-bold text-ink">Qué incluye</h2>
+              <h2 className="text-2xl font-bold text-ink">{t('detail.includes')}</h2>
               {includesList.length > 0 && (
                 <ul className="mt-4 grid gap-3 text-sm text-ink sm:grid-cols-2">
                   {includesList.map((item, idx) => (
@@ -340,37 +349,34 @@ function ExperienceDetail() {
                 </ul>
               )}
               {excludesList.length > 0 && (
-                <p className="mt-4 text-xs text-muted">No incluye: {excludesList.join(', ')}.</p>
+                <p className="mt-4 text-xs text-muted">{t('detail.excludes', { items: excludesList.join(', ') })}</p>
               )}
               {bringList.length > 0 && (
-                <p className="mt-2 text-xs text-muted">Qué llevar: {bringList.join(', ')}.</p>
+                <p className="mt-2 text-xs text-muted">{t('detail.bring', { items: bringList.join(', ') })}</p>
               )}
             </section>
           )}
 
           <section className="border-t border-mist pt-8">
-            <h2 className="text-2xl font-bold text-ink">Dónde nos encontramos</h2>
+            <h2 className="text-2xl font-bold text-ink">{t('detail.meetingPoint')}</h2>
             {experience.referenceAddress && <p className="mt-2 text-sm text-muted">{experience.referenceAddress}</p>}
             <div className="mt-4">
               <LeafletMap
                 position={{ lat: Number(experience.latitude), lng: Number(experience.longitude) }}
-                label={`Ubicación de ${experience.title}`}
+                label={t('common.locationOf', { name: experience.title })}
                 className="h-72"
               />
             </div>
           </section>
 
           <section className="border-t border-mist pt-8">
-            <h2 className="text-2xl font-bold text-ink">Antes de reservar</h2>
-            <p className="mt-2 text-sm text-muted">
-              Cancelación (hora de El Salvador): reembolso del 100 % con 48 h o más de anticipación, 50 % entre 24 h y
-              48 h, y sin reembolso con menos de 24 h.
-            </p>
+            <h2 className="text-2xl font-bold text-ink">{t('detail.beforeBooking')}</h2>
+            <p className="mt-2 text-sm text-muted">{t('detail.cancellation')}</p>
             {experience.company && (
               <figure className="mt-5 rounded-2xl border border-mist bg-surface p-6">
                 <p className="text-lg font-bold text-ink">
-                  ★ {rating > 0 ? rating.toFixed(1) : 'Nuevo'}
-                  {experience.totalReviews > 0 ? ` · ${experience.totalReviews} reseñas` : ''}
+                  ★ {rating > 0 ? rating.toFixed(1) : t('card.new')}
+                  {experience.totalReviews > 0 ? ` · ${t('common.reviews', { count: experience.totalReviews })}` : ''}
                 </p>
                 {experience.company.description && (
                   <figcaption className="mt-3 text-sm text-muted">{experience.company.description}</figcaption>
@@ -379,7 +385,7 @@ function ExperienceDetail() {
                   to={`/empresas/${experience.company.id}`}
                   className="mt-4 inline-block rounded-xl border border-brand px-5 py-2.5 text-sm font-semibold text-brand hover:bg-brand hover:text-white"
                 >
-                  Ver perfil de empresa
+                  {t('detail.companyProfile')}
                 </Link>
               </figure>
             )}
@@ -388,12 +394,11 @@ function ExperienceDetail() {
           <section aria-labelledby="experience-reviews-heading" className="border-t border-mist pt-8">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="experience-reviews-heading" className="text-2xl font-bold text-ink">
-                Opiniones de viajeros
+                {t('detail.reviewsTitle')}
               </h2>
               {experience.totalReviews > 0 && (
                 <span className="text-sm font-semibold text-brand">
-                  ★ {rating.toFixed(1)} · {experience.totalReviews}{' '}
-                  {experience.totalReviews === 1 ? 'reseña' : 'reseñas'}
+                  ★ {rating.toFixed(1)} · {t('common.reviews', { count: experience.totalReviews })}
                 </span>
               )}
             </div>
@@ -412,7 +417,7 @@ function ExperienceDetail() {
                           <p className="truncate text-sm font-bold text-ink">{review.visitorName}</p>
                           {review.createdAt && (
                             <p className="mt-0.5 text-xs text-muted">
-                              {new Intl.DateTimeFormat('es-SV', {
+                              {new Intl.DateTimeFormat(currentLocale(), {
                                 day: 'numeric',
                                 month: 'short',
                                 year: 'numeric',
@@ -423,7 +428,7 @@ function ExperienceDetail() {
                         </div>
                         <span
                           className="shrink-0 text-xs font-bold tracking-wide text-amber-600"
-                          aria-label={`${stars} de 5 estrellas`}
+                          aria-label={t('detail.stars', { count: stars })}
                         >
                           {'★'.repeat(stars)}
                           {'☆'.repeat(5 - stars)}
@@ -439,7 +444,7 @@ function ExperienceDetail() {
 
                       {review.operatorReply && (
                         <div className="mt-4 rounded-xl border border-mist bg-canvas p-3 text-xs">
-                          <p className="font-bold text-ink">Respuesta del anfitrión</p>
+                          <p className="font-bold text-ink">{t('detail.hostReply')}</p>
                           <p className="mt-1 text-muted">{review.operatorReply}</p>
                         </div>
                       )}
@@ -449,9 +454,9 @@ function ExperienceDetail() {
               </div>
             ) : (
               <p className="mt-4 rounded-2xl border border-dashed border-mist bg-canvas px-5 py-6 text-sm text-muted">
-                Aún no hay opiniones publicadas para esta experiencia. Solo quienes completen una reserva pueden dejar una reseña desde{' '}
+                {t('detail.noReviews')}{' '}
                 <Link to="/turista/mi-actividad/reservas" className="font-semibold text-brand hover:underline">
-                  Mis reservas
+                  {t('detail.myReservations')}
                 </Link>
                 .
               </p>
@@ -460,19 +465,20 @@ function ExperienceDetail() {
         </div>
 
         <aside
-          aria-label="Reservar esta experiencia"
+          aria-label={t('detail.bookLabel')}
           className="h-fit rounded-2xl border border-mist bg-surface p-6 shadow-sm lg:sticky lg:top-6"
         >
           <p className="text-3xl font-extrabold text-ink">{formatCurrency(unitPrice, experience.currency)} USD</p>
           <p className="mt-1 text-sm text-muted">
-            por persona{selectedSlot?.specialPrice != null ? ' · Tarifa especial' : ''}
+            {t('detail.perPerson')}
+            {selectedSlot?.specialPrice != null ? ` · ${t('detail.specialRate')}` : ''}
           </p>
 
           <div className="mt-5">
-            <p className="mb-2 text-sm font-semibold text-ink">1. Elige fecha y horario disponible</p>
+            <p className="mb-2 text-sm font-semibold text-ink">{t('detail.step1')}</p>
             {openSlots.length === 0 ? (
               <div className="rounded-xl border border-dashed border-mist bg-canvas p-4 text-sm text-muted">
-                El operador aún no ha publicado cupos próximos para esta experiencia.
+                {t('detail.noSlots')}
               </div>
             ) : (
               <>
@@ -502,7 +508,7 @@ function ExperienceDetail() {
                           <span className="block text-sm font-bold text-brand">
                             {formatCurrency(slot.effectivePrice, slot.currency)}
                           </span>
-                          {slot.availableSpots} cupos
+                          {t('detail.slotSpots', { count: slot.availableSpots })}
                         </span>
                       </button>
                     ))}
@@ -514,12 +520,12 @@ function ExperienceDetail() {
 
           <div className="mt-5 space-y-2">
             <label htmlFor="booking-people" className="block text-sm font-semibold text-ink">
-              2. Cantidad de personas
+              {t('detail.step2')}
             </label>
             <div className="flex items-center justify-between rounded-xl border border-mist bg-canvas px-4 py-2.5">
               <button
                 type="button"
-                aria-label="Reducir personas"
+                aria-label={t('detail.decrease')}
                 disabled={peopleCount <= Number(experience.minPeople ?? 1)}
                 onClick={() => setPeopleCount((c) => Math.max(Number(experience.minPeople ?? 1), c - 1))}
                 className="grid size-8 place-items-center rounded-full border border-mist bg-surface text-base font-bold text-ink disabled:opacity-40"
@@ -527,11 +533,11 @@ function ExperienceDetail() {
                 −
               </button>
               <span id="booking-people" className="text-base font-bold text-ink">
-                {peopleCount} {peopleCount === 1 ? 'persona' : 'personas'}
+                {t('common.people', { count: peopleCount })}
               </span>
               <button
                 type="button"
-                aria-label="Aumentar personas"
+                aria-label={t('detail.increase')}
                 disabled={peopleCount >= maxAllowedPeople}
                 onClick={() => setPeopleCount((c) => Math.min(maxAllowedPeople, c + 1))}
                 className="grid size-8 place-items-center rounded-full border border-mist bg-surface text-base font-bold text-ink disabled:opacity-40"
@@ -549,16 +555,16 @@ function ExperienceDetail() {
               <dd>{formatCurrency(totalAmount, experience.currency)}</dd>
             </div>
             <div className="flex justify-between text-base font-bold text-ink">
-              <dt>Total estimado</dt>
+              <dt>{t('detail.total')}</dt>
               <dd>{formatCurrency(totalAmount, experience.currency)}</dd>
             </div>
           </dl>
 
           {isAuthenticated && user && !user.emailVerified && (
             <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-              Para reservar necesitas tener tu correo verificado.{' '}
+              {t('detail.verifyNotice')}{' '}
               <Link to="/verify-email" className="font-bold underline">
-                Verificar correo ahora
+                {t('detail.verifyNow')}
               </Link>
             </div>
           )}
@@ -569,7 +575,7 @@ function ExperienceDetail() {
             onClick={handleProceedToBook}
             className="mt-5 w-full rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isAuthenticated ? 'Continuar a reserva y pago' : 'Inicia sesión para reservar'}
+            {isAuthenticated ? t('detail.continue') : t('detail.loginToBook')}
           </button>
         </aside>
       </div>

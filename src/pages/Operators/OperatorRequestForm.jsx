@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
+import i18n from '../../i18n/index.js'
 import {
   createOperatorRequest,
   extractBackendErrorMessage,
@@ -78,10 +80,10 @@ function mapExistingDocToFileState(doc, fallbackName) {
 
 function validateImage(file) {
   if (!['image/jpeg', 'image/png'].includes(file.type)) {
-    return 'Selecciona una imagen JPG o PNG.'
+    return i18n.t('requestForm.imageType')
   }
   if (file.size > 5 * 1024 * 1024) {
-    return 'La imagen no puede superar los 5 MB.'
+    return i18n.t('requestForm.imageSize')
   }
   return ''
 }
@@ -152,6 +154,7 @@ function TextField({
 }
 
 function FileUpload({ id, title, hint, file, error, onChange, onRemove }) {
+  const { t } = useTranslation()
   const errorId = `${id}-error`
   return (
     <div className="flex flex-col gap-1.5">
@@ -192,14 +195,14 @@ function FileUpload({ id, title, hint, file, error, onChange, onRemove }) {
           ) : (
             <>
               <UploadIcon />
-              <span className="text-xs font-medium text-stone-700">Selecciona {hint}</span>
-              <small className="text-[11px] text-stone-400">JPG o PNG · máx. 5 MB</small>
+              <span className="text-xs font-medium text-stone-700">{t('requestForm.select', { hint })}</span>
+              <small className="text-[11px] text-stone-400">{t('requestForm.fileHint')}</small>
             </>
           )}
         </label>
         {file && (
           <button
-            aria-label={`Quitar ${title.toLowerCase()}`}
+            aria-label={t('requestForm.removeFile', { name: title.toLowerCase() })}
             className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-stone-700 text-xs font-bold text-white shadow-md transition hover:bg-red-600"
             onClick={onRemove}
             type="button"
@@ -214,6 +217,7 @@ function FileUpload({ id, title, hint, file, error, onChange, onRemove }) {
 }
 
 export default function OperatorRequestForm() {
+  const { t } = useTranslation()
   const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -227,13 +231,13 @@ export default function OperatorRequestForm() {
     if (!initialExisting) return initialBusiness
     const parsedMsg = parseExistingMessage(initialExisting.message)
     return {
-      name: initialExisting.tradeName !== 'Sin nombre comercial' ? initialExisting.tradeName : '',
+      name: initialExisting.tradeName !== i18n.t('requests.noTradeName') ? initialExisting.tradeName : '',
       legalName: initialExisting.legalName || '',
       service: parsedMsg.service,
       area: parsedMsg.area,
       municipalityId: initialExisting.municipalityId ? String(initialExisting.municipalityId) : '',
       address:
-        initialExisting.address !== 'Sin dirección especificada'
+        initialExisting.address !== i18n.t('requests.noAddress')
           ? initialExisting.address
           : '',
       phone: initialExisting.phone !== '—' ? initialExisting.phone : '',
@@ -241,7 +245,7 @@ export default function OperatorRequestForm() {
       contactEmail:
         initialExisting.contactEmail !== '—' ? initialExisting.contactEmail : '',
       description:
-        initialExisting.description !== 'Sin descripción'
+        initialExisting.description !== i18n.t('requests.noDescription')
           ? initialExisting.description
           : '',
       message: parsedMsg.message,
@@ -294,16 +298,16 @@ export default function OperatorRequestForm() {
     setExistingRequest(req)
     const parsedMsg = parseExistingMessage(req.message)
     setBusiness({
-      name: req.tradeName !== 'Sin nombre comercial' ? req.tradeName : '',
+      name: req.tradeName !== i18n.t('requests.noTradeName') ? req.tradeName : '',
       legalName: req.legalName || '',
       service: parsedMsg.service,
       area: parsedMsg.area,
       municipalityId: req.municipalityId ? String(req.municipalityId) : '',
-      address: req.address !== 'Sin dirección especificada' ? req.address : '',
+      address: req.address !== i18n.t('requests.noAddress') ? req.address : '',
       phone: req.phone !== '—' ? req.phone : '',
       whatsapp: req.whatsapp || '',
       contactEmail: req.contactEmail !== '—' ? req.contactEmail : '',
-      description: req.description !== 'Sin descripción' ? req.description : '',
+      description: req.description !== i18n.t('requests.noDescription') ? req.description : '',
       message: parsedMsg.message,
     })
     setConfirmed(true)
@@ -375,12 +379,12 @@ export default function OperatorRequestForm() {
   function validateBusiness() {
     const nextErrors = {}
     const labels = {
-      name: 'Ingresa el nombre del negocio o guía.',
-      service: 'Indica el tipo de servicio.',
-      area: 'Indica el departamento o zona.',
-      address: 'Ingresa una dirección o punto de referencia.',
-      phone: 'Ingresa un teléfono de contacto.',
-      description: 'Describe el negocio y lo que ofreces.',
+      name: t('requestForm.errName'),
+      service: t('requestForm.errService'),
+      area: t('requestForm.errArea'),
+      address: t('requestForm.errAddress'),
+      phone: t('requestForm.errPhone'),
+      description: t('requestForm.errDescription'),
     }
 
     Object.entries(labels).forEach(([key, message]) => {
@@ -388,37 +392,37 @@ export default function OperatorRequestForm() {
     })
 
     if (business.name.trim().length > 150) {
-      nextErrors.name = 'El nombre comercial no puede exceder 150 caracteres.'
+      nextErrors.name = t('requestForm.errNameLong')
     }
     if (business.legalName.trim().length > 200) {
-      nextErrors.legalName = 'El nombre legal no puede exceder 200 caracteres.'
+      nextErrors.legalName = t('requestForm.errLegalLong')
     }
     if (business.phone.trim().length > 20) {
-      nextErrors.phone = 'El teléfono de contacto no puede exceder 20 caracteres.'
+      nextErrors.phone = t('requestForm.errPhoneLong')
     }
     if (business.whatsapp.trim().length > 20) {
-      nextErrors.whatsapp = 'El número de WhatsApp no puede exceder 20 caracteres.'
+      nextErrors.whatsapp = t('requestForm.errWhatsappLong')
     }
     if (business.address.trim().length > 300) {
-      nextErrors.address = 'La dirección no puede exceder 300 caracteres.'
+      nextErrors.address = t('requestForm.errAddressLong')
     }
     if (
       business.contactEmail.trim() &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(business.contactEmail.trim())
     ) {
-      nextErrors.contactEmail = 'El formato del correo de contacto no es válido.'
+      nextErrors.contactEmail = t('requestForm.errEmail')
     }
     if (
       business.municipalityId.trim() &&
       (!Number.isInteger(Number(business.municipalityId)) ||
         Number(business.municipalityId) <= 0)
     ) {
-      nextErrors.municipalityId = 'El identificador del municipio debe ser mayor que 0.'
+      nextErrors.municipalityId = t('requestForm.errMunicipality')
     }
     if (business.message.trim().length > 500) {
-      nextErrors.message = 'El mensaje no puede exceder 500 caracteres.'
+      nextErrors.message = t('requestForm.errMessageLong')
     }
-    if (!confirmed) nextErrors.confirmed = 'Confirma que los datos son verídicos.'
+    if (!confirmed) nextErrors.confirmed = t('requestForm.errConfirm')
 
     setErrors(nextErrors)
     return Object.keys(nextErrors).length === 0
@@ -497,7 +501,7 @@ export default function OperatorRequestForm() {
     })
 
     if (files.length > availableSlots) {
-      nextErrors.push('Puedes adjuntar hasta 5 evidencias.')
+      nextErrors.push(t('requestForm.errMaxEvidence'))
     }
     setEvidencePhotos((current) => [...current, ...validFiles])
     setErrors((current) => ({
@@ -640,14 +644,14 @@ export default function OperatorRequestForm() {
     if (evidencePhotos.length === 0) {
       setErrors((current) => ({
         ...current,
-        evidence: 'Adjunta al menos una imagen de tu actividad.',
+        evidence: t('requestForm.errEvidence'),
       }))
       return
     }
     if (socialLink && !event.currentTarget.elements.socialLink.validity.valid) {
       setErrors((current) => ({
         ...current,
-        socialLink: 'Ingresa una URL válida.',
+        socialLink: t('requestForm.errUrl'),
       }))
       event.currentTarget.elements.socialLink.focus()
       return
@@ -663,8 +667,8 @@ export default function OperatorRequestForm() {
         : await createOperatorRequest(payload)
 
       const noticeText = isEditing
-        ? '¡Solicitud enviada con éxito! Tus cambios fueron guardados y tu solicitud se encuentra en estado PENDIENTE de revisión.'
-        : '¡Solicitud enviada con éxito! Tu solicitud se encuentra en estado PENDIENTE y será revisada por un administrador.'
+        ? t('requestForm.sentEdited')
+        : t('requestForm.sentNew')
 
       setCreatedRequest(response)
       setSubmissionMessage(noticeText)
@@ -677,8 +681,8 @@ export default function OperatorRequestForm() {
     } catch (error) {
       const fallback =
         error?.response?.status === 409
-          ? 'Ya cuentas con una solicitud de operador en estado PENDIENTE.'
-          : 'No se pudo enviar la solicitud de operador. Inténtalo de nuevo.'
+          ? t('requestForm.errDuplicate')
+          : t('requestForm.errSend')
       setSubmissionError(extractBackendErrorMessage(error, fallback))
     } finally {
       setIsSubmitting(false)
@@ -697,15 +701,15 @@ export default function OperatorRequestForm() {
     <div className="w-full px-6 pb-10 pt-6">
       <header>
         <p className="text-xs font-bold tracking-wider text-cyan-700">
-          PASO {step} DE 2 · {step === 1 ? 'DATOS DEL NEGOCIO' : 'DOCUMENTOS Y EVIDENCIAS'}
+          {t('requestForm.stepLabel', { step, name: step === 1 ? t('requestForm.step1Name') : t('requestForm.step2Name') })}
         </p>
         <h1 id="operator-request-title" className="mt-3 text-3xl font-extrabold text-stone-900">
-          {step === 1 ? 'Solicita ser operador' : 'Muéstranos lo que haces'}
+          {step === 1 ? t('requestForm.title1') : t('requestForm.title2')}
         </h1>
         <p className="mt-2 text-sm text-stone-500">
           {step === 1
-            ? 'Cuéntanos de tu negocio. Un administrador revisará tu solicitud.'
-            : 'Tus documentos son privados y solo los ve el equipo de RutaSV.'}
+            ? t('requestForm.intro1')
+            : t('requestForm.intro2')}
         </p>
       </header>
 
@@ -725,52 +729,52 @@ export default function OperatorRequestForm() {
               <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
               <TextField
                 id="operator-business-name"
-                label="Nombre del negocio / guía"
+                label={t('requestForm.name')}
                 name="name"
                 onChange={updateBusiness}
-                placeholder="Nombre de tu negocio o guía"
+                placeholder={t('requestForm.namePlaceholder')}
                 value={business.name}
                 error={errors.name}
               />
               <TextField
                 id="operator-legal-name"
-                label="Razón social o nombre legal (opcional)"
+                label={t('requestForm.legalName')}
                 name="legalName"
                 onChange={updateBusiness}
-                placeholder="Ej. Aventuras El Boquerón S.A. de C.V."
+                placeholder={t('requestForm.legalPlaceholder')}
                 value={business.legalName}
                 error={errors.legalName}
               />
               <TextField
                 id="operator-service"
-                label="Tipo de servicio"
+                label={t('requestForm.service')}
                 name="service"
                 onChange={updateBusiness}
-                placeholder="Ej. Surf y deportes acuáticos"
+                placeholder={t('requestForm.servicePlaceholder')}
                 value={business.service}
                 error={errors.service}
               />
               <TextField
                 id="operator-area"
-                label="Departamento / zona"
+                label={t('requestForm.area')}
                 name="area"
                 onChange={updateBusiness}
-                placeholder="Departamento y localidad"
+                placeholder={t('requestForm.areaPlaceholder')}
                 value={business.area}
                 error={errors.area}
               />
               <TextField
                 id="operator-address"
-                label="Dirección o punto de referencia"
+                label={t('requestForm.address')}
                 name="address"
                 onChange={updateBusiness}
-                placeholder="Dirección de tu negocio"
+                placeholder={t('requestForm.addressPlaceholder')}
                 value={business.address}
                 error={errors.address}
               />
               <TextField
                 id="operator-phone"
-                label="Teléfono de contacto"
+                label={t('requestForm.phone')}
                 name="phone"
                 onChange={updateBusiness}
                 placeholder="+503 0000 0000"
@@ -780,7 +784,7 @@ export default function OperatorRequestForm() {
               />
               <TextField
                 id="operator-whatsapp"
-                label="WhatsApp (opcional)"
+                label={t('requestForm.whatsapp')}
                 name="whatsapp"
                 onChange={updateBusiness}
                 placeholder="+503 7000 0000"
@@ -790,7 +794,7 @@ export default function OperatorRequestForm() {
               />
               <TextField
                 id="operator-contact-email"
-                label="Correo de contacto (opcional)"
+                label={t('requestForm.email')}
                 name="contactEmail"
                 onChange={updateBusiness}
                 placeholder="contacto@tunegocio.sv"
@@ -800,7 +804,7 @@ export default function OperatorRequestForm() {
               />
               <div className="flex flex-col gap-1.5 md:col-span-2">
                 <label htmlFor="operator-description" className="text-sm font-semibold text-stone-700">
-                  Describe tu negocio y lo que ofreces
+                  {t('requestForm.description')}
                 </label>
                 <textarea
                   aria-describedby={errors.description ? 'operator-description-error' : undefined}
@@ -808,7 +812,7 @@ export default function OperatorRequestForm() {
                   id="operator-description"
                   name="description"
                   onChange={updateBusiness}
-                  placeholder="Cuéntanos sobre tu experiencia y los servicios que ofreces."
+                  placeholder={t('requestForm.descriptionPlaceholder')}
                   rows="3"
                   value={business.description}
                   className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:ring-2 ${
@@ -821,7 +825,7 @@ export default function OperatorRequestForm() {
               </div>
               <div className="flex flex-col gap-1.5 md:col-span-2">
                 <label htmlFor="operator-message" className="text-sm font-semibold text-stone-700">
-                  Mensaje para el administrador (opcional)
+                  {t('requestForm.message')}
                 </label>
                 <textarea
                   aria-describedby={errors.message ? 'operator-message-error' : undefined}
@@ -829,7 +833,7 @@ export default function OperatorRequestForm() {
                   id="operator-message"
                   name="message"
                   onChange={updateBusiness}
-                  placeholder="Ej. Contamos con guías certificados y 5 años de experiencia local."
+                  placeholder={t('requestForm.messagePlaceholder')}
                   rows="2"
                   value={business.message}
                   className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:ring-2 ${
@@ -851,21 +855,21 @@ export default function OperatorRequestForm() {
                   type="checkbox"
                   className="h-4 w-4 rounded border-stone-300 text-[#087E9A] focus:ring-[#087E9A]"
                 />
-                <span className="text-sm text-stone-700">Confirmo que los datos del negocio son verídicos.</span>
+                <span className="text-sm text-stone-700">{t('requestForm.confirm')}</span>
               </label>
               <ErrorMessage id="operator-confirmed-error">{errors.confirmed}</ErrorMessage>
               <button
                 className="self-end rounded-xl bg-[#087E9A] px-8 py-3 text-sm font-semibold text-white transition hover:bg-cyan-800 focus:outline-none"
                 type="submit"
               >
-                Siguiente
+                {t('requestForm.next')}
               </button>
               <button
                 className="w-full text-center text-sm font-medium text-stone-500 transition hover:text-stone-800 focus:outline-none py-1"
                 onClick={() => navigate('/operador/solicitud')}
                 type="button"
               >
-                Cancelar y volver a mi solicitud
+                {t('requestForm.cancelBack')}
               </button>
             </>
           ) : (
@@ -874,46 +878,46 @@ export default function OperatorRequestForm() {
               <FileUpload
                 error={errors.identityPhoto}
                 file={identityPhoto}
-                hint="la foto del DUI"
+                hint={t('requestForm.duiHint')}
                 id="operator-identity-photo"
                 onChange={(event) =>
                   handleSingleFile(event, setIdentityPhoto, 'identityPhoto')
                 }
                 onRemove={() => removeSingleFile(identityPhoto, setIdentityPhoto)}
-                title="Foto del DUI"
+                title={t('requestForm.duiTitle')}
               />
               <p className="text-xs text-stone-500 -mt-2">
-                Solo para verificar tu identidad. Nunca se muestra públicamente.
+                {t('requestForm.duiPrivate')}
               </p>
 
               <FileUpload
                 error={errors.identityBackPhoto}
                 file={identityBackPhoto}
-                hint="el reverso del DUI"
+                hint={t('requestForm.duiBackHint')}
                 id="operator-identity-back-photo"
                 onChange={(event) =>
                   handleSingleFile(event, setIdentityBackPhoto, 'identityBackPhoto')
                 }
                 onRemove={() => removeSingleFile(identityBackPhoto, setIdentityBackPhoto)}
-                title="Foto del reverso del DUI"
+                title={t('requestForm.duiBackTitle')}
               />
 
               <FileUpload
                 error={errors.businessPhoto}
                 file={businessPhoto}
-                hint="una foto del local"
+                hint={t('requestForm.businessHint')}
                 id="operator-business-photo"
                 onChange={(event) =>
                   handleSingleFile(event, setBusinessPhoto, 'businessPhoto')
                 }
                 onRemove={() => removeSingleFile(businessPhoto, setBusinessPhoto)}
-                title="Foto del negocio o servicio"
+                title={t('requestForm.businessTitle')}
               />
 
               <FileUpload
                 error={errors.tourismRegistryPhoto}
                 file={tourismRegistryPhoto}
-                hint="tu registro de turismo"
+                hint={t('requestForm.registryHint')}
                 id="operator-tourism-registry"
                 onChange={(event) =>
                   handleSingleFile(
@@ -925,24 +929,23 @@ export default function OperatorRequestForm() {
                 onRemove={() =>
                   removeSingleFile(tourismRegistryPhoto, setTourismRegistryPhoto)
                 }
-                title="Constancia o registro de turismo"
+                title={t('requestForm.registryTitle')}
               />
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between text-sm">
                   <label htmlFor="operator-evidence" className="font-semibold text-stone-700">
-                    Evidencias de tu actividad
+                    {t('requestForm.evidence')}
                   </label>
-                  <span className="text-xs font-semibold text-cyan-700">Obligatorio · mín. 1</span>
+                  <span className="text-xs font-semibold text-cyan-700">{t('requestForm.required')}</span>
                 </div>
                 <p className="text-xs text-stone-500">
-                  Fotos que muestran a qué te dedicas. Ej.: tu bar o barra libre en servicio,
-                  una clase de surf en curso.
+                  {t('requestForm.evidenceHelp')}
                 </p>
                 <input
                   accept="image/jpeg,image/png"
-                  aria-label="Adjuntar evidencias de tu actividad"
+                  aria-label={t('requestForm.evidenceInput')}
                   className="sr-only"
                   id="operator-evidence"
                   multiple
@@ -955,9 +958,9 @@ export default function OperatorRequestForm() {
                       className="group relative aspect-square overflow-hidden rounded-xl border border-stone-200"
                       key={file.preview || file.objectKey || file.name}
                     >
-                      <img src={file.preview} alt={`Evidencia: ${file.name}`} className="h-full w-full object-cover" />
+                      <img src={file.preview} alt={t('requestForm.evidenceAlt', { name: file.name })} className="h-full w-full object-cover" />
                       <button
-                        aria-label={`Quitar evidencia ${file.name}`}
+                        aria-label={t('requestForm.removeEvidence', { name: file.name })}
                         onClick={() => removeEvidence(file)}
                         type="button"
                         className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-stone-800/80 text-xs font-bold text-white transition hover:bg-red-600"
@@ -972,7 +975,7 @@ export default function OperatorRequestForm() {
                       htmlFor="operator-evidence"
                     >
                       <span aria-hidden="true">+</span>
-                      <span className="sr-only">Agregar evidencia</span>
+                      <span className="sr-only">{t('requestForm.addEvidence')}</span>
                     </label>
                   )}
                   {evidencePhotos.length === 0 && (
@@ -986,7 +989,7 @@ export default function OperatorRequestForm() {
                   )}
                 </div>
                 <p className="mt-1 text-xs text-stone-400">
-                  {evidencePhotos.length} de 5 imágenes · adjunta al menos una
+                  {t('requestForm.evidenceCount', { count: evidencePhotos.length })}
                 </p>
                 <ErrorMessage id="operator-evidence-error">{errors.evidence}</ErrorMessage>
               </div>
@@ -994,9 +997,9 @@ export default function OperatorRequestForm() {
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between text-sm">
                   <label htmlFor="operator-social-link" className="font-semibold text-stone-700">
-                    Enlace a redes o sitio web
+                    {t('requestForm.social')}
                   </label>
-                  <span className="text-xs text-stone-400">Opcional</span>
+                  <span className="text-xs text-stone-400">{t('requestForm.optional')}</span>
                 </div>
                 <input
                   aria-describedby={errors.socialLink ? 'operator-social-link-error' : undefined}
@@ -1024,8 +1027,7 @@ export default function OperatorRequestForm() {
               </div>
 
               <p className="text-xs text-stone-500">
-                Tus archivos se guardan de forma privada. Solo el equipo administrador puede
-                verlos.
+                {t('requestForm.privateFiles')}
               </p>
               {submissionError && (
                 <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-600" role="alert">
@@ -1045,14 +1047,14 @@ export default function OperatorRequestForm() {
                   onClick={handleBack}
                   type="button"
                 >
-                  Atrás
+                  {t('requestForm.back')}
                 </button>
                 <button
                   className="rounded-xl bg-[#087E9A] px-8 py-3 text-sm font-semibold text-white transition hover:bg-cyan-800 disabled:opacity-50 focus:outline-none"
                   disabled={isSubmitting || Boolean(createdRequest)}
                   type="submit"
                 >
-                  {isSubmitting ? 'Enviando solicitud...' : 'Enviar solicitud'}
+                  {isSubmitting ? t('requestForm.sending') : t('requestForm.send')}
                 </button>
               </div>
             </>

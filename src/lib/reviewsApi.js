@@ -1,15 +1,16 @@
 import api from '../config/axios.js'
+import i18n from '../i18n/index.js'
 
+// Texto en español; en pantalla se usa t('common.noData').
 export const noDataLabel = 'Sin datos'
 
-export const reviewKpiPeriods = [
-  { value: 'all', label: 'Todo el historial' },
-  { value: '7d', label: 'Últimos 7 días' },
-  { value: '30d', label: 'Últimos 30 días' },
-  { value: '90d', label: 'Últimos 3 meses' },
-  { value: '1y', label: 'Último año' },
-  { value: 'custom', label: 'Rango personalizado' },
-]
+// `label` se lee en el idioma activo.
+export const reviewKpiPeriods = ['all', '7d', '30d', '90d', '1y', 'custom'].map((value) => ({
+  value,
+  get label() {
+    return i18n.t(`reviewPeriods.${value}`)
+  },
+}))
 
 function cleanParams(params = {}) {
   const clean = {}
@@ -105,7 +106,7 @@ export function normalizeOperatorReviewKpis(raw) {
 
         return {
           experienceId: item?.experienceId ?? '',
-          experienceTitle: item?.experienceTitle ?? 'Experiencia',
+          experienceTitle: item?.experienceTitle ?? i18n.t('common.experience'),
           totalReviews: expTotal,
           averageRating: expAvg,
           hasData: expHasData,

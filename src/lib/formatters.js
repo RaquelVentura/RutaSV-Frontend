@@ -1,54 +1,73 @@
-export const experienceStatusMeta = {
-  BORRADOR: { label: 'Borrador', tone: 'neutral' },
-  PUBLICADA: { label: 'Publicada', tone: 'success' },
-  PAUSADA: { label: 'Pausada', tone: 'pending' },
-  RETIRADA: { label: 'Retirada', tone: 'danger' },
-  ARCHIVADA: { label: 'Archivada', tone: 'neutral' },
+import i18n, { currentLocale } from '../i18n/index.js'
+
+// Cada estado guarda la clave del texto; `label` se lee en el idioma activo.
+export function statusMeta(group, tones) {
+  return Object.fromEntries(
+    Object.entries(tones).map(([status, tone]) => [
+      status,
+      {
+        tone,
+        get label() {
+          return i18n.t(`status.${group}.${status}`)
+        },
+      },
+    ]),
+  )
 }
 
-export const reservationStatusMeta = {
-  PENDIENTE: { label: 'Pendiente', tone: 'pending' },
-  CONFIRMADA: { label: 'Confirmada', tone: 'success' },
-  PENDIENTE_DECISION: { label: 'Pendiente de decisión', tone: 'pending' },
-  COMPLETADA: { label: 'Completada', tone: 'info' },
-  CANCELADA: { label: 'Cancelada', tone: 'danger' },
-  RECHAZADA: { label: 'Rechazada', tone: 'danger' },
+export const experienceStatusMeta = statusMeta('experience', {
+  BORRADOR: 'neutral',
+  PUBLICADA: 'success',
+  PAUSADA: 'pending',
+  RETIRADA: 'danger',
+  ARCHIVADA: 'neutral',
+})
+
+export const reservationStatusMeta = statusMeta('reservation', {
+  PENDIENTE: 'pending',
+  CONFIRMADA: 'success',
+  PENDIENTE_DECISION: 'pending',
+  COMPLETADA: 'info',
+  CANCELADA: 'danger',
+  RECHAZADA: 'danger',
+})
+
+export const paymentStatusMeta = statusMeta('payment', {
+  PENDIENTE: 'pending',
+  PAGADO_DEMO: 'success',
+  REEMBOLSADO_DEMO: 'info',
+  REEMBOLSADO_PARCIAL_DEMO: 'info',
+})
+
+export const refundStatusMeta = statusMeta('refund', {
+  EN_PROCESO: 'pending',
+  REALIZADO: 'success',
+})
+
+export const availabilityStatusMeta = statusMeta('availability', {
+  ABIERTA: 'success',
+  AGOTADA: 'pending',
+  BLOQUEADA: 'neutral',
+  CANCELADA: 'danger',
+})
+
+// Getters: cada lectura devuelve el texto del idioma activo.
+export const difficultyLabels = {}
+for (const level of ['FACIL', 'MODERADA', 'DIFICIL']) {
+  Object.defineProperty(difficultyLabels, level, {
+    enumerable: true,
+    get: () => i18n.t(`difficulty.${level}`),
+  })
 }
 
-export const paymentStatusMeta = {
-  PENDIENTE: { label: 'Pago pendiente', tone: 'pending' },
-  PAGADO_DEMO: { label: 'Pagado (demo)', tone: 'success' },
-  REEMBOLSADO_DEMO: { label: 'Reembolsado 100 %', tone: 'info' },
-  REEMBOLSADO_PARCIAL_DEMO: { label: 'Reembolsado 50 %', tone: 'info' },
+// Domingo a sábado; cada posición se lee en el idioma activo.
+export const dayOfWeekLabels = []
+for (let day = 0; day < 7; day += 1) {
+  Object.defineProperty(dayOfWeekLabels, day, {
+    enumerable: true,
+    get: () => i18n.t('days.long').split(',')[day],
+  })
 }
-
-export const refundStatusMeta = {
-  EN_PROCESO: { label: 'En proceso', tone: 'pending' },
-  REALIZADO: { label: 'Realizado', tone: 'success' },
-}
-
-export const availabilityStatusMeta = {
-  ABIERTA: { label: 'Abierta', tone: 'success' },
-  AGOTADA: { label: 'Agotada', tone: 'pending' },
-  BLOQUEADA: { label: 'Bloqueada', tone: 'neutral' },
-  CANCELADA: { label: 'Cancelada', tone: 'danger' },
-}
-
-export const difficultyLabels = {
-  FACIL: 'Fácil',
-  MODERADA: 'Moderada',
-  DIFICIL: 'Difícil',
-}
-
-export const dayOfWeekLabels = [
-  'Domingo',
-  'Lunes',
-  'Martes',
-  'Miércoles',
-  'Jueves',
-  'Viernes',
-  'Sábado',
-]
 
 export function formatCurrency(amount, currency = 'USD') {
   const num = Number(amount ?? 0)
@@ -56,13 +75,13 @@ export function formatCurrency(amount, currency = 'USD') {
 }
 
 export function formatDuration(minutes) {
-  if (!minutes || Number(minutes) <= 0) return 'Flexible'
+  if (!minutes || Number(minutes) <= 0) return i18n.t('duration.flexible')
   const total = Number(minutes)
   const h = Math.floor(total / 60)
   const m = total % 60
-  if (h === 0) return `${m} min`
-  if (m === 0) return h === 1 ? '1 hora' : `${h} horas`
-  return `${h} h ${m} min`
+  if (h === 0) return i18n.t('duration.minutes', { count: m })
+  if (m === 0) return i18n.t('duration.hours', { count: h })
+  return i18n.t('duration.hoursMinutes', { hours: h, minutes: m })
 }
 
 export function formatDateReadable(isoDate) {
@@ -70,7 +89,7 @@ export function formatDateReadable(isoDate) {
   const parts = String(isoDate).slice(0, 10).split('-')
   if (parts.length !== 3) return isoDate
   const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
-  return date.toLocaleDateString('es-SV', {
+  return date.toLocaleDateString(currentLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -82,7 +101,7 @@ export function formatDateTimeReadable(isoDateTime) {
   if (!isoDateTime) return '—'
   const date = new Date(isoDateTime)
   if (Number.isNaN(date.getTime())) return isoDateTime
-  return date.toLocaleString('es-SV', {
+  return date.toLocaleString(currentLocale(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
