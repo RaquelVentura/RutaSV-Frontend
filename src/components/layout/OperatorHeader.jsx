@@ -1,4 +1,6 @@
 import { Link, NavLink } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import LanguageSwitcher from './LanguageSwitcher.jsx'
 import MenuButton from './MenuButton.jsx'
 import UserMenu from './UserMenu.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -6,18 +8,18 @@ import useMobileMenu from '../../lib/useMobileMenu.js'
 import { getUserMenuItems, getUserMenuLabel } from '../../lib/userMenu.js'
 
 const navigation = [
-  { to: '/operador', label: 'Resumen', end: true },
-  { to: '/operador/experiencias', label: 'Mis experiencias' },
-  { to: '/operador/cupos', label: 'Cupos' },
-  { to: '/operador/reservas', label: 'Historial de Reservas' },
-  { to: '/operador/resenas', label: 'Reseñas' },
-  { to: '/operador/configuracion', label: 'Configuración' },
-  { to: '/', label: 'Ver sitio', end: true },
+  { to: '/operador', key: 'summary', end: true },
+  { to: '/operador/experiencias', key: 'experiences' },
+  { to: '/operador/cupos', key: 'slots' },
+  { to: '/operador/reservas', key: 'reservations' },
+  { to: '/operador/resenas', key: 'reviews' },
+  { to: '/operador/configuracion', key: 'settings' },
+  { to: '/', key: 'viewSite', end: true },
 ]
 
 // Enlaces del encabezado: sin forma de botón; el hover y el subrayado de la
 // sección activa los distinguen (igual que en el panel del admin).
-function NavigationLink({ item }) {
+function NavigationLink({ item, label }) {
   return (
     <NavLink
       to={item.to}
@@ -30,13 +32,14 @@ function NavigationLink({ item }) {
         }`
       }
     >
-      {item.label}
+      {label}
     </NavLink>
   )
 }
 
 // Encabezado del operador: es el mismo en el panel y en cualquier página del sitio.
 function OperatorHeader() {
+  const { t } = useTranslation()
   const { user, logout } = useAuth()
   const menu = useMobileMenu()
 
@@ -49,17 +52,19 @@ function OperatorHeader() {
 
         <nav
           id="operator-menu"
-          aria-label="Navegación del operador"
+          aria-label={t('operatorNav.label')}
           className={`order-last w-full flex-col gap-1 xl:order-none xl:flex xl:w-auto xl:flex-row xl:flex-wrap xl:items-center ${
             menu.isOpen ? 'flex' : 'hidden'
           }`}
         >
           {navigation.map((item) => (
-            <NavigationLink key={item.label} item={item} />
+            <NavigationLink key={item.key} item={item} label={t(`operatorNav.${item.key}`)} />
           ))}
+          <LanguageSwitcher className="mt-2 self-start sm:hidden" />
         </nav>
 
         <div className="ml-auto flex min-w-0 max-w-[65%] items-center gap-2 xl:max-w-sm">
+          <LanguageSwitcher className="hidden sm:flex" />
           <div className="min-w-0">
             <UserMenu
               label={getUserMenuLabel(user)}

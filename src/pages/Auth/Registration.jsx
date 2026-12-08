@@ -1,14 +1,16 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import GoogleSignIn from '../../components/auth/GoogleSignIn.jsx'
 import api from '../../config/axios'
 import { useAuth } from '../../context/AuthContext.jsx'
+import i18n from '../../i18n/index.js'
 
 function getApiErrorMessage(error) {
   const data = error?.response?.data
 
   if (!data) {
-    return 'Error al registrar la cuenta. Inténtalo de nuevo más tarde.'
+    return i18n.t('auth.register.failed')
   }
 
   if (typeof data === 'string') {
@@ -38,10 +40,11 @@ function getApiErrorMessage(error) {
     return data.title
   }
 
-  return 'No se pudo completar el registro. Verifica los datos ingresados.'
+  return i18n.t('auth.register.invalid')
 }
 
 export default function Registration() {
+  const { t } = useTranslation()
   const [errors, setErrors] = useState({})
   const [apiError, setApiError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -61,25 +64,25 @@ export default function Registration() {
     const nextErrors = {}
 
     if (!firstName.value.trim()) {
-      nextErrors.firstName = 'Ingresa tu nombre.'
+      nextErrors.firstName = t('auth.register.firstNameRequired')
     }
     if (!lastName.value.trim()) {
-      nextErrors.lastName = 'Ingresa tu apellido.'
+      nextErrors.lastName = t('auth.register.lastNameRequired')
     }
     if (!email.value.trim()) {
-      nextErrors.email = 'Ingresa tu correo electrónico.'
+      nextErrors.email = t('auth.login.emailRequired')
     } else if (email.validity.typeMismatch) {
-      nextErrors.email = 'Ingresa un correo electrónico válido.'
+      nextErrors.email = t('auth.login.emailInvalid')
     }
     if (!password.value) {
-      nextErrors.password = 'Ingresa una contraseña.'
+      nextErrors.password = t('auth.register.passwordRequired')
     } else if (password.value.length < 8) {
-      nextErrors.password = 'La contraseña debe tener al menos 8 caracteres.'
+      nextErrors.password = t('auth.register.passwordShort')
     }
     if (!confirmPassword.value) {
-      nextErrors.confirmPassword = 'Confirma tu contraseña.'
+      nextErrors.confirmPassword = t('auth.register.confirmRequired')
     } else if (confirmPassword.value !== password.value) {
-      nextErrors.confirmPassword = 'Las contraseñas no coinciden.'
+      nextErrors.confirmPassword = t('auth.register.mismatch')
     }
 
     setErrors(nextErrors)
@@ -119,7 +122,7 @@ export default function Registration() {
     const { credential } = credentialResponse || {}
 
     if (!credential) {
-      setApiError('No se pudo obtener la credencial de Google.')
+      setApiError(t('common.googleCredential'))
       return
     }
 
@@ -144,7 +147,7 @@ export default function Registration() {
   }
 
   function handleGoogleError() {
-    setApiError('No se pudo completar el registro con Google. Inténtalo de nuevo.')
+    setApiError(t('auth.register.googleError'))
   }
 
   function handleChange(event) {
@@ -167,10 +170,10 @@ export default function Registration() {
     <div className="flex h-full flex-col">
       <div className="mb-8">
         <p className="text-[11px] font-bold uppercase tracking-wider text-brand">
-          Tu próxima historia empieza aquí
+          {t('auth.eyebrow')}
         </p>
-        <h1 className="mt-2 text-3xl font-extrabold text-ink">Crea tu cuenta</h1>
-        <p className="mt-2 text-sm text-muted">Regístrate para descubrir El Salvador.</p>
+        <h1 className="mt-2 text-3xl font-extrabold text-ink">{t('auth.register.title')}</h1>
+        <p className="mt-2 text-sm text-muted">{t('auth.register.text')}</p>
       </div>
 
       {apiError && (
@@ -188,7 +191,7 @@ export default function Registration() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="register-first-name" className="mb-1.5 block text-xs font-semibold text-ink">
-              Nombre
+              {t('auth.register.firstName')}
             </label>
             <input
               id="register-first-name"
@@ -208,7 +211,7 @@ export default function Registration() {
           </div>
           <div>
             <label htmlFor="register-last-name" className="mb-1.5 block text-xs font-semibold text-ink">
-              Apellido
+              {t('auth.register.lastName')}
             </label>
             <input
               id="register-last-name"
@@ -230,7 +233,7 @@ export default function Registration() {
 
           <div>
             <label htmlFor="register-email" className="mb-1.5 block text-xs font-semibold text-ink">
-              Correo electrónico
+              {t('common.email')}
             </label>
             <input
               id="register-email"
@@ -252,7 +255,7 @@ export default function Registration() {
 
           <div>
             <label htmlFor="register-phone" className="mb-1.5 block text-xs font-semibold text-ink">
-              Teléfono <span className="font-normal text-muted">(opcional)</span>
+              {t('auth.register.phone')} <span className="font-normal text-muted">{t('auth.register.optional')}</span>
             </label>
             <input
               id="register-phone"
@@ -267,7 +270,7 @@ export default function Registration() {
 
           <div>
             <label htmlFor="register-password" className="mb-1.5 block text-xs font-semibold text-ink">
-              Contraseña
+              {t('common.password')}
             </label>
             <input
               id="register-password"
@@ -289,7 +292,7 @@ export default function Registration() {
 
           <div>
             <label htmlFor="register-confirm-password" className="mb-1.5 block text-xs font-semibold text-ink">
-              Confirmar contraseña
+              {t('auth.register.confirmPassword')}
             </label>
             <input
               id="register-confirm-password"
@@ -315,12 +318,12 @@ export default function Registration() {
             disabled={isLoading}
             className="w-full rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isLoading ? 'Creando cuenta...' : 'Crear cuenta'}
+            {isLoading ? t('auth.register.submitting') : t('auth.register.submit')}
           </button>
 
           <div className="relative flex items-center justify-center">
             <div className="w-full border-t border-mist" />
-            <span className="bg-surface px-3 text-xs uppercase text-muted">o</span>
+            <span className="bg-surface px-3 text-xs uppercase text-muted">{t('common.or')}</span>
             <div className="w-full border-t border-mist" />
           </div>
 
@@ -333,9 +336,9 @@ export default function Registration() {
           </div>
 
           <p className="pt-1 text-center text-xs text-muted">
-            ¿Ya tienes cuenta?{' '}
+            {t('auth.register.hasAccount')}{' '}
             <Link to="/login" className="font-semibold text-brand hover:underline">
-              Iniciar sesión
+              {t('auth.register.login')}
             </Link>
           </p>
         </div>

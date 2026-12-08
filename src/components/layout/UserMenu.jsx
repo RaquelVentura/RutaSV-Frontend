@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 const itemClass =
   'block w-full px-4 py-2.5 text-left text-sm text-ink hover:bg-canvas hover:text-brand'
 
 function UserMenu({ label, items = [], onOpen, onLogout, className = '' }) {
+  const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
   const menuId = useId()
@@ -60,7 +62,7 @@ function UserMenu({ label, items = [], onOpen, onLogout, className = '' }) {
         <div
           id={menuId}
           role="menu"
-          aria-label="Opciones de usuario"
+          aria-label={t('userMenu.options')}
           className="absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-mist bg-surface py-2 shadow-lg"
         >
           {items.map((item) => (
@@ -84,7 +86,7 @@ function UserMenu({ label, items = [], onOpen, onLogout, className = '' }) {
             }}
             className="block w-full px-4 py-2.5 text-left text-sm font-semibold text-danger hover:bg-danger-soft"
           >
-            Cerrar sesión
+            {t('userMenu.logout')}
           </button>
         </div>
       )}

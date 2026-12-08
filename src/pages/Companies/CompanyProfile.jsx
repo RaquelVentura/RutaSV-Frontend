@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import PageMessage from '../../components/ui/PageMessage.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
@@ -6,6 +7,7 @@ import ExperienceCard from '../../components/cards/ExperienceCard.jsx'
 import LeafletMap from '../../components/map/LeafletMap.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { extractApiError, getCompanyProfile } from '../../lib/catalogApi.js'
+import { categoryLabel } from '../../lib/categorySlug.js'
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { formatDuration } from '../../lib/formatters.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
@@ -17,6 +19,7 @@ const primaryButton =
 const cardClass = 'rounded-2xl border border-mist bg-surface p-6'
 
 function CompanyProfile() {
+  const { t } = useTranslation()
   const { slug } = useParams()
   const { hash } = useLocation()
   const { user } = useAuth()
@@ -35,7 +38,7 @@ function CompanyProfile() {
         if (!cancelled) setCompany(data)
       } catch (error) {
         if (!cancelled) {
-          setErrorMessage(extractApiError(error, 'No se encontró el perfil de esta empresa.').message)
+          setErrorMessage(extractApiError(error, t('company.loadError')).message)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -45,6 +48,8 @@ function CompanyProfile() {
     return () => {
       cancelled = true
     }
+    // Cambiar de idioma no debe volver a cargar el perfil.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug])
 
   // Al llegar con #experiencias (por ejemplo desde el panel del admin) baja a esa sección.
@@ -55,24 +60,24 @@ function CompanyProfile() {
   async function handleShare() {
     try {
       await navigator.clipboard.writeText(window.location.href)
-      setShareNotice('Enlace copiado')
+      setShareNotice(t('common.linkCopied'))
     } catch {
-      setShareNotice('No se pudo copiar el enlace')
+      setShareNotice(t('common.linkCopyFailed'))
     }
   }
 
   if (loading) {
     return (
-      <LoadingIndicator label="Cargando perfil del operador…" className="min-h-96" />
+      <LoadingIndicator label={t('company.loading')} className="min-h-96" />
     )
   }
 
   if (!company) {
     return (
       <PageMessage
-        title="Empresa no encontrada"
+        title={t('company.notFound')}
         description={errorMessage}
-        action={{ to: '/experiencias', label: 'Explorar experiencias' }}
+        action={{ to: '/experiencias', label: t('company.explore') }}
       />
     )
   }
@@ -81,30 +86,30 @@ function CompanyProfile() {
   const rated = experiences.filter((exp) => Number(exp.averageRating) > 0)
   const average = rated.length > 0 ? rated.reduce((sum, exp) => sum + Number(exp.averageRating), 0) / rated.length : 0
   const totalReviews = experiences.reduce((sum, exp) => sum + Number(exp.totalReviews ?? 0), 0)
-  const categories = [...new Set(experiences.flatMap((exp) => (exp.categories ?? []).map((category) => category.name)))]
+  const categories = [...new Set(experiences.flatMap((exp) => (exp.categories ?? []).map((category) => categoryLabel(category.name))))]
   const photos = experiences.map((exp) => resolveMediaUrl(exp.coverImageUrl)).filter(Boolean)
   const cover = photos[0] ?? ''
   const place = [company.municipalityName, company.departmentName].filter(Boolean).join(', ')
   const firstWithMap = experiences.find((exp) => exp.latitude !== null && Number.isFinite(Number(exp.latitude)))
   const facts = [
-    ['Correo', company.contactEmail],
-    ['Teléfono', company.contactPhone],
-    ['WhatsApp', company.whatsapp],
+    [t('company.email'), company.contactEmail],
+    [t('company.phone'), company.contactPhone],
+    [t('company.whatsapp'), company.whatsapp],
   ].filter(([, value]) => value)
 
   return (
     <div className="w-full px-6 pt-6">
-      <nav aria-label="Ruta de navegación" className="text-xs text-muted">
+      <nav aria-label={t('common.breadcrumb')} className="text-xs text-muted">
         <Link to="/" className="hover:underline">
-          Inicio
+          {t('common.home')}
         </Link>
-        {' / Operadores / '}
+        {` / ${t('company.operators')} / `}
         {company.tradeName}
       </nav>
 
       <header className="mt-4 overflow-hidden rounded-2xl border border-mist bg-surface">
         {cover ? (
-          <img src={cover} alt={`Portada de ${company.tradeName}`} className="h-56 w-full object-cover sm:h-64" />
+          <img src={cover} alt={t('company.coverAlt', { name: company.tradeName })} className="h-56 w-full object-cover sm:h-64" />
         ) : (
           <div aria-hidden="true" className="h-40 w-full bg-gradient-to-r from-info-soft to-mist sm:h-48" />
         )}
@@ -127,16 +132,16 @@ function CompanyProfile() {
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-extrabold text-ink">{company.tradeName}</h1>
               <span className="rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">
-                Operador verificado
+                {t('company.verified')}
               </span>
             </div>
             {(place || company.address) && (
               <p className="mt-2 text-sm text-muted">{[company.address, place].filter(Boolean).join(' · ')}</p>
             )}
             <p className="mt-1 text-sm font-semibold text-ink">
-              ★ {average > 0 ? average.toFixed(1) : 'Nuevo'}
-              {totalReviews > 0 ? ` · ${totalReviews} reseñas` : ''} · {experiences.length}{' '}
-              {experiences.length === 1 ? 'experiencia publicada' : 'experiencias publicadas'}
+              ★ {average > 0 ? average.toFixed(1) : t('card.new')}
+              {totalReviews > 0 ? ` · ${t('common.reviews', { count: totalReviews })}` : ''} ·{' '}
+              {t('company.published', { count: experiences.length })}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -146,10 +151,10 @@ function CompanyProfile() {
               </span>
             )}
             <button type="button" onClick={handleShare} className={outlineButton}>
-              Compartir
+              {t('common.share')}
             </button>
             <a href="#experiencias" className={primaryButton}>
-              Ver experiencias
+              {t('company.viewExperiences')}
             </a>
           </div>
         </div>
@@ -159,14 +164,14 @@ function CompanyProfile() {
         <div className="space-y-6">
           <section className={cardClass} aria-labelledby="empresa-sobre">
             <h2 id="empresa-sobre" className="text-2xl font-bold text-ink">
-              Sobre {company.tradeName}
+              {t('company.about', { name: company.tradeName })}
             </h2>
             <p className="mt-3 whitespace-pre-line text-muted">
-              {company.description || 'Este operador aún no ha agregado una descripción.'}
+              {company.description || t('company.noDescription')}
             </p>
             {categories.length > 0 && (
               <>
-                <h3 className="mt-5 text-sm font-semibold text-ink">Qué ofrecemos</h3>
+                <h3 className="mt-5 text-sm font-semibold text-ink">{t('company.offer')}</h3>
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {categories.map((name) => (
                     <li key={name} className="rounded-full bg-info-soft px-3 py-1 text-xs font-semibold text-brand">
@@ -186,10 +191,10 @@ function CompanyProfile() {
                 ))}
                 {company.website && (
                   <div>
-                    <dt className="text-xs text-muted">Sitio web</dt>
+                    <dt className="text-xs text-muted">{t('company.website')}</dt>
                     <dd className="text-sm font-semibold">
                       <a href={company.website} target="_blank" rel="noreferrer" className="text-brand underline">
-                        Visitar sitio
+                        {t('company.visit')}
                       </a>
                     </dd>
                   </div>
@@ -201,14 +206,14 @@ function CompanyProfile() {
           {photos.length > 0 && (
             <section className={cardClass} aria-labelledby="empresa-galeria">
               <h2 id="empresa-galeria" className="text-2xl font-bold text-ink">
-                Galería
+                {t('company.gallery')}
               </h2>
               <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {photos.map((photo, index) => (
                   <li key={`${photo}-${index}`}>
                     <img
                       src={photo}
-                      alt={`${company.tradeName}: foto ${index + 1}`}
+                      alt={t('company.photoAlt', { name: company.tradeName, number: index + 1 })}
                       loading="lazy"
                       className="aspect-[4/3] w-full rounded-xl object-cover"
                     />
@@ -223,12 +228,12 @@ function CompanyProfile() {
           {firstWithMap && (
             <section className={cardClass} aria-labelledby="empresa-ubicacion">
               <h2 id="empresa-ubicacion" className="text-xl font-bold text-ink">
-                Dónde encontrarnos
+                {t('company.findUs')}
               </h2>
               <div className="mt-4">
                 <LeafletMap
                   position={{ lat: Number(firstWithMap.latitude), lng: Number(firstWithMap.longitude) }}
-                  label={`Ubicación de ${company.tradeName}`}
+                  label={t('common.locationOf', { name: company.tradeName })}
                   className="h-56"
                 />
               </div>
@@ -238,19 +243,19 @@ function CompanyProfile() {
 
           <section className={cardClass} aria-labelledby="empresa-contacto">
             <h2 id="empresa-contacto" className="text-xl font-bold text-ink">
-              Contacto
+              {t('company.contact')}
             </h2>
-            <p className="mt-2 text-sm text-muted">Resuelve tus dudas antes de reservar.</p>
+            <p className="mt-2 text-sm text-muted">{t('company.contactText')}</p>
             {user && company.contactEmail ? (
               <a href={`mailto:${company.contactEmail}`} className={`${outlineButton} mt-4 block text-center`}>
-                Escribir a la empresa
+                {t('company.write')}
               </a>
             ) : (
               <>
                 <Link to="/login" className={`${outlineButton} mt-4 block text-center`}>
-                  Escribir a la empresa
+                  {t('company.write')}
                 </Link>
-                <p className="mt-2 text-xs text-muted">Inicia sesión para enviar un mensaje.</p>
+                <p className="mt-2 text-xs text-muted">{t('company.loginToWrite')}</p>
               </>
             )}
           </section>
@@ -260,14 +265,14 @@ function CompanyProfile() {
       <section id="experiencias" className="mt-10 scroll-mt-6 pb-4" aria-labelledby="empresa-experiencias">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="empresa-experiencias" className="text-2xl font-extrabold text-ink">
-            Experiencias de {company.tradeName}
+            {t('company.experiencesOf', { name: company.tradeName })}
           </h2>
           <p className="text-sm text-muted">
-            {experiences.length} {experiences.length === 1 ? 'experiencia disponible' : 'experiencias disponibles'}
+            {t('company.available', { count: experiences.length })}
           </p>
         </div>
         {experiences.length === 0 ? (
-          <EmptyState size="note" className="mt-4" description="Esta empresa aún no tiene experiencias publicadas." />
+          <EmptyState size="note" className="mt-4" description={t('company.noExperiences')} />
         ) : (
           <ul className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {experiences.map((exp) => (
@@ -280,7 +285,7 @@ function CompanyProfile() {
                   title={exp.title}
                   details={`${formatDuration(exp.durationMinutes)} · ${exp.shortDescription}`}
                   price={exp.price}
-                  spots={exp.hasLimitedCapacity ? exp.maxPeople : 'Abierto'}
+                  spots={exp.hasLimitedCapacity ? exp.maxPeople : t('card.open')}
                 />
               </li>
             ))}

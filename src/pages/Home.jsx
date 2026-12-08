@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import ExperienceCard from '../components/cards/ExperienceCard.jsx'
 import CategoriesSection from '../components/home/CategoriesSection.jsx'
@@ -23,6 +24,7 @@ import { notify } from '../lib/notify.js'
 import LoadingIndicator from '../components/feedback/LoadingIndicator.jsx'
 
 function Home() {
+  const { t } = useTranslation()
   const { user, isAuthenticated } = useAuth()
   const [experiences, setExperiences] = useState([])
   const [favoriteIds, setFavoriteIds] = useState([])
@@ -65,7 +67,7 @@ function Home() {
 
   async function handleToggleFavorite(experienceId) {
     if (!isAuthenticated) {
-      notify.error('Inicia sesión para guardar experiencias en favoritos.')
+      notify.error(t('explorer.loginForFavorites'))
       return
     }
     const isFav = activeFavoriteIds.includes(experienceId)
@@ -73,11 +75,11 @@ function Home() {
       if (isFav) {
         await removeFavorite(experienceId)
         setFavoriteIds((prev) => prev.filter((id) => id !== experienceId))
-        notify.success('Experiencia quitada de favoritos.')
+        notify.success(t('detail.favoriteRemoved'))
       } else {
         await addFavorite(experienceId)
         setFavoriteIds((prev) => [...prev, experienceId])
-        notify.success('Experiencia agregada a favoritos.')
+        notify.success(t('detail.favoriteAdded'))
       }
     } catch (error) {
       notify.error(extractApiError(error).message)
@@ -89,7 +91,7 @@ function Home() {
       {isAuthenticated && user && (
         <section className="-mb-6 w-full px-6 pt-5">
           <h2 className="text-xl font-bold text-ink">
-            Qué bueno verte, {getDisplayName(user)}
+            {t('home.greeting', { name: getDisplayName(user) })}
           </h2>
         </section>
       )}
@@ -100,37 +102,29 @@ function Home() {
       <section className="w-full px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-brand">
-              Catálogo en vivo
-            </p>
-            <h2 className="mt-1 text-3xl font-bold text-ink">Experiencias destacadas</h2>
-            <p className="mt-2 text-sm text-muted">
-              Actividades publicadas por operadores locales verificados en El Salvador.
-            </p>
+            <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('home.featured.eyebrow')}</p>
+            <h2 className="mt-1 text-3xl font-bold text-ink">{t('home.featured.title')}</h2>
+            <p className="mt-2 text-sm text-muted">{t('home.featured.text')}</p>
           </div>
           <Link
             to="/experiencias"
             className="text-sm font-semibold text-brand hover:underline"
           >
-            Ver todo el catálogo →
+            {t('home.featured.all')}
           </Link>
         </div>
 
         {loading ? (
-          <LoadingIndicator label="Cargando experiencias…" className="mt-8" />
+          <LoadingIndicator label={t('home.featured.loading')} className="mt-8" />
         ) : experiences.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-dashed border-mist bg-surface p-10 text-center">
-            <p className="text-base font-semibold text-ink">
-              Aún no hay experiencias publicadas en este momento.
-            </p>
-            <p className="mt-1 text-sm text-muted">
-              Explora el catálogo o solicita ser operador para publicar la primera experiencia.
-            </p>
+            <p className="text-base font-semibold text-ink">{t('home.featured.emptyTitle')}</p>
+            <p className="mt-1 text-sm text-muted">{t('home.featured.emptyText')}</p>
             <Link
               to="/experiencias"
               className="mt-4 inline-block rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark"
             >
-              Ir al explorador
+              {t('home.featured.emptyButton')}
             </Link>
           </div>
         ) : (
@@ -145,7 +139,7 @@ function Home() {
                 title={exp.title}
                 details={`${formatDuration(exp.durationMinutes)} · ${exp.shortDescription}`}
                 price={exp.price}
-                spots={exp.hasLimitedCapacity ? exp.maxPeople : 'Abierto'}
+                spots={exp.hasLimitedCapacity ? exp.maxPeople : t('card.open')}
                 isFavorite={activeFavoriteIds.includes(exp.id)}
                 onToggleFavorite={() => handleToggleFavorite(exp.id)}
               />

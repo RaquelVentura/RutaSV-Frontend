@@ -2,8 +2,10 @@
 // experiencias. Cuando exista la API de reportes (HU-20 a HU-22) se reemplazan
 // por los datos del servidor.
 
-const weekdayLabels = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
-const monthLabels = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+import i18n from '../i18n/index.js'
+
+const weekdayLabel = (day) => i18n.t('days.short').split(',')[day]
+const monthLabel = (month) => i18n.t('days.months').split(',')[month]
 
 // Estados cuyo ingreso se cuenta: la reserva ya está confirmada o realizada.
 const paidStatuses = ['Confirmada', 'Completada']
@@ -19,7 +21,7 @@ function toIso(date) {
 export function lastDays(count, today = new Date()) {
   return Array.from({ length: count }, (_, index) => {
     const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (count - 1 - index))
-    return { iso: toIso(date), label: weekdayLabels[date.getDay()], day: date.getDate(), month: date.getMonth() }
+    return { iso: toIso(date), label: weekdayLabel(date.getDay()), day: date.getDate(), month: date.getMonth() }
   })
 }
 
@@ -28,8 +30,8 @@ export function dayRangeLabel(days) {
   const first = days[0]
   const last = days[days.length - 1]
   return first.month === last.month
-    ? `${first.day}–${last.day} ${monthLabels[last.month]}`
-    : `${first.day} ${monthLabels[first.month]}–${last.day} ${monthLabels[last.month]}`
+    ? `${first.day}–${last.day} ${monthLabel(last.month)}`
+    : `${first.day} ${monthLabel(first.month)}–${last.day} ${monthLabel(last.month)}`
 }
 
 const isActive = (reservation) => reservation.status !== canceledStatus
@@ -58,7 +60,7 @@ export function monthlyCumulative(reservations, months = 6, today = new Date()) 
     const end = new Date(today.getFullYear(), today.getMonth() - (months - 1 - index) + 1, 0)
     const limit = toIso(end)
     return {
-      label: monthLabels[end.getMonth()],
+      label: monthLabel(end.getMonth()),
       value: active.filter((item) => item.isoDate <= limit).length,
     }
   })

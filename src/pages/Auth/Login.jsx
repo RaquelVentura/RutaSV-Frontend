@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import GoogleSignIn from '../../components/auth/GoogleSignIn.jsx';
@@ -7,6 +8,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { getRoleHome } from '../../lib/roles.js';
 
 export default function Login() {
+  const { t } = useTranslation();
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState('');
   const { login } = useAuth();
@@ -24,12 +26,12 @@ export default function Login() {
   function getFieldError(input) {
     if (input.validity.valueMissing) {
       return input.name === 'email'
-        ? 'Ingresa tu correo electrónico.'
-        : 'Ingresa tu contraseña.';
+        ? t('auth.login.emailRequired')
+        : t('auth.login.passwordRequired');
     }
 
     if (input.name === 'email' && input.validity.typeMismatch) {
-      return 'Ingresa un correo electrónico válido.';
+      return t('auth.login.emailInvalid');
     }
 
     return '';
@@ -64,7 +66,7 @@ export default function Login() {
       navigate(getRedirectTarget(loggedUser), { replace: true });
     } catch (error) {
       console.error('Login failed:', error);
-      setNotice('Error al iniciar sesión. Por favor, verifica tus credenciales.');
+      setNotice(t('auth.login.failed'));
     }
   }
 
@@ -72,7 +74,7 @@ export default function Login() {
     const { credential } = credentialResponse || {};
 
     if (!credential) {
-      setNotice('No se pudo obtener la credencial de Google.');
+      setNotice(t('common.googleCredential'));
       return;
     }
 
@@ -98,13 +100,13 @@ export default function Login() {
 
       setNotice(
         backendMessage ||
-          'Error al iniciar sesión con Google. Inténtalo de nuevo.',
+          t('auth.login.googleFailed'),
       );
     }
   }
 
   function handleGoogleError() {
-    setNotice('No se pudo iniciar sesión con Google. Inténtalo de nuevo.');
+    setNotice(t('auth.login.googleError'));
   }
 
   function handleChange(event) {
@@ -123,10 +125,10 @@ export default function Login() {
       {/* Bienvenida */}
       <div className="mb-8">
         <span className="text-[11px] font-bold uppercase tracking-wider text-brand">
-          Tu próxima historia empieza aquí
+          {t('auth.eyebrow')}
         </span>
-        <h1 className="mt-2 text-3xl font-extrabold text-ink">Qué bueno verte de nuevo</h1>
-        <p className="mt-2 text-sm text-muted">Ingresa para seguir descubriendo El Salvador.</p>
+        <h1 className="mt-2 text-3xl font-extrabold text-ink">{t('auth.login.title')}</h1>
+        <p className="mt-2 text-sm text-muted">{t('auth.login.text')}</p>
       </div>
 
       {notice && (
@@ -140,7 +142,7 @@ export default function Login() {
         <div className="space-y-4">
           <div>
             <label htmlFor="login-email" className="mb-1.5 block text-xs font-semibold text-ink">
-              Correo electrónico
+              {t('common.email')}
             </label>
             <input
               id="login-email"
@@ -165,7 +167,7 @@ export default function Login() {
 
           <div>
             <label htmlFor="login-password" className="mb-1.5 block text-xs font-semibold text-ink">
-              Contraseña
+              {t('common.password')}
             </label>
             <input
               id="login-password"
@@ -191,10 +193,10 @@ export default function Login() {
           <div className="flex items-center justify-between pt-1 text-xs">
             <label className="flex cursor-pointer items-center text-muted">
               <input type="checkbox" className="mr-2 h-4 w-4 rounded border-mist text-brand focus:ring-brand" />
-              Recordarme
+              {t('auth.login.remember')}
             </label>
             <Link to="#" className="font-medium text-brand hover:underline">
-              Olvidé mi contraseña
+              {t('auth.login.forgot')}
             </Link>
           </div>
         </div>
@@ -204,12 +206,12 @@ export default function Login() {
             type="submit"
             className="w-full rounded-xl bg-brand py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark"
           >
-            Iniciar sesión
+            {t('auth.login.submit')}
           </button>
 
           <div className="relative flex items-center justify-center">
             <div className="w-full border-t border-mist" />
-            <span className="bg-surface px-3 text-xs uppercase text-muted">o</span>
+            <span className="bg-surface px-3 text-xs uppercase text-muted">{t('common.or')}</span>
             <div className="w-full border-t border-mist" />
           </div>
 
@@ -218,9 +220,9 @@ export default function Login() {
           </div>
 
           <p className="pt-1 text-center text-xs text-muted">
-            ¿Aún no tienes cuenta?{' '}
+            {t('auth.login.noAccount')}{' '}
             <Link to="/registro" className="font-semibold text-brand hover:underline">
-              Crear una cuenta
+              {t('auth.login.createAccount')}
             </Link>
           </p>
         </div>

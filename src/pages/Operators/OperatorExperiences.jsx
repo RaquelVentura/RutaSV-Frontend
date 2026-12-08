@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
@@ -20,15 +21,14 @@ import {
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
-const statusFilters = [
-  { value: '', label: 'Estado: todas' },
-  { value: 'PUBLICADA', label: 'Publicadas' },
-  { value: 'BORRADOR', label: 'Borradores' },
-  { value: 'PAUSADA', label: 'Pausadas' },
-  { value: 'RETIRADA', label: 'Retiradas' },
-]
+const statusFilterValues = ['', 'PUBLICADA', 'BORRADOR', 'PAUSADA', 'RETIRADA']
 
 function OperatorExperiences() {
+  const { t } = useTranslation()
+  const statusFilters = statusFilterValues.map((value) => ({
+    value,
+    label: t(value ? `operatorExperiences.filter${value}` : 'operatorExperiences.filterAll'),
+  }))
   const [statusFilter, setStatusFilter] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [experiences, setExperiences] = useState([])
@@ -57,7 +57,7 @@ function OperatorExperiences() {
         }
       } catch (error) {
         if (!cancelled) {
-          setErrorBanner(extractApiError(error, 'No se pudieron cargar tus experiencias.').message)
+          setErrorBanner(extractApiError(error, t('operatorDashboard.loadError')).message)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -67,6 +67,7 @@ function OperatorExperiences() {
     return () => {
       cancelled = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, reloadKey])
 
   const filtered = useMemo(() => {
@@ -85,10 +86,10 @@ function OperatorExperiences() {
     setMissingFieldsAlert([])
     try {
       await publishExperience(exp.id)
-      notify.success(`"${exp.title}" fue publicada en el catálogo.`)
+      notify.success(t('operatorExperiences.published', { title: exp.title }))
       await loadExperiences()
     } catch (error) {
-      const parsed = extractApiError(error, 'No se pudo publicar la experiencia.')
+      const parsed = extractApiError(error, t('operatorExperiences.publishError'))
       if (parsed.missingFields.length > 0) {
         setMissingFieldsAlert(parsed.missingFields)
       }
@@ -102,7 +103,7 @@ function OperatorExperiences() {
     setBusyId(exp.id)
     try {
       await pauseExperience(exp.id)
-      notify.success(`"${exp.title}" fue pausada.`)
+      notify.success(t('operatorExperiences.paused', { title: exp.title }))
       await loadExperiences()
     } catch (error) {
       notify.error(extractApiError(error).message)
@@ -113,13 +114,13 @@ function OperatorExperiences() {
 
   async function handleDelete(exp) {
     const confirmed = window.confirm(
-      `¿Archivar (borrado lógico) "${exp.title}"? Si tiene reservas futuras activas, pasarán a PENDIENTE_DECISION (RN-21) y se notificará a los visitantes.`,
+      t('operatorExperiences.archiveConfirm', { title: exp.title }),
     )
     if (!confirmed) return
     setBusyId(exp.id)
     try {
       await deleteExperience(exp.id)
-      notify.success(`"${exp.title}" fue archivada correctamente.`)
+      notify.success(t('operatorExperiences.archived', { title: exp.title }))
       await loadExperiences()
     } catch (error) {
       notify.error(extractApiError(error).message)
@@ -132,14 +133,14 @@ function OperatorExperiences() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink">Mis experiencias</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t('operatorExperiences.title')}</h1>
           <p className="mt-2 text-sm leading-6 text-muted">
-            Administra las actividades que ofreces a los viajeros.
+            {t('operatorExperiences.subtitle')}
           </p>
         </div>
         <Link
           to="/operador/experiencias/nueva"
-          aria-label="Agregar experiencia"
+          aria-label={t('operatorExperiences.add')}
           className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-black/10 bg-brand text-2xl font-medium text-white transition hover:bg-brand-dark"
         >
           +
@@ -148,7 +149,7 @@ function OperatorExperiences() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FilterSelect
-          label="Filtrar por estado"
+          label={t('operatorExperiences.filterLabel')}
           options={statusFilters}
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value)}
@@ -159,8 +160,8 @@ function OperatorExperiences() {
           type="search"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Buscar por título o municipio..."
-          aria-label="Buscar mis experiencias"
+          placeholder={t('operatorExperiences.searchPlaceholder')}
+          aria-label={t('operatorExperiences.searchLabel')}
           className="w-full rounded-xl border border-mist bg-surface px-3.5 py-2 text-sm text-ink sm:w-64"
         />
       </div>
@@ -173,7 +174,7 @@ function OperatorExperiences() {
 
       {missingFieldsAlert.length > 0 && (
         <FloatingNotice key={missingFieldsAlert.join('|')} tone="warning">
-          <p className="font-bold">Faltan requisitos para publicar esta experiencia (RN-23):</p>
+          <p className="font-bold">{t('operatorExperiences.missing')}</p>
           <ul className="mt-2 list-disc pl-5 text-xs">
             {missingFieldsAlert.map((item, idx) => (
               <li key={idx}>{item}</li>
@@ -183,15 +184,15 @@ function OperatorExperiences() {
       )}
 
       {loading ? (
-        <LoadingIndicator label="Cargando experiencias…" />
+        <LoadingIndicator label={t('operatorExperiences.loading')} />
       ) : filtered.length === 0 ? (
         <EmptyState
-          title="No hay experiencias registradas"
-          description="Crea tu primera experiencia con fotos, ubicación en mapa y cupos."
-          action={{ to: '/operador/experiencias/nueva', label: 'Crear experiencia' }}
+          title={t('operatorExperiences.emptyTitle')}
+          description={t('operatorExperiences.emptyText')}
+          action={{ to: '/operador/experiencias/nueva', label: t('operatorExperiences.create') }}
         />
       ) : (
-        <section className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3" aria-label="Mis experiencias">
+        <section className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3" aria-label={t('operatorExperiences.title')}>
           {filtered.map((exp) => {
             const st = experienceStatusMeta[exp.status] ?? { label: exp.status, tone: 'neutral' }
             const cover = exp.images?.find((i) => i.isCover) || exp.images?.[0]
@@ -207,7 +208,7 @@ function OperatorExperiences() {
                   <img src={resolveMediaUrl(cover.url)} alt={exp.title} className="h-44 w-full object-cover" />
                 ) : (
                   <div className="grid h-44 place-items-center bg-info-soft text-sm font-semibold text-brand" aria-hidden="true">
-                    Sin foto
+                    {t('operatorExperiences.noPhoto')}
                   </div>
                 )}
                 <div className="p-5 lg:p-6">
@@ -220,15 +221,16 @@ function OperatorExperiences() {
                   </p>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-ink">
-                      {formatCurrency(exp.price, exp.currency)} <span className="font-normal text-muted">/ persona</span>
+                      {formatCurrency(exp.price, exp.currency)} <span className="font-normal text-muted">{t('operatorExperiences.perPerson')}</span>
                     </span>
                     <span className="text-muted">
-                      {formatDuration(exp.durationMinutes)} · {exp.images?.length ?? 0} foto(s)
+                      {formatDuration(exp.durationMinutes)} · {t('operatorExperiences.photos', { count: exp.images?.length ?? 0 })}
                     </span>
                   </div>
                   {exp.withdrawalReason && (
                     <p role="note" className="mt-3 rounded-xl bg-danger-soft px-3 py-2 text-xs leading-5 text-danger">
-                      <strong>Retirada por el administrador.</strong> Motivo: {exp.withdrawalReason}
+                      <strong>{t('operatorExperiences.withdrawn')}</strong>{' '}
+                      {t('operatorExperiences.reason', { reason: exp.withdrawalReason })}
                     </p>
                   )}
 
@@ -236,14 +238,14 @@ function OperatorExperiences() {
                     to={`/operador/experiencias/nueva?editar=${exp.id}`}
                     className="mt-5 flex min-h-11 items-center justify-center rounded-xl border border-black/15 text-sm font-semibold text-brand transition hover:border-brand hover:bg-info-soft"
                   >
-                    Editar experiencia
+                    {t('operatorExperiences.edit')}
                   </Link>
                   <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
                     <Link
                       to={`/operador/cupos?experiencia=${exp.id}`}
                       className="rounded-xl px-2 py-2 text-sm font-semibold text-muted transition hover:bg-canvas hover:text-brand"
                     >
-                      Cupos
+                      {t('operatorExperiences.slots')}
                     </Link>
                     {(exp.status === 'BORRADOR' || exp.status === 'PAUSADA') && (
                       <button
@@ -252,7 +254,7 @@ function OperatorExperiences() {
                         onClick={() => handlePublish(exp)}
                         className="rounded-xl px-2 py-2 text-sm font-semibold text-brand transition hover:bg-info-soft disabled:opacity-50"
                       >
-                        Publicar
+                        {t('operatorExperiences.publish')}
                       </button>
                     )}
                     {exp.status === 'PUBLICADA' && (
@@ -262,7 +264,7 @@ function OperatorExperiences() {
                         onClick={() => handlePause(exp)}
                         className="rounded-xl px-2 py-2 text-sm font-semibold text-muted transition hover:bg-canvas hover:text-amber-800 disabled:opacity-50"
                       >
-                        Pausar
+                        {t('operatorExperiences.pause')}
                       </button>
                     )}
                     {exp.status !== 'RETIRADA' && (
@@ -272,7 +274,7 @@ function OperatorExperiences() {
                         onClick={() => handleDelete(exp)}
                         className="rounded-xl px-2 py-2 text-sm font-semibold text-muted transition hover:bg-canvas hover:text-danger disabled:opacity-50"
                       >
-                        Archivar
+                        {t('operatorExperiences.archive')}
                       </button>
                     )}
                   </div>

@@ -1,9 +1,12 @@
+import { useTranslation } from 'react-i18next'
+
 const fieldClass =
   'w-full rounded-xl border border-mist bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30'
 
 // Rango de precio: una barra con dos círculos y los campos «Desde» y «Hasta».
 // Mover la barra o escribir el valor actualiza ambos.
 function PriceRange({ min = 0, max = 100, minValue, maxValue, onChange }) {
+  const { t } = useTranslation()
   const low = minValue === '' ? min : Math.min(Math.max(Number(minValue), min), max)
   const high = maxValue === '' ? max : Math.min(Math.max(Number(maxValue), min), max)
   const span = max - min
@@ -35,7 +38,7 @@ function PriceRange({ min = 0, max = 100, minValue, maxValue, onChange }) {
         />
         <input
           type="range"
-          aria-label="Precio mínimo, barra"
+          aria-label={t('priceRange.minBar')}
           min={min}
           max={max}
           step="1"
@@ -45,7 +48,7 @@ function PriceRange({ min = 0, max = 100, minValue, maxValue, onChange }) {
         />
         <input
           type="range"
-          aria-label="Precio máximo, barra"
+          aria-label={t('priceRange.maxBar')}
           min={min}
           max={max}
           step="1"
@@ -58,7 +61,7 @@ function PriceRange({ min = 0, max = 100, minValue, maxValue, onChange }) {
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div>
           <label htmlFor="price-min" className="mb-1 block text-xs text-muted">
-            Desde
+            {t('priceRange.from')}
           </label>
           <input
             id="price-min"
@@ -73,7 +76,7 @@ function PriceRange({ min = 0, max = 100, minValue, maxValue, onChange }) {
         </div>
         <div>
           <label htmlFor="price-max" className="mb-1 block text-xs text-muted">
-            Hasta
+            {t('priceRange.to')}
           </label>
           <input
             id="price-max"

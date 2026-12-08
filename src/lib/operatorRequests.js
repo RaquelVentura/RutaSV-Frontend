@@ -1,4 +1,6 @@
 import api from '../config/axios.js'
+import i18n, { currentLocale } from '../i18n/index.js'
+import { statusMeta } from './formatters.js'
 import { apiUrl, resolveMediaUrl } from './resolveMediaUrl.js'
 
 export const OperatorRequestStatus = {
@@ -17,25 +19,24 @@ export const OperatorRequestDocumentType = {
   OTRO: 'OTRO',
 }
 
-export const DocumentTypeLabels = {
-  DUI_FRENTE: 'DUI (Frente)',
-  DUI_REVERSO: 'DUI (Reverso)',
-  FOTO_NEGOCIO: 'Foto del negocio',
-  ENLACE_REDES: 'Enlace a redes sociales',
-  REGISTRO_TURISMO: 'Registro de turismo',
-  OTRO: 'Otro documento',
+export const DocumentTypeLabels = {}
+for (const type of Object.keys(OperatorRequestDocumentType)) {
+  Object.defineProperty(DocumentTypeLabels, type, {
+    enumerable: true,
+    get: () => i18n.t(`documentTypes.${type}`),
+  })
 }
 
-export const StatusMeta = {
-  PENDIENTE: { tone: 'pending', label: 'Pendiente' },
-  APROBADA: { tone: 'success', label: 'Aprobada' },
-  RECHAZADA: { tone: 'danger', label: 'Rechazada' },
-  CANCELADA: { tone: 'neutral', label: 'Cancelada' },
-}
+export const StatusMeta = statusMeta('request', {
+  PENDIENTE: 'pending',
+  APROBADA: 'success',
+  RECHAZADA: 'danger',
+  CANCELADA: 'neutral',
+})
 
 export function extractBackendErrorMessage(
   error,
-  fallback = 'Ocurrió un error al procesar la solicitud.',
+  fallback = i18n.t('requests.processError'),
 ) {
   const data = error?.response?.data
   if (!data) {
@@ -69,11 +70,11 @@ export function extractBackendErrorMessage(
 }
 
 export function formatShortDate(dateValue) {
-  if (!dateValue) return 'Reciente'
+  if (!dateValue) return i18n.t('requests.recent')
   const date = new Date(dateValue)
   if (Number.isNaN(date.getTime())) return String(dateValue)
 
-  return new Intl.DateTimeFormat('es-SV', {
+  return new Intl.DateTimeFormat(currentLocale(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -84,11 +85,11 @@ export function formatShortDate(dateValue) {
 }
 
 export function formatLongDate(dateValue) {
-  if (!dateValue) return 'Fecha no disponible'
+  if (!dateValue) return i18n.t('requests.noDate')
   const date = new Date(dateValue)
   if (Number.isNaN(date.getTime())) return String(dateValue)
 
-  return new Intl.DateTimeFormat('es-SV', {
+  return new Intl.DateTimeFormat(currentLocale(), {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
@@ -136,22 +137,22 @@ export function normalizeOperatorRequest(dto) {
     sentAt: dto.sentAt || formatShortDate(createdAt),
     sentShort: dto.sentShort || formatShortDate(createdAt),
     sentLong: dto.sentLong || formatLongDate(createdAt),
-    name: fullName || dto.name || user.email || 'Solicitante',
+    name: fullName || dto.name || user.email || i18n.t('requests.applicant'),
     email: user.email || dto.email || '—',
     userPhone: user.phone || '—',
     userRole: user.role || 'VISITANTE',
     userStatus: user.status || 'ACTIVO',
-    business: company.tradeName || dto.business || 'Sin nombre comercial',
-    tradeName: company.tradeName || dto.business || 'Sin nombre comercial',
+    business: company.tradeName || dto.business || i18n.t('requests.noTradeName'),
+    tradeName: company.tradeName || dto.business || i18n.t('requests.noTradeName'),
     legalName: company.legalName || null,
-    description: company.description || dto.description || 'Sin descripción',
+    description: company.description || dto.description || i18n.t('requests.noDescription'),
     contactEmail: company.contactEmail || user.email || dto.email || '—',
     phone: company.contactPhone || user.phone || dto.phone || '—',
     whatsapp: company.whatsapp || null,
     website: company.website || socialDoc?.url || dto.link || null,
     logoUrl: company.logoUrl || null,
     municipalityId: company.municipalityId ?? null,
-    address: company.address || dto.address || 'Sin dirección especificada',
+    address: company.address || dto.address || i18n.t('requests.noAddress'),
     user,
     company,
     documents,

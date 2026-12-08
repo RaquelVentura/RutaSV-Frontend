@@ -1,7 +1,9 @@
-// Textos fijos de las vistas de administración.
+// Textos fijos de las vistas de administración (traducidos en i18n/locales).
+import i18n from '../i18n/index.js'
 
-export const roleDescriptions = [
-  { role: 'VISITANTE', text: 'Explora, reserva y califica experiencias.' },
-  { role: 'OPERADOR', text: 'Publica y gestiona sus experiencias y reservas.' },
-  { role: 'ADMIN', text: 'Gestiona usuarios, solicitudes y moderación.' },
-]
+export const roleDescriptions = ['VISITANTE', 'OPERADOR', 'ADMIN'].map((role) => ({
+  role,
+  get text() {
+    return i18n.t(`roleDescriptions.${role}`)
+  },
+}))
