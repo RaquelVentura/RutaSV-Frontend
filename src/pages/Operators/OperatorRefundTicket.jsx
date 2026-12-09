@@ -71,7 +71,7 @@ function OperatorRefundTicket() {
         <p className="text-sm text-muted">{errorMessage}</p>
         <Link
           to="/operador/reservas"
-          className="inline-block rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white"
+          className="inline-block rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white"
         >
           {t('refund.back')}
         </Link>
@@ -153,7 +153,7 @@ function OperatorRefundTicket() {
               type="button"
               disabled={submitting}
               onClick={handleComplete}
-              className="rounded-full bg-brand px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
+              className="rounded-xl bg-brand px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
             >
               {submitting ? t('common.processing') : t('refund.markDone')}
             </button>

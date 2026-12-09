@@ -5,6 +5,9 @@
     "en": "English"
   },
   "nav": {
+    "bookings": "Bookings",
+    "profile": "Profile",
+    "bottomLabel": "Main navigation",
     "explore": "Explore",
     "myReservations": "My bookings",
     "searchPlaceholder": "Where do you want to go?",
@@ -26,6 +29,7 @@
     "logout": "Log out"
   },
   "adminNav": {
+    "panelTitle": "Administration",
     "label": "Panel sections",
     "search": "What do you want to manage?",
     "summary": "Overview",
@@ -36,6 +40,7 @@
     "viewSite": "View site"
   },
   "operatorNav": {
+    "panelTitle": "Operator panel",
     "label": "Operator navigation",
     "summary": "Overview",
     "experiences": "My experiences",
@@ -92,6 +97,9 @@
       "eyebrow": "Made of waves, coffee and good stories",
       "title": "El Salvador is meant to be lived, not just visited.",
       "text": "Find authentic experiences, meet local guides and come back with more than photos.",
+      "searchPlaceholder": "Where do you want to go?",
+      "searchLabel": "Search experiences from the home page",
+      "searchButton": "Search",
       "carousel": "carousel",
       "carouselLabel": "Top-rated experiences",
       "previous": "Previous experience",
@@ -276,6 +284,8 @@
     "loadingCatalog": "Loading catalog…",
     "count_one": "{{count}} experience to discover",
     "count_other": "{{count}} experiences to discover",
+    "listShort": "List",
+    "mapShort": "Map",
     "listView": "List view",
     "mapView": "Map view",
     "sortBy": "Sort by",
@@ -380,6 +390,7 @@
     "verifyNotice": "You need a verified email to book.",
     "verifyNow": "Verify email now",
     "continue": "Continue to booking and payment",
+    "bookNow": "Book now",
     "loginToBook": "Log in to book"
   },
   "company": {

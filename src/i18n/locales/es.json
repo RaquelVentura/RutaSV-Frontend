@@ -5,6 +5,9 @@
     "en": "English"
   },
   "nav": {
+    "bookings": "Reservas",
+    "profile": "Perfil",
+    "bottomLabel": "Navegación principal",
     "explore": "Explorar",
     "myReservations": "Mis reservas",
     "searchPlaceholder": "¿A dónde quieres ir?",
@@ -26,6 +29,7 @@
     "logout": "Cerrar sesión"
   },
   "adminNav": {
+    "panelTitle": "Administración",
     "label": "Secciones del panel",
     "search": "¿Qué vas a gestionar?",
     "summary": "Resumen",
@@ -36,6 +40,7 @@
     "viewSite": "Ver sitio"
   },
   "operatorNav": {
+    "panelTitle": "Panel del operador",
     "label": "Navegación del operador",
     "summary": "Resumen",
     "experiences": "Mis experiencias",
@@ -92,6 +97,9 @@
       "eyebrow": "Hecho de olas, café y buenas historias",
       "title": "El Salvador se vive, no solo se visita.",
       "text": "Encuentra experiencias auténticas, conoce a guías locales y vuelve con algo más que fotografías.",
+      "searchPlaceholder": "¿A dónde quieres ir?",
+      "searchLabel": "Buscar experiencias desde la portada",
+      "searchButton": "Buscar",
       "carousel": "carrusel",
       "carouselLabel": "Experiencias mejor calificadas",
       "previous": "Experiencia anterior",
@@ -276,6 +284,8 @@
     "loadingCatalog": "Cargando catálogo…",
     "count_one": "{{count}} experiencia para descubrir",
     "count_other": "{{count}} experiencias para descubrir",
+    "listShort": "Lista",
+    "mapShort": "Mapa",
     "listView": "Vista en lista",
     "mapView": "Vista en mapa",
     "sortBy": "Ordenar por",
@@ -380,6 +390,7 @@
     "verifyNotice": "Para reservar necesitas tener tu correo verificado.",
     "verifyNow": "Verificar correo ahora",
     "continue": "Continuar a reserva y pago",
+    "bookNow": "Reservar",
     "loginToBook": "Inicia sesión para reservar"
   },
   "company": {

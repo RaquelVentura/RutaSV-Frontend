@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import { BarChart, ChartCard, DonutChart, LineChart } from '../../components/operator/Charts.jsx'
 import CuposCalendar from '../../components/operator/CuposCalendar.jsx'
+import Icon from '../../components/ui/Icon.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
 import { formatCurrency, formatDuration } from '../../lib/formatters.js'
@@ -85,7 +86,8 @@ function OperatorDashboard() {
     <div className="space-y-7 lg:space-y-9">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t('operatorDashboard.title')}</h1>
+          <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('operatorDashboard.title')}</h1>
           <p className="mt-2 text-sm leading-6 text-muted">
             {t('operatorDashboard.greeting', { name: getDisplayName(user) })}
           </p>
@@ -95,7 +97,7 @@ function OperatorDashboard() {
           aria-expanded={showStatistics}
           aria-controls="operator-statistics"
           onClick={() => setShowStatistics((visible) => !visible)}
-          className="rounded-full border border-black/15 bg-white px-4 py-2.5 text-sm font-bold text-brand transition hover:border-brand hover:bg-info-soft"
+          className="rounded-xl border border-mist bg-surface px-4 py-2.5 text-sm font-bold text-brand transition hover:border-brand hover:bg-info-soft"
         >
           {showStatistics ? t('operatorDashboard.hideStats') : t('operatorDashboard.showStats')}
         </button>
@@ -111,16 +113,16 @@ function OperatorDashboard() {
         id="operator-statistics"
         aria-label={t('operatorDashboard.statsLabel')}
         hidden={!showStatistics}
-        className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         {stats.map((stat) => (
           <article
             key={stat.label}
-            className="flex min-h-40 flex-col justify-between rounded-2xl border border-black/10 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-6"
+            className="flex flex-col rounded-[18px] border border-mist bg-surface p-5 transition hover:-translate-y-0.5 hover:shadow-md sm:p-6"
           >
             <p className="text-sm font-medium text-muted">{stat.label}</p>
-            <p className="my-4 text-3xl font-extrabold tracking-tight text-ink">{stat.value}</p>
-            <p className="text-xs leading-5 text-muted">{stat.detail}</p>
+            <p className="mt-2 text-4xl font-extrabold tracking-tight text-ink">{stat.value}</p>
+            <p className="mt-3 self-start rounded-lg bg-info-soft px-2.5 py-1 text-xs font-semibold leading-5 text-brand">{stat.detail}</p>
           </article>
         ))}
       </section>
@@ -208,7 +210,7 @@ function OperatorDashboard() {
       </section>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <section className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-2xl border border-mist bg-surface p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-ink">{t('operatorDashboard.upcoming')}</h2>
@@ -218,12 +220,12 @@ function OperatorDashboard() {
               {t('operatorDashboard.viewHistory')}
             </Link>
           </div>
-          <p className="mt-5 rounded-xl border border-dashed border-black/15 p-5 text-sm text-muted">
+          <p className="mt-5 rounded-xl border border-dashed border-mist p-5 text-sm text-muted">
             {t('operatorDashboard.noReservations')}
           </p>
         </section>
 
-        <section className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-2xl border border-mist bg-surface p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-ink">{t('operatorDashboard.myExperiences')}</h2>
@@ -238,10 +240,10 @@ function OperatorDashboard() {
               {experiences.slice(0, 2).map((experience) => (
                 <article
                   key={experience.id}
-                  className="flex min-w-0 items-center gap-4 rounded-xl border border-black/10 bg-canvas p-4"
+                  className="flex min-w-0 items-center gap-4 rounded-xl border border-mist bg-canvas p-4"
                 >
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-info-soft text-2xl" aria-hidden="true">
-                    ✨
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-info-soft text-brand" aria-hidden="true">
+                    <Icon name="grid" className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-ink">{experience.title}</p>
@@ -255,13 +257,13 @@ function OperatorDashboard() {
               ))}
             </div>
           ) : (
-            <p className="mt-5 rounded-xl border border-dashed border-black/15 p-5 text-sm text-muted">
+            <p className="mt-5 rounded-xl border border-dashed border-mist p-5 text-sm text-muted">
               {t('operatorDashboard.noExperiences')}
             </p>
           )}
           <Link
             to="/operador/experiencias/nueva"
-            className="mt-5 flex min-h-12 items-center justify-center rounded-xl border border-black/15 px-4 text-sm font-semibold text-brand transition hover:border-brand hover:bg-info-soft"
+            className="mt-5 flex min-h-12 items-center justify-center rounded-xl border border-mist px-4 text-sm font-semibold text-brand transition hover:border-brand hover:bg-info-soft"
           >
             {t('operatorDashboard.addExperience')}
           </Link>

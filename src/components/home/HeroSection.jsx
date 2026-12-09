@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import heroImage from '../../assets/home/hero.jpg'
 import { getPublicExperiences } from '../../lib/catalogApi.js'
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
+import { buttonClass } from '../ui/buttonStyles.js'
 import Container from '../ui/Container.jsx'
 import Icon from '../ui/Icon.jsx'
 
@@ -20,6 +21,14 @@ function HeroSection() {
   const [slides, setSlides] = useState([])
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [query, setQuery] = useState('')
+  const navigate = useNavigate()
+
+  function handleSearch(event) {
+    event.preventDefault()
+    const term = query.trim()
+    navigate(term ? `/experiencias?q=${encodeURIComponent(term)}` : '/experiencias')
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -78,6 +87,23 @@ function HeroSection() {
           <p className="text-xs font-bold uppercase tracking-wide text-white/90">{t('home.hero.eyebrow')}</p>
           <h1 className="mt-4 max-w-xl text-4xl font-extrabold leading-tight sm:text-6xl">{t('home.hero.title')}</h1>
           <p className="mt-5 max-w-md text-lg text-white/90">{t('home.hero.text')}</p>
+          <form
+            onSubmit={handleSearch}
+            className="mt-6 flex max-w-lg items-center gap-2 rounded-2xl bg-white p-2 shadow-lg shadow-ink/20"
+          >
+            <Icon name="search" className="ml-2 h-5 w-5 shrink-0 text-muted" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('home.hero.searchPlaceholder')}
+              aria-label={t('home.hero.searchLabel')}
+              className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-ink placeholder:text-muted focus:outline-none"
+            />
+            <button type="submit" className={buttonClass('accent', 'shrink-0')}>
+              {t('home.hero.searchButton')}
+            </button>
+          </form>
           <p className="mt-5 flex items-center gap-2 text-sm text-white/90">
             <Icon name="pin" className="h-4 w-4" />
             {place}

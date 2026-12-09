@@ -59,7 +59,7 @@ function AdminDashboard() {
         title={t('adminDashboard.title')}
         subtitle={t('adminDashboard.subtitle')}
         action={
-          <LinkButton to="/admin/solicitudes" className="py-2 text-xs">
+          <LinkButton to="/admin/solicitudes" variant="accent" className="shadow-sm">
             {t('adminDashboard.viewRequests')}
           </LinkButton>
         }
@@ -68,8 +68,8 @@ function AdminDashboard() {
       <section aria-label={t('adminDashboard.summary')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {stats.map((stat) => (
           <AdminCard key={stat.label}>
-            <p className="text-xs text-muted">{stat.label}</p>
-            <p className="mt-2 text-3xl font-extrabold text-ink">{stat.value}</p>
+            <p className="text-sm text-muted">{stat.label}</p>
+            <p className="mt-2 text-4xl font-extrabold tracking-tight text-ink">{stat.value}</p>
             <Pill tone={stat.tone} className="mt-3">
               {stat.note}
             </Pill>

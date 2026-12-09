@@ -683,7 +683,7 @@ function OperatorExperienceForm() {
                   {t('experienceForm.galleryHelp', { count: maxPhotos })}
                 </p>
               </div>
-              <label className="cursor-pointer rounded-full bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark">
+              <label className="cursor-pointer rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark">
                 {uploading ? t('experienceForm.uploading') : t('experienceForm.upload')}
                 <input
                   type="file"
@@ -759,7 +759,7 @@ function OperatorExperienceForm() {
               type="button"
               disabled={submitting || uploading}
               onClick={() => handleSave(true)}
-              className="w-full rounded-full bg-brand px-5 py-3 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
+              className="w-full rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
             >
               {submitting
                 ? t('common.saving')
@@ -773,7 +773,7 @@ function OperatorExperienceForm() {
                 type="button"
                 disabled={submitting || uploading}
                 onClick={() => handleSave(false)}
-                className="w-full rounded-full border border-mist bg-canvas px-5 py-2.5 text-sm font-semibold text-ink hover:border-brand disabled:opacity-50"
+                className="w-full rounded-xl border border-mist bg-canvas px-5 py-2.5 text-sm font-semibold text-ink hover:border-brand disabled:opacity-50"
               >
                 {t('experienceForm.saveDraft')}
               </button>

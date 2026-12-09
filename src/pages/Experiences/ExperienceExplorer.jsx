@@ -5,6 +5,7 @@ import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import FilterSelect from '../../components/ui/FilterSelect.jsx'
 import ExperienceCard from '../../components/cards/ExperienceCard.jsx'
 import MobileFilters from '../../components/experience/MobileFilters.jsx'
+import Icon from '../../components/ui/Icon.jsx'
 import LeafletMap from '../../components/map/LeafletMap.jsx'
 import PriceRange from '../../components/ui/PriceRange.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -279,7 +280,7 @@ function ExperienceExplorer() {
           </div>
           <button
             type="submit"
-            className="rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
+            className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-ink shadow-sm transition hover:bg-accent-dark"
           >
             {t('explorer.update')}
           </button>
@@ -334,14 +335,26 @@ function ExperienceExplorer() {
               <p className="text-xs text-muted">{summary}</p>
             </div>
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setView((current) => (current === 'lista' ? 'mapa' : 'lista'))}
-                aria-pressed={view === 'mapa'}
-                className="rounded-xl border border-mist bg-surface px-4 py-2 text-xs font-semibold text-ink transition hover:bg-canvas"
-              >
-                {view === 'mapa' ? t('explorer.listView') : t('explorer.mapView')}
-              </button>
+              <div className="flex rounded-xl border border-mist bg-surface p-1">
+                {[
+                  { value: 'lista', icon: 'grid', label: t('explorer.listView'), short: t('explorer.listShort') },
+                  { value: 'mapa', icon: 'pin', label: t('explorer.mapView'), short: t('explorer.mapShort') },
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setView(option.value)}
+                    aria-pressed={view === option.value}
+                    aria-label={option.label}
+                    className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      view === option.value ? 'bg-ink text-white' : 'text-ink hover:bg-canvas'
+                    }`}
+                  >
+                    <Icon name={option.icon} className="h-4 w-4" />
+                    <span className="hidden sm:inline">{option.short}</span>
+                  </button>
+                ))}
+              </div>
               <label className="sr-only" htmlFor="explorer-sort">
                 {t('explorer.sortBy')}
               </label>
@@ -375,17 +388,19 @@ function ExperienceExplorer() {
               </button>
             </div>
           ) : view === 'mapa' ? (
-            <div className="mt-6 space-y-4">
-              <LeafletMap
-                position={mapTarget ? { lat: Number(mapTarget.latitude), lng: Number(mapTarget.longitude) } : null}
-                label={t('explorer.mapLabel')}
-                className="h-[420px]"
-              />
-              <ul className="divide-y divide-mist rounded-2xl border border-mist bg-surface">
+            <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+              <div className="overflow-hidden rounded-[18px] border border-mist xl:sticky xl:top-6 xl:order-last">
+                <LeafletMap
+                  position={mapTarget ? { lat: Number(mapTarget.latitude), lng: Number(mapTarget.longitude) } : null}
+                  label={t('explorer.mapLabel')}
+                  className="h-[420px] xl:h-[560px]"
+                />
+              </div>
+              <ul className="divide-y divide-mist overflow-hidden rounded-[18px] border border-mist bg-surface">
                 {visible.map((experience) => (
                   <li
                     key={experience.id}
-                    className={`flex items-center justify-between gap-4 p-4 text-sm ${
+                    className={`flex flex-col gap-1.5 p-4 text-sm ${
                       mapTarget?.id === experience.id ? 'bg-info-soft' : ''
                     }`}
                   >
@@ -396,7 +411,7 @@ function ExperienceExplorer() {
                     >
                       {experience.title}
                     </button>
-                    <span className="flex items-center gap-4 text-muted">
+                    <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted">
                       {experience.municipalityName}, {experience.departmentName}
                       <Link to={`/experiencias/${experience.slug}`} className="font-semibold text-brand hover:underline">
                         {t('explorer.viewDetail')}
@@ -407,7 +422,7 @@ function ExperienceExplorer() {
               </ul>
             </div>
           ) : (
-            <ul className="mt-6 grid gap-6 sm:grid-cols-2">
+            <ul className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {visible.map((experience) => (
                 <li key={experience.id}>
                   <ExperienceCard

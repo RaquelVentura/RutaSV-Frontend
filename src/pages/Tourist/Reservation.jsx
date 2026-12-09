@@ -67,9 +67,9 @@ function StepIndicator() {
             <span
               className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
                 step.state === 'done'
-                  ? 'border-2 border-brand text-brand'
+                  ? 'bg-brand text-white'
                   : step.state === 'current'
-                    ? 'bg-brand text-white'
+                    ? 'bg-accent text-ink ring-4 ring-accent/30'
                     : 'bg-mist text-muted'
               }`}
             >
@@ -77,7 +77,7 @@ function StepIndicator() {
             </span>
             <span
               className={`whitespace-nowrap text-sm ${
-                step.state === 'current' ? 'inline font-semibold text-brand' : 'hidden sm:inline'
+                step.state === 'current' ? 'inline font-semibold text-ink' : 'hidden sm:inline'
               } ${step.state === 'done' ? 'font-semibold text-ink' : ''} ${step.state === 'pending' ? 'font-medium text-muted' : ''}`}
             >
               {t(step.labelKey)}

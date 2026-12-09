@@ -187,7 +187,7 @@ function OperatorSettings() {
               {form.tradeName?.slice(0, 2).toUpperCase() || 'SV'}
             </div>
           )}
-          <label className="cursor-pointer rounded-full border border-mist bg-canvas px-4 py-2 text-xs font-semibold text-ink hover:border-brand">
+          <label className="cursor-pointer rounded-xl border border-mist bg-canvas px-4 py-2 text-xs font-semibold text-ink hover:border-brand">
             {uploadingLogo ? t('settings.uploading') : t('settings.changeLogo')}
             <input
               type="file"
@@ -348,7 +348,7 @@ function OperatorSettings() {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-full bg-brand px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
+            className="rounded-xl bg-brand px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
           >
             {saving ? t('common.saving') : t('settings.save')}
           </button>

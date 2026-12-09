@@ -298,6 +298,7 @@ function RequestDetail() {
               {t('requestDetail.decisionHelp')}
             </p>
             <Button
+              variant="success"
               className="mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50"
               disabled={resolved || isSubmitting}
               onClick={() => {

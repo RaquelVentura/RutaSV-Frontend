@@ -307,7 +307,7 @@ function ActivityReservations() {
                         <button
                           type="button"
                           onClick={() => openIncidentModal(res)}
-                          className="mt-2.5 rounded-full bg-amber-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-amber-800"
+                          className="mt-2.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-ink shadow-sm hover:bg-accent-dark"
                         >
                           {t('myBookings.chooseAction')}
                         </button>
@@ -367,7 +367,7 @@ function ActivityReservations() {
                         <button
                           type="button"
                           onClick={() => setReviewTarget(res)}
-                          className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-white transition hover:bg-brand-dark"
+                          className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white transition hover:bg-brand-dark"
                         >
                           <span aria-hidden="true">★</span>
                           {t('myBookings.rate')}
@@ -378,7 +378,7 @@ function ActivityReservations() {
                         <button
                           type="button"
                           onClick={() => openCancelModal(res)}
-                          className="ml-auto rounded-full border border-danger/40 px-3.5 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft"
+                          className="ml-auto rounded-xl border border-danger/40 px-3.5 py-2 text-xs font-semibold text-danger hover:bg-danger-soft"
                         >
                           {t('myBookings.cancelBooking')}
                         </button>
@@ -446,7 +446,7 @@ function ActivityReservations() {
                   <button
                     type="button"
                     onClick={() => setCancelTarget(null)}
-                    className="rounded-full border border-mist px-4 py-2 text-sm font-semibold text-ink"
+                    className="rounded-xl border border-mist px-4 py-2 text-sm font-semibold text-ink"
                   >
                     {t('myBookings.keep')}
                   </button>
@@ -454,7 +454,7 @@ function ActivityReservations() {
                     type="button"
                     disabled={!cancelPreview.canCancel || cancelSubmitting}
                     onClick={confirmCancellation}
-                    className="rounded-full bg-danger px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
+                    className="rounded-xl bg-danger px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
                   >
                     {cancelSubmitting ? t('myBookings.cancelling') : t('myBookings.confirmCancel')}
                   </button>
@@ -525,7 +525,7 @@ function ActivityReservations() {
               <button
                 type="button"
                 onClick={() => setIncidentTarget(null)}
-                className="rounded-full border border-mist px-4 py-2 text-sm font-semibold text-ink"
+                className="rounded-xl border border-mist px-4 py-2 text-sm font-semibold text-ink"
               >
                 {t('common.close')}
               </button>
@@ -533,7 +533,7 @@ function ActivityReservations() {
                 type="button"
                 disabled={incidentSubmitting}
                 onClick={() => handleResolveIncident('REEMBOLSAR')}
-                className="rounded-full border border-danger px-4 py-2 text-sm font-bold text-danger hover:bg-danger-soft disabled:opacity-50"
+                className="rounded-xl border border-danger px-4 py-2 text-sm font-bold text-danger hover:bg-danger-soft disabled:opacity-50"
               >
                 {t('myBookings.askRefund')}
               </button>
@@ -541,7 +541,7 @@ function ActivityReservations() {
                 type="button"
                 disabled={incidentSubmitting || !selectedNewSlotId}
                 onClick={() => handleResolveIncident('REAGENDAR')}
-                className="rounded-full bg-brand px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
+                className="rounded-xl bg-brand px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
               >
                 {t('myBookings.reschedule')}
               </button>

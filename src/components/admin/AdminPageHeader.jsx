@@ -8,7 +8,7 @@ function AdminPageHeader({ title, subtitle, action }) {
         <p className="text-xs font-bold uppercase tracking-wide text-brand">
           {t('admin.eyebrow')}
         </p>
-        <h1 className="mt-3 text-3xl font-extrabold text-ink">{title}</h1>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{title}</h1>
         {subtitle && <p className="mt-2 text-sm text-muted">{subtitle}</p>}
       </div>
       {action}

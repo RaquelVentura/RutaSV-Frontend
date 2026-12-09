@@ -5,6 +5,8 @@ import PhotoGallery from '../../components/experience/PhotoGallery.jsx'
 import SlotCalendar from '../../components/experience/SlotCalendar.jsx'
 import LeafletMap from '../../components/map/LeafletMap.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { Roles } from '../../lib/roles.js'
+import { buttonClass } from '../../components/ui/buttonStyles.js'
 import {
   addFavorite,
   getExperienceAvailabilities,
@@ -241,8 +243,15 @@ function ExperienceDetail() {
     if (first) chooseSlot(first)
   }
 
+  // En móvil el panel de reserva queda al final; esta barra lo trae a la vista.
+  // Va encima de la barra inferior, que admin y operador no tienen.
+  const hasBottomNav = user?.role !== Roles.ADMIN && user?.role !== Roles.OPERADOR
+  function scrollToBooking() {
+    document.getElementById('reservar')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
-    <div className="w-full px-6 pt-6">
+    <div className="w-full px-6 pt-6 max-lg:pb-24">
       <nav aria-label={t('detail.breadcrumb')} className="text-xs text-muted">
         <Link to="/" className="hover:underline">
           {t('common.home')}
@@ -465,8 +474,9 @@ function ExperienceDetail() {
         </div>
 
         <aside
+          id="reservar"
           aria-label={t('detail.bookLabel')}
-          className="h-fit rounded-2xl border border-mist bg-surface p-6 shadow-sm lg:sticky lg:top-6"
+          className="h-fit scroll-mt-6 rounded-2xl border border-mist bg-surface p-6 shadow-sm lg:sticky lg:top-6"
         >
           <p className="text-3xl font-extrabold text-ink">{formatCurrency(unitPrice, experience.currency)} USD</p>
           <p className="mt-1 text-sm text-muted">
@@ -573,11 +583,27 @@ function ExperienceDetail() {
             type="button"
             disabled={openSlots.length === 0 || !selectedSlot}
             onClick={handleProceedToBook}
-            className="mt-5 w-full rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-5 w-full rounded-xl bg-accent px-5 py-3 text-sm font-bold text-ink shadow-sm transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isAuthenticated ? t('detail.continue') : t('detail.loginToBook')}
           </button>
         </aside>
+      </div>
+
+      <div
+        className={`fixed inset-x-0 z-30 flex items-center justify-between gap-4 border-t border-mist bg-surface/95 px-6 py-3 shadow-[0_-6px_20px_rgb(16_47_59/0.08)] backdrop-blur lg:hidden ${
+          hasBottomNav ? 'bottom-[3.75rem] md:bottom-0' : 'bottom-0'
+        }`}
+      >
+        <p className="min-w-0 text-sm text-muted">
+          <span className="block text-lg font-extrabold text-ink">
+            {formatCurrency(unitPrice, experience.currency)} USD
+          </span>
+          {t('detail.perPerson')}
+        </p>
+        <button type="button" onClick={scrollToBooking} className={buttonClass('accent', 'shrink-0 px-6')}>
+          {t('detail.bookNow')}
+        </button>
       </div>
     </div>
   )
