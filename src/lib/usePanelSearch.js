@@ -1,9 +1,9 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-// Término de búsqueda del panel de administración, guardado en la URL (?q=).
+// Término de búsqueda de los paneles (admin y operador), guardado en la URL (?q=).
 // Así el buscador del encabezado y el de cada lista comparten el mismo valor.
-export default function useAdminSearch() {
+export default function usePanelSearch() {
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get('q') ?? ''
 

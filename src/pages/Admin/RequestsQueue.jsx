@@ -15,7 +15,7 @@ import {
   OperatorRequestStatus,
   StatusMeta,
 } from '../../lib/operatorRequests.js'
-import useAdminSearch from '../../lib/useAdminSearch.js'
+import usePanelSearch from '../../lib/usePanelSearch.js'
 import i18n from '../../i18n/index.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
@@ -57,7 +57,7 @@ function RequestsQueue() {
     { value: 'recientes', label: t('requestsQueue.newest') },
     { value: 'antiguas', label: t('requestsQueue.oldest') },
   ]
-  const [query, setQuery] = useAdminSearch()
+  const [query, setQuery] = usePanelSearch()
   const [status, setStatus] = useState(OperatorRequestStatus.PENDIENTE)
   const [sort, setSort] = useState('recientes')
   const [pageNumber, setPageNumber] = useState(1)

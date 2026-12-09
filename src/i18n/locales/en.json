@@ -39,7 +39,13 @@
     "experiences": "Experiences",
     "viewSite": "View site"
   },
+  "panelSearch": {
+    "goTo": "Go to {{section}}",
+    "searchIn": "Search “{{term}}” in {{section}}",
+    "suggestions": "Search suggestions"
+  },
   "operatorNav": {
+    "search": "Search experiences, bookings…",
     "panelTitle": "Operator panel",
     "label": "Operator navigation",
     "summary": "Overview",

@@ -208,6 +208,20 @@ describe('App — Integración end-to-end (rutas, turista, operador y admin)', (
     expect(await screen.findByDisplayValue('Olas de El Tunco')).toBeInTheDocument()
   })
 
+  it('el buscador del operador sugiere secciones y filtra sus experiencias', async () => {
+    setSession('OPERADOR')
+    renderApp('/operador')
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar experiencias, reservas…' }), {
+      target: { value: 'cup' },
+    })
+    const options = screen.getAllByRole('option')
+    expect(options[0]).toHaveTextContent('Ir a Cupos')
+
+    fireEvent.mouseDown(screen.getByRole('option', { name: 'Buscar «cup» en Mis experiencias' }))
+    expect(await screen.findByRole('searchbox', { name: 'Buscar mis experiencias' })).toHaveValue('cup')
+  })
+
   it('permite al admin listar y acceder a la moderación de experiencias', async () => {
     setSession('ADMIN')
     renderApp('/admin/experiencias')

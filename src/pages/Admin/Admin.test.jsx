@@ -233,6 +233,19 @@ describe('Vistas de administrador', () => {
     expect(await screen.findByText('Ecoparque El Espino')).toBeInTheDocument()
   })
 
+  it('el buscador del encabezado sugiere secciones y buscar en cualquier lista', () => {
+    renderAt('/admin')
+
+    fireEvent.change(screen.getByRole('searchbox', { name: '¿Qué vas a gestionar?' }), {
+      target: { value: 'usu' },
+    })
+    const suggestions = within(screen.getByRole('listbox', { name: 'Sugerencias de búsqueda' }))
+    expect(suggestions.getAllByRole('option')[0]).toHaveTextContent('Ir a Usuarios')
+
+    fireEvent.mouseDown(suggestions.getByRole('option', { name: 'Buscar «usu» en Usuarios' }))
+    expect(screen.getByRole('searchbox', { name: 'Buscar usuarios' })).toHaveValue('usu')
+  })
+
   it('navega del dashboard a la cola de solicitudes', async () => {
     renderAt('/admin')
     fireEvent.click(screen.getByRole('link', { name: /ver solicitudes/i }))

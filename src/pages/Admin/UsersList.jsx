@@ -12,7 +12,7 @@ import SearchInput from '../../components/ui/SearchInput.jsx'
 import LinkButton from '../../components/ui/LinkButton.jsx'
 import api from '../../config/axios.js'
 import { extractBackendErrorMessage } from '../../lib/operatorRequests.js'
-import useAdminSearch from '../../lib/useAdminSearch.js'
+import usePanelSearch from '../../lib/usePanelSearch.js'
 import i18n, { currentLocale } from '../../i18n/index.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
@@ -63,7 +63,7 @@ function UsersList() {
     { value: 'antiguos', label: t('usersList.oldest') },
   ]
   const location = useLocation()
-  const [query, setQuery] = useAdminSearch()
+  const [query, setQuery] = usePanelSearch()
   const [role, setRole] = useState(ALL)
   const [status, setStatus] = useState(ALL)
   const [sort, setSort] = useState('recientes')
