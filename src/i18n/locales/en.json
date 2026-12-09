@@ -791,13 +791,9 @@
     "date": "Date *",
     "start": "Start *",
     "end": "End",
-    "capacity": "Total spots *",
-    "specialPrice": "Special price USD (optional)",
-    "specialPlaceholder": "Base price if empty",
     "saving": "Saving...",
     "createSession": "+ Create session",
     "templates": "Weekly templates and bulk generation",
-    "spotsPlaceholder": "Spots",
     "addTemplate": "+ Template",
     "templateSpots": "({{count}} spots)",
     "delete": "Delete",
@@ -813,7 +809,12 @@
     "colRate": "Rate",
     "colStatus": "Status",
     "colActions": "Actions",
-    "free": "{{reserved}} / {{total}} ({{available}} free)"
+    "free": "{{reserved}} / {{total}} ({{available}} free)",
+    "fromExperience": "Spots and price come from the experience: {{spots}} · {{price}} per person.",
+    "unlimitedSpots": "no spot limit",
+    "templateDay": "Template day",
+    "templateStart": "Template start time",
+    "templateEnd": "Template end time"
   },
   "operatorReservations": {
     "filterAll": "Status: all",
@@ -1574,5 +1575,15 @@
     "noAlternatives": "There are no alternative sessions at the same price right now. You can request your 100% refund.",
     "askRefund": "Request 100% refund",
     "reschedule": "Reschedule to selection"
+  },
+  "todayActivities": {
+    "title": "Today's activities",
+    "loading": "Loading today's activities…",
+    "empty": "You have no departures scheduled for today.",
+    "loadError": "Today's activities could not be loaded.",
+    "schedule": "Schedule slots",
+    "summary_one": "{{count}} departure · {{travelers}} travelers",
+    "summary_other": "{{count}} departures · {{travelers}} travelers",
+    "spots": "{{reserved}} / {{total}} spots booked"
   }
 }
