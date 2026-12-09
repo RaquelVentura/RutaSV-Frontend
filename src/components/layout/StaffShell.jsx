@@ -6,7 +6,6 @@ import { Roles } from '../../lib/roles.js'
 const adminItems = [
   { key: 'summary', to: '/admin', icon: 'chart', end: true },
   { key: 'requests', to: '/admin/solicitudes', icon: 'inbox', searchable: true },
-  { key: 'users', to: '/admin/usuarios', icon: 'users', searchable: true },
   { key: 'operators', to: '/admin/operadores', icon: 'briefcase', searchable: true },
   { key: 'experiences', to: '/admin/experiencias', icon: 'grid', searchable: true },
   { key: 'viewSite', to: '/', icon: 'external', end: true },

@@ -156,10 +156,10 @@ describe('Vistas de administrador', () => {
   })
 
   it('mantiene visible la navegación de secciones en todas las páginas del panel', () => {
-    renderAt('/admin/usuarios')
+    renderAt('/admin/operadores')
 
     const sections = within(screen.getByRole('navigation', { name: /secciones del panel/i }))
-    expect(sections.getByRole('link', { name: 'Usuarios' })).toHaveAttribute('aria-current', 'page')
+    expect(sections.getByRole('link', { name: 'Operadores' })).toHaveAttribute('aria-current', 'page')
     expect(sections.getByRole('link', { name: 'Resumen' })).toHaveAttribute('href', '/admin')
 
     fireEvent.click(sections.getByRole('link', { name: 'Resumen' }))
@@ -188,21 +188,21 @@ describe('Vistas de administrador', () => {
 
     fireEvent.click(
       within(screen.getByRole('navigation', { name: /secciones del panel/i })).getByRole('link', {
-        name: 'Usuarios',
+        name: 'Operadores',
       }),
     )
     expect(screen.getByRole('searchbox', { name: searchName })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /AR · Admin RutaSV/ })).toBeInTheDocument()
   })
 
-  it('el buscador del encabezado comparte el término con la lista de usuarios', () => {
-    renderAt('/admin/usuarios')
+  it('el buscador del encabezado comparte el término con la lista de operadores', () => {
+    renderAt('/admin/operadores')
 
     fireEvent.change(screen.getByRole('searchbox', { name: '¿Qué vas a gestionar?' }), {
       target: { value: 'marta' },
     })
 
-    expect(screen.getByRole('searchbox', { name: 'Buscar usuarios' })).toHaveValue('marta')
+    expect(screen.getByRole('searchbox', { name: 'Buscar operadores' })).toHaveValue('marta')
   })
 
   it('el buscador del encabezado filtra la cola de solicitudes', async () => {
@@ -237,13 +237,13 @@ describe('Vistas de administrador', () => {
     renderAt('/admin')
 
     fireEvent.change(screen.getByRole('searchbox', { name: '¿Qué vas a gestionar?' }), {
-      target: { value: 'usu' },
+      target: { value: 'oper' },
     })
     const suggestions = within(screen.getByRole('listbox', { name: 'Sugerencias de búsqueda' }))
-    expect(suggestions.getAllByRole('option')[0]).toHaveTextContent('Ir a Usuarios')
+    expect(suggestions.getAllByRole('option')[0]).toHaveTextContent('Ir a Operadores')
 
-    fireEvent.mouseDown(suggestions.getByRole('option', { name: 'Buscar «usu» en Usuarios' }))
-    expect(screen.getByRole('searchbox', { name: 'Buscar usuarios' })).toHaveValue('usu')
+    fireEvent.mouseDown(suggestions.getByRole('option', { name: 'Buscar «oper» en Operadores' }))
+    expect(screen.getByRole('searchbox', { name: 'Buscar operadores' })).toHaveValue('oper')
   })
 
   it('navega del dashboard a la cola de solicitudes', async () => {
@@ -391,62 +391,4 @@ describe('Vistas de administrador', () => {
     ).toBeInTheDocument()
   })
 
-  it('lista las cuentas reales de la API y filtra por rol', async () => {
-    api.get.mockResolvedValue({
-      data: [
-        { id: 'u1', firstName: 'Dana', lastName: 'Rojas', email: 'dana@correo.com', role: 'OPERADOR', status: 'ACTIVO', emailVerified: true, createdAt: '2026-11-10T10:00:00Z' },
-        { id: 'u2', firstName: 'Leo', lastName: 'Mena', email: 'leo@correo.com', role: 'VISITANTE', status: 'PENDIENTE_VERIFICACION', emailVerified: false, createdAt: '2026-11-09T10:00:00Z' },
-      ],
-    })
-    renderAt('/admin/usuarios')
-
-    expect(await screen.findByText('Dana Rojas')).toBeInTheDocument()
-    expect(api.get).toHaveBeenCalledWith('/users')
-    expect(screen.getByText('Leo Mena')).toBeInTheDocument()
-
-    fireEvent.change(screen.getByLabelText('Rol'), { target: { value: 'OPERADOR' } })
-    expect(screen.queryByText('Leo Mena')).not.toBeInTheDocument()
-    expect(screen.getByText('Dana Rojas')).toBeInTheDocument()
-  })
-
-  it('explica que el listado no está disponible si el servidor no lo ofrece', async () => {
-    api.get.mockRejectedValue({ response: { status: 404 } })
-    renderAt('/admin/usuarios')
-
-    expect(await screen.findByText(/El servidor aún no ofrece el listado/)).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  })
-
-  it('avisa cuando no hay usuarios', async () => {
-    api.get.mockResolvedValue({ data: [] })
-    renderAt('/admin/usuarios')
-
-    expect(await screen.findByText('Aún no hay usuarios para mostrar')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /crear usuario/i })).toBeInTheDocument()
-  })
-
-  it('crea un usuario y vuelve a la lista con aviso', async () => {
-    api.post.mockResolvedValue({ data: { token: 'token-de-la-cuenta-nueva' } })
-    renderAt('/admin/usuarios')
-    fireEvent.click(screen.getByRole('link', { name: /crear usuario/i }))
-
-    expect(screen.getByRole('heading', { name: /^crear usuario$/i })).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Ana' } })
-    fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'Mena' } })
-    fireEvent.change(screen.getByLabelText(/correo electrónico/i), {
-      target: { value: 'ana.mena@correo.com' },
-    })
-    fireEvent.change(screen.getByLabelText(/contraseña temporal/i), {
-      target: { value: 'Temporal123' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: /^crear usuario$/i }))
-
-    expect(await screen.findByText(/usuario creado: ana mena/i)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /^usuarios$/i })).toBeInTheDocument()
-    expect(api.post).toHaveBeenCalledWith('/auth/register', expect.objectContaining({
-      email: 'ana.mena@correo.com',
-      firstName: 'Ana',
-      lastName: 'Mena',
-    }))
-  })
 })
