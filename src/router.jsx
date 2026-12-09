@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import ProtectedRoute from './components/ProtectedRoute.jsx'
+import GuestRoute from './components/routing/GuestRoute.jsx'
+import ProtectedRoute from './components/routing/ProtectedRoute.jsx'
 import AdminLayout from './layouts/AdminLayout.jsx'
 import AuthLayout from './layouts/AuthLayout.jsx'
 import MainLayout from './layouts/MainLayout.jsx'
@@ -15,8 +16,6 @@ import UsersList from './pages/Admin/UsersList.jsx'
 import EmailVerification from './pages/Auth/EmailVerification.jsx'
 import Login from './pages/Auth/Login.jsx'
 import Registration from './pages/Auth/Registration.jsx'
-import VerificationResult from './pages/Auth/VerificationResult.jsx'
-import Forbidden from './pages/Forbidden.jsx'
 import Home from './pages/Home.jsx'
 import NotFound from './pages/NotFound.jsx'
 import OperatorAvailability from './pages/Operators/OperatorAvailability.jsx'
@@ -24,6 +23,7 @@ import OperatorDashboard from './pages/Operators/OperatorDashboard.jsx'
 import OperatorExperienceForm from './pages/Operators/OperatorExperienceForm.jsx'
 import OperatorExperiences from './pages/Operators/OperatorExperiences.jsx'
 import OperatorLayout from './pages/Operators/OperatorLayout.jsx'
+import Metricas from './pages/Operators/Metricas.jsx'
 import MyOperatorRequest from './pages/Operators/MyOperatorRequest.jsx'
 import OperatorRequestForm from './pages/Operators/OperatorRequestForm.jsx'
 import OperatorRefundTicket from './pages/Operators/OperatorRefundTicket.jsx'
@@ -42,8 +42,8 @@ import ReservationConfirmation from './pages/Tourist/ReservationConfirmation.jsx
 function AppRoutes() {
   return (
     <Routes>
-      {/* Panel de operador: requiere rol OPERADOR o ADMIN */}
-      {/* <Route element={<ProtectedRoute roles={[Roles.OPERADOR, Roles.ADMIN]} />}>*/ }
+      {/* Panel de operador: solo rol OPERADOR */}
+      <Route element={<ProtectedRoute roles={[Roles.OPERADOR]} />}>
         <Route path="/operador" element={<OperatorLayout />}>
           <Route index element={<OperatorDashboard />} />
           <Route path="experiencias" element={<OperatorExperiences />} />
@@ -56,11 +56,12 @@ function AppRoutes() {
           <Route path="reservas" element={<OperatorReservations />} />
           <Route path="reservas/reembolso/:refundId" element={<OperatorRefundTicket />} />
           <Route path="resenas" element={<OperatorReviews />} />
+          <Route path="metricas" element={<Metricas />} />
           <Route path="configuracion" element={<OperatorSettings />} />
         </Route>
-     {/*</Route>*/} 
+      </Route>
 
-      {/* Panel de administración: requiere rol ADMIN */}
+      {/* Panel de administraciÃ³n: requiere rol ADMIN */}
       <Route element={<ProtectedRoute roles={[Roles.ADMIN]} />}>
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
@@ -81,21 +82,15 @@ function AppRoutes() {
 
       {/* Acceso: carrusel con el logotipo y el formulario a la par */}
       <Route element={<AuthLayout />}>
-        <Route path="/login" element={<Login />} />
-        <Route path="/registro" element={<Registration />} />
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/registro" element={<Registration />} />
+        </Route>
         <Route path="/verify-email" element={<EmailVerification />} />
         <Route path="/registro/verificar" element={<EmailVerification />} />
-        <Route
-          path="/registro/verificacion/aceptada"
-          element={<VerificationResult accepted />}
-        />
-        <Route
-          path="/registro/verificacion/rechazada"
-          element={<VerificationResult accepted={false} />}
-        />
       </Route>
 
-      {/* Rutas públicas y de visitante autenticado unificadas bajo MainLayout */}
+      {/* Rutas pÃºblicas y de visitante autenticado unificadas bajo MainLayout */}
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/experiencias" element={<ExperienceExplorer />} />
@@ -109,7 +104,7 @@ function AppRoutes() {
           element={<Navigate to="/registro" replace />}
         />
 
-        {/* Flujo de reservación y actividad del turista (unificado bajo MainLayout) */}
+        {/* Flujo de reservaciÃ³n y actividad del turista (unificado bajo MainLayout) */}
         <Route element={<ProtectedRoute />}>
           <Route path="/turista/reservar" element={<Reservation />} />
           <Route
@@ -137,7 +132,7 @@ function AppRoutes() {
           />
         </Route>
 
-        {/* Creación o modificación de solicitud de operador: requiere visitante autenticado */}
+        {/* CreaciÃ³n o modificaciÃ³n de solicitud de operador: requiere visitante autenticado */}
         <Route element={<ProtectedRoute roles={[Roles.VISITANTE]} />}>
           <Route
             path="/operador/solicitud/formulario"
@@ -150,7 +145,6 @@ function AppRoutes() {
           <Route path="/perfil" element={<Profile />} />
         </Route>
 
-        <Route path="/sin-permiso" element={<Forbidden />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
@@ -158,3 +152,4 @@ function AppRoutes() {
 }
 
 export default AppRoutes
+

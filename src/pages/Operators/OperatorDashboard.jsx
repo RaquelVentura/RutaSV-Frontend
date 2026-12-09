@@ -1,194 +1,272 @@
-import { useEffect, useMemo, useState } from 'react'
+//PANEL DE RESUMEN OPERADOR
+import OperatorAttendanceCharts from '../../components/operator/OperatorAttendanceCharts.jsx'
+import OperatorReviewKpis from '../../components/operator/OperatorReviewKpis.jsx'
+import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import Pill from '../../components/admin/Pill.jsx'
-import {
-  getMyAvailabilities,
-  getOperatorRefunds,
-  getOperatorReservations,
-} from '../../lib/bookingApi.js'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import { BarChart, ChartCard, DonutChart, LineChart } from '../../components/operator/Charts.jsx'
+import CuposCalendar from '../../components/operator/CuposCalendar.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
 import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
+import { formatCurrency, formatDuration } from '../../lib/formatters.js'
+import { currentLocale } from '../../i18n/index.js'
 import {
-  formatCurrency,
-  formatDateReadable,
-  reservationStatusMeta,
-} from '../../lib/formatters.js'
+  cancellationShare,
+  dayRangeLabel,
+  lastDays,
+  monthlyCumulative,
+  occupancy as computeOccupancy,
+  reservationsByDay,
+} from '../../lib/operatorMetrics.js'
+import { getDisplayName } from '../../lib/userMenu.js'
+
+// Las estadísticas, los gráficos, el calendario y las próximas reservas se muestran en cero:
+// los datos procesados (API de reportes) los conecta otra persona del equipo. Aquí solo se
+// listan las experiencias del operador.
+const noReservations = []
+const noAvailability = []
 
 function OperatorDashboard() {
+  const { t } = useTranslation()
+  const { user } = useAuth()
+  const [showStatistics, setShowStatistics] = useState(true)
+  const [calendarDate, setCalendarDate] = useState('')
   const [experiences, setExperiences] = useState([])
-  const [availabilities, setAvailabilities] = useState([])
-  const [reservations, setReservations] = useState([])
-  const [refunds, setRefunds] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [reviewKpis, setReviewKpis] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
+
+  const handleReviewKpisLoaded = useCallback((loaded) => {
+    setReviewKpis(loaded)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
-    async function load() {
-      setLoading(true)
-      setErrorMessage('')
-      try {
-        const [expRes, availList, resRes, refundList] = await Promise.all([
-          getMyExperiences({ pageNumber: 1, pageSize: 100 }),
-          getMyAvailabilities(),
-          getOperatorReservations({ pageNumber: 1, pageSize: 100 }),
-          getOperatorRefunds(),
-        ])
-        if (cancelled) return
-        setExperiences(expRes?.data ?? [])
-        setAvailabilities(availList ?? [])
-        setReservations(resRes?.data ?? [])
-        setRefunds(refundList ?? [])
-      } catch (error) {
-        if (!cancelled) {
-          setErrorMessage(extractApiError(error, 'No se pudo cargar el resumen del operador.').message)
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    load()
+    getMyExperiences({ pageNumber: 1, pageSize: 100 })
+      .then((response) => {
+        if (!cancelled) setExperiences(response?.data ?? [])
+      })
+      .catch((error) => {
+        if (!cancelled) setErrorMessage(extractApiError(error, t('operatorDashboard.loadError')).message)
+      })
     return () => {
       cancelled = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const stats = useMemo(() => {
-    const published = experiences.filter((e) => e.status === 'PUBLICADA').length
-    const activeReservations = reservations.filter(
-      (r) => r.status === 'PENDIENTE' || r.status === 'CONFIRMADA',
-    ).length
-    const pendingConfirm = reservations.filter((r) => r.status === 'PENDIENTE').length
-    const pendingRefunds = refunds.filter((rf) => rf.status === 'EN_PROCESO').length
-    const revenue = reservations
-      .filter((r) => r.status === 'CONFIRMADA' || r.status === 'COMPLETADA')
-      .reduce((acc, r) => acc + Number(r.total ?? 0), 0)
-    const openSlots = availabilities.filter((a) => a.status === 'ABIERTA').length
+  const week = lastDays(7)
+  const dailyReservations = reservationsByDay(noReservations, week)
+  const dailyRevenue = week.map((day) => ({ label: day.label, value: 0 }))
+  const occupancyData = computeOccupancy(noAvailability)
+  const cancellations = cancellationShare(noReservations)
+  const evolution = monthlyCumulative(noReservations, 6)
+  const monthName = new Intl.DateTimeFormat(currentLocale(), { month: 'long', year: 'numeric' }).format(new Date())
 
-    return {
-      published,
-      totalExperiences: experiences.length,
-      activeReservations,
-      pendingConfirm,
-      pendingRefunds,
-      revenue,
-      openSlots,
-    }
-  }, [experiences, availabilities, reservations, refunds])
+  const ratingValue =
+    reviewKpis?.hasData && reviewKpis.averageRating !== null
+      ? `${reviewKpis.averageRating.toFixed(1)} / 5`
+      : t('common.noData')
+
+  const ratingDetail = reviewKpis?.hasData
+    ? t('operatorDashboard.travelerReviews', { count: reviewKpis.totalReviews })
+    : t('operatorDashboard.noReviews')
+
+  const stats = [
+    { label: t('operatorDashboard.reservations'), value: '0', detail: t('operatorDashboard.reservationsDetail') },
+    { label: t('operatorDashboard.revenue'), value: formatCurrency(0), detail: t('operatorDashboard.revenueDetail') },
+    { label: t('operatorDashboard.occupancy'), value: '0%', detail: t('operatorDashboard.occupancyDetail', { assigned: 0, total: 0 }) },
+    { label: t('operatorDashboard.rating'), value: ratingValue, detail: ratingDetail },
+  ]
+
+  const calendarMonth = { year: new Date().getFullYear(), month: new Date().getMonth() }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7 lg:space-y-9">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand">Panel de operador</p>
-          <h1 className="mt-1 text-3xl font-bold text-ink">Resumen operativo</h1>
-          <p className="mt-1 text-sm text-muted">
-            Métricas en vivo de tus experiencias, sesiones con cupos, reservas y reembolsos.
+          <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t('operatorDashboard.title')}</h1>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            {t('operatorDashboard.greeting', { name: getDisplayName(user) })}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to="/operador/experiencias/nueva"
-            className="rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-dark"
-          >
-            + Nueva experiencia
-          </Link>
-          <Link
-            to="/operador/cupos"
-            className="rounded-full border border-mist bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:border-brand"
-          >
-            Gestionar cupos
-          </Link>
-        </div>
+        <button
+          type="button"
+          aria-expanded={showStatistics}
+          aria-controls="operator-statistics"
+          onClick={() => setShowStatistics((visible) => !visible)}
+          className="rounded-full border border-black/15 bg-white px-4 py-2.5 text-sm font-bold text-brand transition hover:border-brand hover:bg-info-soft"
+        >
+          {showStatistics ? t('operatorDashboard.hideStats') : t('operatorDashboard.showStats')}
+        </button>
       </header>
 
       {errorMessage && (
-        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <FloatingNotice key={errorMessage} tone="error">
           {errorMessage}
-        </div>
+        </FloatingNotice>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-mist bg-surface p-5">
-          <p className="text-xs font-semibold uppercase text-muted">Experiencias publicadas</p>
-          <p className="mt-2 text-3xl font-extrabold text-ink">
-            {loading ? '—' : stats.published}
-            <span className="ml-1 text-sm font-normal text-muted">/ {stats.totalExperiences}</span>
-          </p>
-        </div>
-        <div className="rounded-2xl border border-mist bg-surface p-5">
-          <p className="text-xs font-semibold uppercase text-muted">Reservas activas</p>
-          <p className="mt-2 text-3xl font-extrabold text-ink">
-            {loading ? '—' : stats.activeReservations}
-          </p>
-          <p className="mt-1 text-xs text-muted">{stats.pendingConfirm} pendientes de confirmar</p>
-        </div>
-        <div className="rounded-2xl border border-mist bg-surface p-5">
-          <p className="text-xs font-semibold uppercase text-muted">Sesiones abiertas</p>
-          <p className="mt-2 text-3xl font-extrabold text-ink">
-            {loading ? '—' : stats.openSlots}
-          </p>
-          <p className="mt-1 text-xs text-muted">{stats.pendingRefunds} reembolsos en proceso</p>
-        </div>
-        <div className="rounded-2xl border border-mist bg-surface p-5">
-          <p className="text-xs font-semibold uppercase text-muted">Ingresos confirmados (demo)</p>
-          <p className="mt-2 text-3xl font-extrabold text-brand">
-            {loading ? '—' : formatCurrency(stats.revenue)}
-          </p>
-        </div>
+      <section
+        id="operator-statistics"
+        aria-label={t('operatorDashboard.statsLabel')}
+        hidden={!showStatistics}
+        className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4"
+      >
+        {stats.map((stat) => (
+          <article
+            key={stat.label}
+            className="flex min-h-40 flex-col justify-between rounded-2xl border border-black/10 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-6"
+          >
+            <p className="text-sm font-medium text-muted">{stat.label}</p>
+            <p className="my-4 text-3xl font-extrabold tracking-tight text-ink">{stat.value}</p>
+            <p className="text-xs leading-5 text-muted">{stat.detail}</p>
+          </article>
+        ))}
       </section>
 
-      <section className="rounded-2xl border border-mist bg-surface p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-ink">Reservas recientes</h2>
-          <Link to="/operador/reservas" className="text-sm font-semibold text-brand hover:underline">
-            Ver todas →
+      <section aria-labelledby="operator-calendar-title" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="operator-calendar-title" className="text-lg font-bold text-ink">
+            {t('operatorDashboard.availability')}
+          </h2>
+          <Link to="/operador/cupos" className="text-sm font-semibold text-brand hover:text-brand-dark">
+            {t('operatorDashboard.editSlots')}
           </Link>
         </div>
-
-        {loading ? (
-          <p className="mt-4 text-sm text-muted">Cargando reservas...</p>
-        ) : reservations.length === 0 ? (
-          <p className="mt-4 text-sm text-muted">Todavía no has recibido reservas.</p>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-mist text-xs uppercase text-muted">
-                <tr>
-                  <th className="py-2 pr-4">Código</th>
-                  <th className="py-2 pr-4">Experiencia</th>
-                  <th className="py-2 pr-4">Visitante</th>
-                  <th className="py-2 pr-4">Fecha</th>
-                  <th className="py-2 pr-4">Total</th>
-                  <th className="py-2">Estado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-mist">
-                {reservations.slice(0, 6).map((r) => {
-                  const st = reservationStatusMeta[r.status] ?? { label: r.status, tone: 'neutral' }
-                  return (
-                    <tr key={r.id}>
-                      <td className="py-3 pr-4 font-mono text-xs font-bold text-brand">
-                        {r.reservationCode}
-                      </td>
-                      <td className="py-3 pr-4 font-medium text-ink">{r.experienceTitle}</td>
-                      <td className="py-3 pr-4 text-muted">{r.contactName}</td>
-                      <td className="py-3 pr-4 text-muted">
-                        {formatDateReadable(r.activityDate)} · {r.startTime}
-                      </td>
-                      <td className="py-3 pr-4 font-semibold text-ink">
-                        {formatCurrency(r.total, r.currency)}
-                      </td>
-                      <td className="py-3">
-                        <Pill tone={st.tone}>{st.label}</Pill>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <CuposCalendar
+          rows={noAvailability}
+          selectedDate={calendarDate}
+          onSelect={setCalendarDate}
+          initialMonth={calendarMonth}
+        />
       </section>
+
+      <section aria-labelledby="operator-charts-title" className="space-y-4">
+        <h2 id="operator-charts-title" className="text-lg font-bold capitalize text-ink">
+          {t('operatorDashboard.charts', { month: monthName })}
+        </h2>
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <ChartCard
+            title={t('operatorDashboard.perDay')}
+            subtitle={t('operatorDashboard.perDayText')}
+            badge={dayRangeLabel(week)}
+          >
+            <BarChart data={dailyReservations} label={t('operatorDashboard.perDay')} />
+          </ChartCard>
+          <ChartCard
+            title={t('operatorDashboard.revenuePerDay')}
+            subtitle={t('operatorDashboard.weeklyTotal', { amount: formatCurrency(0) })}
+            badge="USD"
+          >
+            <BarChart data={dailyRevenue} label={t('operatorDashboard.revenuePerDay')} format={(value) => `$${value}`} />
+          </ChartCard>
+          <ChartCard
+            title={t('operatorDashboard.occupancy')}
+            subtitle={t('operatorDashboard.occupancyDetail', { assigned: occupancyData.assigned, total: occupancyData.total })}
+            badge={`${occupancyData.percent}%`}
+          >
+            <DonutChart
+              percent={occupancyData.percent}
+              caption={t('operatorDashboard.occupancyCaption')}
+              items={[
+                { label: t('operatorDashboard.assigned'), value: occupancyData.assigned, color: '#087e9a' },
+                { label: t('operatorDashboard.available'), value: occupancyData.free, color: '#dfe8eb' },
+              ]}
+            />
+          </ChartCard>
+          <div className="md:col-span-2 xl:col-span-2">
+            <ChartCard
+              title={t('operatorDashboard.evolution')}
+              subtitle={t('operatorDashboard.evolutionText')}
+              badge={t('operatorDashboard.history')}
+            >
+              <LineChart data={evolution} label={t('operatorDashboard.evolutionLabel')} />
+            </ChartCard>
+          </div>
+          <ChartCard
+            title={t('operatorDashboard.cancelled')}
+            subtitle={t('operatorDashboard.cancelledText', { canceled: cancellations.canceled, total: cancellations.total })}
+            badge={`${cancellations.percent}%`}
+          >
+            <DonutChart
+              percent={cancellations.percent}
+              caption={t('operatorDashboard.cancelledCaption')}
+              accent="#9a641f"
+              items={[
+                { label: t('operatorDashboard.cancelledItem'), value: cancellations.canceled, color: '#9a641f' },
+                { label: t('operatorDashboard.keptItem'), value: cancellations.kept, color: '#dfe8eb' },
+              ]}
+            />
+          </ChartCard>
+        </div>
+        <OperatorReviewKpis
+          experiences={experiences}
+          onKpisLoaded={handleReviewKpisLoaded}
+        />
+        <OperatorAttendanceCharts />
+      </section>
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <section className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-ink">{t('operatorDashboard.upcoming')}</h2>
+              <p className="mt-1 text-sm text-muted">{t('operatorDashboard.upcomingText')}</p>
+            </div>
+            <Link to="/operador/reservas" className="text-sm font-semibold text-brand hover:text-brand-dark">
+              {t('operatorDashboard.viewHistory')}
+            </Link>
+          </div>
+          <p className="mt-5 rounded-xl border border-dashed border-black/15 p-5 text-sm text-muted">
+            {t('operatorDashboard.noReservations')}
+          </p>
+        </section>
+
+        <section className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-ink">{t('operatorDashboard.myExperiences')}</h2>
+              <p className="mt-1 text-sm text-muted">{t('operatorDashboard.myExperiencesText')}</p>
+            </div>
+            <Link to="/operador/experiencias" className="text-sm font-semibold text-brand hover:text-brand-dark">
+              {t('operatorDashboard.viewAll')}
+            </Link>
+          </div>
+          {experiences.length ? (
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {experiences.slice(0, 2).map((experience) => (
+                <article
+                  key={experience.id}
+                  className="flex min-w-0 items-center gap-4 rounded-xl border border-black/10 bg-canvas p-4"
+                >
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-info-soft text-2xl" aria-hidden="true">
+                    ✨
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-ink">{experience.title}</p>
+                    <p className="mt-1 text-xs leading-5 text-muted">
+                      {experience.municipalityName}, {experience.departmentName} ·{' '}
+                      {t('operatorDashboard.perPerson', { price: formatCurrency(experience.price, experience.currency) })}
+                      {experience.durationMinutes ? ` · ${formatDuration(experience.durationMinutes)}` : ''}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-5 rounded-xl border border-dashed border-black/15 p-5 text-sm text-muted">
+              {t('operatorDashboard.noExperiences')}
+            </p>
+          )}
+          <Link
+            to="/operador/experiencias/nueva"
+            className="mt-5 flex min-h-12 items-center justify-center rounded-xl border border-black/15 px-4 text-sm font-semibold text-brand transition hover:border-brand hover:bg-info-soft"
+          >
+            {t('operatorDashboard.addExperience')}
+          </Link>
+        </section>
+      </div>
     </div>
   )
 }

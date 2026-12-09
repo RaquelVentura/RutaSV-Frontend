@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import PageMessage from '../../components/ui/PageMessage.jsx'
 import { getReservationById } from '../../lib/bookingApi.js'
-import { extractApiError, resolveAssetUrl } from '../../lib/catalogApi.js'
+import { extractApiError } from '../../lib/catalogApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { formatCurrency, formatDateReadable, reservationStatusMeta } from '../../lib/formatters.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import i18n from '../../i18n/index.js'
 
 function ReservationConfirmation() {
+  const { t } = useTranslation()
   const location = useLocation()
   const [searchParams] = useSearchParams()
   const stateReservation = location.state?.reservation || null
@@ -22,7 +28,7 @@ function ReservationConfirmation() {
         if (!cancelled) setReservation(data)
       })
       .catch((err) => {
-        if (!cancelled) setErrorMessage(extractApiError(err, 'No se pudo cargar la reserva.').message)
+        if (!cancelled) setErrorMessage(extractApiError(err, i18n.t('confirmation.loadError')).message)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -35,25 +41,18 @@ function ReservationConfirmation() {
   if (loading) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-16">
-        <div className="h-64 animate-pulse rounded-2xl bg-surface" />
+        <LoadingIndicator label={t('confirmation.loading')} />
       </div>
     )
   }
 
   if (!reservation) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-16 text-center">
-        <h1 className="text-3xl font-bold text-ink">Comprobante no disponible</h1>
-        <p className="mt-2 text-sm text-muted">
-          {errorMessage || 'Puedes revisar todas tus reservas desde tu historial.'}
-        </p>
-        <Link
-          to="/turista/mi-actividad/reservas"
-          className="mt-6 inline-block rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white"
-        >
-          Ir a Mis reservas
-        </Link>
-      </div>
+      <PageMessage
+        title={t('confirmation.unavailable')}
+        description={errorMessage || t('confirmation.unavailableText')}
+        action={{ to: '/turista/mi-actividad/reservas', label: t('confirmation.goBookings') }}
+      />
     )
   }
 
@@ -61,24 +60,24 @@ function ReservationConfirmation() {
   const confirmed = reservation.status !== 'PENDIENTE'
   const firstName = (reservation.contactName || '').split(' ')[0]
   const people = reservation.peopleCount
-  const cover = resolveAssetUrl(reservation.experienceCoverImageUrl)
+  const cover = resolveMediaUrl(reservation.experienceCoverImageUrl)
   const schedule = `${reservation.startTime}${reservation.endTime ? ` – ${reservation.endTime}` : ''}`
 
   const nextSteps = [
     {
       icon: '/icons/turista/mail.svg',
-      title: 'Guarda tu confirmación',
-      text: `Correo de referencia: ${reservation.contactEmail || 'el de tu cuenta'}.`,
+      title: t('confirmation.step1Title'),
+      text: t('confirmation.step1Text', { email: reservation.contactEmail || t('confirmation.yourAccountEmail') }),
     },
     {
       icon: '/icons/turista/map-pin.svg',
-      title: 'Nos vemos allá',
-      text: `${reservation.locationLabel || 'Punto de encuentro'}. Llega con unos minutos de anticipación y tu código de reserva.`,
+      title: t('confirmation.step2Title'),
+      text: t('confirmation.step2Text', { place: reservation.locationLabel || t('confirmation.meetingPoint') }),
     },
     {
       icon: '/icons/turista/backpack.svg',
-      title: 'Prepara lo esencial',
-      text: 'Lleva ropa cómoda, agua y lo que necesites para disfrutar. El operador te enviará los detalles finales si los hay.',
+      title: t('confirmation.step3Title'),
+      text: t('confirmation.step3Text'),
     },
   ]
 
@@ -90,29 +89,29 @@ function ReservationConfirmation() {
             <img src="/icons/turista/check.svg" alt="" className="size-8" />
           </span>
           <span className="rounded-full bg-success-soft px-2.5 py-1.5 text-xs font-semibold text-success">
-            {confirmed ? 'Reserva confirmada' : 'Reserva registrada'}
+            {confirmed ? t('confirmation.confirmed') : t('confirmation.registered')}
           </span>
           <h1 className="text-[28px] font-bold leading-tight text-ink sm:text-[38px]">
-            ¡Tu próxima historia ya tiene fecha!
+            {t('confirmation.title')}
           </h1>
           <p className="text-base text-muted">
-            {firstName ? `${firstName}, tu` : 'Tu'} plan en {reservation.locationLabel || reservation.experienceTitle} está listo.{' '}
-            {confirmed
-              ? 'Guarda estos detalles para tu viaje.'
-              : 'El operador revisará y confirmará tu reserva pronto.'}
+            {firstName
+              ? t('confirmation.readyNamed', { name: firstName, place: reservation.locationLabel || reservation.experienceTitle })
+              : t('confirmation.ready', { place: reservation.locationLabel || reservation.experienceTitle })}{' '}
+            {confirmed ? t('confirmation.keepDetails') : t('confirmation.operatorWillConfirm')}
           </p>
         </header>
 
         <section className="flex flex-col gap-6 rounded-xl border border-mist bg-surface p-5 sm:p-7">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col gap-1.5">
-              <p className="text-xs uppercase text-muted">Código de reserva</p>
+              <p className="text-xs uppercase text-muted">{t('confirmation.code')}</p>
               <p className="break-all text-[22px] font-bold leading-snug text-brand sm:text-[25px]">
                 {reservation.reservationCode}
               </p>
             </div>
             <span className="self-start rounded-full bg-success-soft px-2.5 py-1.5 text-xs font-semibold text-success sm:self-auto">
-              Activa · {statusInfo.label}
+              {t('confirmation.active', { status: statusInfo.label })}
             </span>
           </div>
           <hr className="border-mist" />
@@ -121,7 +120,7 @@ function ReservationConfirmation() {
               <img src={cover} alt="" className="h-[215px] w-full rounded-xl object-cover sm:w-[290px] sm:shrink-0" />
             ) : (
               <div className="grid h-[215px] w-full place-items-center rounded-xl bg-info-soft text-sm font-semibold text-muted sm:w-[290px] sm:shrink-0">
-                Sin foto
+                {t('confirmation.noPhoto')}
               </div>
             )}
             <div className="flex flex-col gap-3 leading-snug">
@@ -129,14 +128,14 @@ function ReservationConfirmation() {
               <p className="text-sm text-muted">{reservation.locationLabel}</p>
               <p className="text-[15px] text-ink">{formatDateReadable(reservation.activityDate)}</p>
               <p className="text-[15px] text-ink">
-                {schedule} · {people} {people === 1 ? 'persona' : 'personas'}
+                {schedule} · {t('common.people', { count: people })}
               </p>
               <p className="text-lg font-bold text-ink">
-                Total: {formatCurrency(reservation.total, reservation.currency)} {reservation.currency || 'USD'}
+                {t('confirmation.total', { amount: formatCurrency(reservation.total, reservation.currency), currency: reservation.currency || 'USD' })}
               </p>
               {reservation.paymentReference && (
                 <p className="text-xs text-muted">
-                  Pago demo · referencia <span className="font-mono">{reservation.paymentReference}</span>
+                  {t('confirmation.demoPayment')} <span className="font-mono">{reservation.paymentReference}</span>
                 </p>
               )}
             </div>
@@ -144,7 +143,7 @@ function ReservationConfirmation() {
         </section>
 
         <section className="flex flex-col gap-5 rounded-xl bg-info-soft p-5 sm:p-7">
-          <h2 className="text-[22px] font-bold leading-snug text-ink sm:text-2xl">Ahora, solo queda disfrutar</h2>
+          <h2 className="text-[22px] font-bold leading-snug text-ink sm:text-2xl">{t('confirmation.enjoy')}</h2>
           <ul className="grid gap-6 md:grid-cols-3 md:gap-7">
             {nextSteps.map((step) => (
               <li key={step.title} className="flex flex-col gap-2.5">
@@ -161,19 +160,19 @@ function ReservationConfirmation() {
             to="/turista/mi-actividad/reservas"
             className="inline-flex h-[50px] items-center justify-center rounded-xl border border-brand bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-dark"
           >
-            Ver Mis Reservas
+            {t('confirmation.viewBookings')}
           </Link>
           <Link
             to="/experiencias"
             className="inline-flex h-[50px] items-center justify-center rounded-xl border border-mist bg-surface px-5 text-[15px] font-semibold text-ink hover:bg-canvas"
           >
-            Seguir explorando
+            {t('confirmation.keepExploring')}
           </Link>
         </div>
 
         {reservation.contactPhone && (
           <p className="text-center text-xs text-muted">
-            ¿Necesitas ayuda con tu reserva? Escríbenos o llama al {reservation.contactPhone}.
+            {t('confirmation.help', { phone: reservation.contactPhone })}
           </p>
         )}
       </div>

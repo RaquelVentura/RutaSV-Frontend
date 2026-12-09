@@ -21,6 +21,8 @@ const sampleExperiences = [
     shortDescription: 'Aprende surf con instructores locales.',
     municipalityName: 'Tamanique',
     departmentName: 'La Libertad',
+    departmentId: 5,
+    categories: [{ id: 3, name: 'Surf' }],
     latitude: 13.4926,
     longitude: -89.3831,
     durationMinutes: 120,
@@ -59,7 +61,14 @@ beforeEach(() => {
   })
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  delete window.matchMedia
+})
+
+function usePhoneScreen() {
+  window.matchMedia = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })
+}
 
 function renderExplorer(path = '/experiencias', isAuthenticated = true) {
   return render(
@@ -78,14 +87,14 @@ describe('Explorar experiencias (integrado con Backend)', () => {
     renderExplorer()
 
     expect(await screen.findByText('Surf al atardecer en El Tunco')).toBeInTheDocument()
-    expect(screen.getByText('1 experiencia disponible')).toBeInTheDocument()
+    expect(screen.getByText('1 experiencia para descubrir')).toBeInTheDocument()
   })
 
   it('envía filtros y ordenamiento a GET /experiences', async () => {
     renderExplorer()
     await screen.findByText('Surf al atardecer en El Tunco')
 
-    fireEvent.change(screen.getByLabelText('Ordenar experiencias'), {
+    fireEvent.change(screen.getByLabelText('Ordenar por'), {
       target: { value: 'price_asc' },
     })
 
@@ -97,6 +106,88 @@ describe('Explorar experiencias (integrado con Backend)', () => {
         }),
       )
     })
+  })
+
+  it('filtra el departamento  por departamento y categoría desde el panel lateral', async () => {
+    renderExplorer()
+    await screen.findByText('Surf al atardecer en El Tunco')
+
+    expect(screen.getByRole('option', { name: 'La Libertad' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'La Libertad' })).not.toBeInTheDocument()
+  })
+
+  it('filtra por categoría desde el panel lateral', async () => {
+    renderExplorer()
+    await screen.findByText('Surf al atardecer en El Tunco')
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Playa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }))
+    expect(await screen.findByText('No encontramos experiencias con esos filtros.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Playa' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Surf' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }))
+    expect(await screen.findByText('Surf al atardecer en El Tunco')).toBeInTheDocument()
+  })
+
+  it('llega filtrado por las categorías indicadas en el enlace', async () => {
+    renderExplorer('/experiencias?categoria=playa')
+
+    expect(await screen.findByText('No encontramos experiencias con esos filtros.')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Playa' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Surf' })).not.toBeChecked()
+  })
+
+  it('muestra las experiencias de cualquiera de las categorías del enlace', async () => {
+    renderExplorer('/experiencias?categoria=surf,playa')
+
+    expect(await screen.findByText('Surf al atardecer en El Tunco')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Surf' })).toBeChecked())
+    expect(screen.getByRole('checkbox', { name: 'Playa' })).toBeChecked()
+  })
+
+  it('en el teléfono filtra al instante con los botones − y +', async () => {
+    usePhoneScreen()
+    renderExplorer()
+    await screen.findByText('Surf al atardecer en El Tunco')
+
+    const people = screen.getByRole('group', { name: 'Personas' })
+    expect(people).toHaveTextContent('2')
+    for (let i = 0; i < 5; i += 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'Más personas' }))
+    }
+    // La experiencia admite hasta 6 personas.
+    expect(people).toHaveTextContent('7')
+    expect(screen.getByText('No encontramos experiencias con esos filtros.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Más precio máximo' }))
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith(
+        '/experiences',
+        expect.objectContaining({ params: expect.objectContaining({ maxPrice: 10 }) }),
+      )
+    })
+  })
+
+  it('en el teléfono las categorías se despliegan en una lista', async () => {
+    usePhoneScreen()
+    renderExplorer()
+    await screen.findByText('Surf al atardecer en El Tunco')
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /categoría: todas/i }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Playa' }))
+    expect(screen.getByRole('button', { name: /categoría: playa/i })).toBeInTheDocument()
+    expect(screen.getByText('No encontramos experiencias con esos filtros.')).toBeInTheDocument()
+  })
+
+  it('cambia entre vista de lista y de mapa', async () => {
+    renderExplorer()
+    await screen.findByText('Surf al atardecer en El Tunco')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Vista en mapa' }))
+    expect(screen.getByRole('application', { name: /mapa de experiencias/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver detalle' })).toHaveAttribute('href', '/experiencias/surf-el-tunco')
   })
 
   it('permite agregar y quitar de favoritos desde la tarjeta', async () => {

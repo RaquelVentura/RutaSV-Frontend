@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import PhotoGallery from '../../components/experience/PhotoGallery.jsx'
+import SlotCalendar from '../../components/experience/SlotCalendar.jsx'
 import LeafletMap from '../../components/map/LeafletMap.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import {
@@ -12,8 +14,10 @@ import {
 import {
   extractApiError,
   getExperienceBySlugOrId,
-  resolveAssetUrl,
 } from '../../lib/catalogApi.js'
+import { categoryLabel } from '../../lib/categorySlug.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
+import { currentLocale } from '../../i18n/index.js'
 import {
   difficultyLabels,
   formatCurrency,
@@ -21,6 +25,8 @@ import {
   formatDuration,
 } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import { getExperienceReviews } from '../../lib/reviewsApi.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const fallbackPhoto =
   'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=75'
@@ -34,6 +40,7 @@ function splitLines(text) {
 }
 
 function ExperienceDetail() {
+  const { t } = useTranslation()
   const { slug } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -41,12 +48,14 @@ function ExperienceDetail() {
 
   const [experience, setExperience] = useState(null)
   const [availabilities, setAvailabilities] = useState([])
+  const [reviews, setReviews] = useState([])
   const [selectedAvailabilityId, setSelectedAvailabilityId] = useState('')
   const [peopleCount, setPeopleCount] = useState(1)
   const [isFavorite, setIsFavorite] = useState(false)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const [shareNotice, setShareNotice] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -65,9 +74,17 @@ function ExperienceDetail() {
         setAvailabilities(slots)
         const firstOpen = slots.find((s) => s.status === 'ABIERTA' && s.availableSpots > 0)
         setSelectedAvailabilityId(firstOpen?.id ?? '')
+
+        getExperienceReviews(exp.id, { pageNumber: 1, pageSize: 10 })
+          .then((res) => {
+            if (!cancelled) setReviews(Array.isArray(res?.data) ? res.data : [])
+          })
+          .catch(() => {
+            if (!cancelled) setReviews([])
+          })
       } catch (error) {
         if (cancelled) return
-        const parsed = extractApiError(error, 'No se pudo cargar esta experiencia.')
+        const parsed = extractApiError(error, t('detail.loadError'))
         if (parsed.status === 404) {
           setNotFound(true)
         } else {
@@ -81,6 +98,8 @@ function ExperienceDetail() {
     return () => {
       cancelled = true
     }
+    // Cambiar de idioma no debe volver a cargar la experiencia.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug])
 
   useEffect(() => {
@@ -113,7 +132,7 @@ function ExperienceDetail() {
   async function handleToggleFavorite() {
     if (!experience) return
     if (!isAuthenticated) {
-      notify.error('Inicia sesión para guardar esta experiencia en favoritos.')
+      notify.error(t('detail.loginForFavorite'))
       navigate('/login', { state: { from: location } })
       return
     }
@@ -121,14 +140,23 @@ function ExperienceDetail() {
       if (effectiveFavorite) {
         await removeFavorite(experience.id)
         setIsFavorite(false)
-        notify.success('Experiencia quitada de favoritos.')
+        notify.success(t('detail.favoriteRemoved'))
       } else {
         await addFavorite(experience.id)
         setIsFavorite(true)
-        notify.success('Experiencia agregada a favoritos.')
+        notify.success(t('detail.favoriteAdded'))
       }
     } catch (error) {
       notify.error(extractApiError(error).message)
+    }
+  }
+
+  async function handleShare() {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setShareNotice(t('common.linkCopied'))
+    } catch {
+      setShareNotice(t('common.linkCopyFailed'))
     }
   }
 
@@ -139,12 +167,12 @@ function ExperienceDetail() {
       return
     }
     if (user && !user.emailVerified) {
-      notify.error('Debes verificar tu correo electrónico antes de reservar (RN-20).')
+      notify.error(t('detail.verifyBeforeBooking'))
       navigate('/verify-email')
       return
     }
     if (!selectedSlot) {
-      notify.error('Selecciona una fecha y horario con cupos disponibles.')
+      notify.error(t('detail.selectSlot'))
       return
     }
 
@@ -159,25 +187,22 @@ function ExperienceDetail() {
 
   if (loading) {
     return (
-      <div className="w-full space-y-6 px-6 py-10">
-        <div className="h-10 w-2/3 animate-pulse rounded-xl bg-surface" />
-        <div className="h-96 animate-pulse rounded-2xl bg-surface" />
-      </div>
+      <LoadingIndicator label={t('detail.loading')} className="min-h-96" />
     )
   }
 
   if (notFound || !experience) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-20 text-center">
-        <h1 className="text-3xl font-bold text-ink">Experiencia no encontrada</h1>
+        <h1 className="text-3xl font-bold text-ink">{t('detail.notFoundTitle')}</h1>
         <p className="mt-2 text-sm text-muted">
-          {errorMessage || 'Esta actividad no existe o ya no se encuentra publicada.'}
+          {errorMessage || t('detail.notFoundText')}
         </p>
         <Link
           to="/experiencias"
           className="mt-6 inline-block rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-dark"
         >
-          Volver al explorador
+          {t('detail.backToExplorer')}
         </Link>
       </div>
     )
@@ -185,7 +210,7 @@ function ExperienceDetail() {
 
   const photos =
     experience.images?.length > 0
-      ? experience.images.map((img) => resolveAssetUrl(img.url) || fallbackPhoto)
+      ? experience.images.map((img) => resolveMediaUrl(img.url) || fallbackPhoto)
       : [fallbackPhoto]
 
   const unitPrice = selectedSlot ? Number(selectedSlot.effectivePrice) : Number(experience.price)
@@ -195,241 +220,312 @@ function ExperienceDetail() {
   const bringList = splitLines(experience.whatToBring)
   const openSlots = availabilities.filter((s) => s.status === 'ABIERTA' && s.availableSpots > 0)
 
+  const spotsByDate = {}
+  for (const slot of openSlots) {
+    const day = String(slot.date).slice(0, 10)
+    spotsByDate[day] = (spotsByDate[day] ?? 0) + Number(slot.availableSpots)
+  }
+  const selectedDate = selectedSlot ? String(selectedSlot.date).slice(0, 10) : ''
+  const daySlots = openSlots.filter((slot) => String(slot.date).slice(0, 10) === selectedDate)
+  const rating = Number(experience.averageRating ?? 0)
+  const outlineButton =
+    'rounded-xl border border-mist bg-surface px-4 py-2 text-sm font-semibold text-ink transition hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-brand'
+
+  function chooseSlot(slot) {
+    setSelectedAvailabilityId(slot.id)
+    setPeopleCount((prev) => Math.min(Math.max(Number(experience.minPeople ?? 1), prev), slot.availableSpots))
+  }
+
+  function chooseDate(day) {
+    const first = openSlots.find((slot) => String(slot.date).slice(0, 10) === day)
+    if (first) chooseSlot(first)
+  }
+
   return (
-    <div className="w-full space-y-10 px-6 py-8">
-      <nav aria-label="Migas de pan" className="text-xs text-muted">
-        <Link to="/" className="hover:text-brand">Inicio</Link>
+    <div className="w-full px-6 pt-6">
+      <nav aria-label={t('detail.breadcrumb')} className="text-xs text-muted">
+        <Link to="/" className="hover:underline">
+          {t('common.home')}
+        </Link>
         {' / '}
-        <Link to="/experiencias" className="hover:text-brand">Experiencias</Link>
-        {' / '}
-        <span className="text-ink">{experience.title}</span>
+        <Link to="/experiencias" className="hover:underline">
+          {t('detail.experiences')}
+        </Link>
+        {experience.departmentName && ` / ${experience.departmentName}`}
+        {experience.municipalityName && ` / ${experience.municipalityName}`}
       </nav>
 
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {experience.categories?.map((cat) => (
-              <span
-                key={cat.id}
-                className="rounded-full bg-info-soft px-3 py-1 text-xs font-semibold text-brand"
-              >
-                {cat.name}
-              </span>
-            ))}
-            {experience.difficulty && (
-              <span className="rounded-full border border-mist px-3 py-1 text-xs font-medium text-muted">
-                Dificultad: {difficultyLabels[experience.difficulty] ?? experience.difficulty}
-              </span>
-            )}
-          </div>
-          <h1 className="text-3xl font-bold text-ink sm:text-4xl">{experience.title}</h1>
-          <p className="text-sm text-muted">
-            {experience.municipalityName}, {experience.departmentName}
-            {experience.durationMinutes ? ` · ${formatDuration(experience.durationMinutes)}` : ''}
-            {' · '}
-            ★ {Number(experience.averageRating ?? 0) > 0 ? Number(experience.averageRating).toFixed(1) : 'Nuevo'}
-            {experience.totalReviews > 0 ? ` (${experience.totalReviews} reseñas)` : ''}
+      <header className="mt-4 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="inline-block rounded-full bg-info-soft px-3 py-1 text-xs font-semibold text-muted">
+            {[
+              experience.categories?.[0]?.name && categoryLabel(experience.categories[0].name),
+              experience.difficulty
+                ? t('detail.difficulty', { level: (difficultyLabels[experience.difficulty] ?? experience.difficulty).toLowerCase() })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · ') || t('detail.localExperience')}
+          </p>
+          <h1 className="mt-3 text-4xl font-extrabold text-ink">{experience.title}</h1>
+          <p className="mt-2 text-sm text-muted">
+            ★ {rating > 0 ? rating.toFixed(1) : t('card.new')}
+            {experience.totalReviews > 0 ? ` · ${t('common.reviews', { count: experience.totalReviews })}` : ''} ·{' '}
+            {experience.municipalityName},{' '}
+            {experience.departmentName}
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={handleToggleFavorite}
-          aria-pressed={effectiveFavorite}
-          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
-            effectiveFavorite
-              ? 'border-danger bg-danger-soft text-danger'
-              : 'border-mist bg-surface text-ink hover:border-brand hover:text-brand'
-          }`}
-        >
-          <span>{effectiveFavorite ? '♥' : '♡'}</span>
-          <span>{effectiveFavorite ? 'Guardado en favoritos' : 'Agregar a favoritos'}</span>
-        </button>
+        <div className="flex items-center gap-3">
+          {shareNotice && (
+            <span role="status" className="text-xs text-muted">
+              {shareNotice}
+            </span>
+          )}
+          <button type="button" onClick={handleToggleFavorite} aria-pressed={effectiveFavorite} className={outlineButton}>
+            {effectiveFavorite ? t('detail.saved') : t('detail.addFavorite')}
+          </button>
+          <button type="button" onClick={handleShare} className={outlineButton}>
+            {t('common.share')}
+          </button>
+        </div>
       </header>
 
-      <PhotoGallery photos={photos} title={experience.title} totalPhotos={photos.length} />
+      <div className="mt-6">
+        <PhotoGallery photos={photos} title={experience.title} totalPhotos={photos.length} />
+      </div>
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-8">
-          <section className="space-y-3">
-            <h2 className="text-xl font-bold text-ink">Acerca de esta experiencia</h2>
-            <p className="text-base font-medium text-ink/90">{experience.shortDescription}</p>
-            <p className="whitespace-pre-line text-sm leading-relaxed text-muted">
-              {experience.description}
-            </p>
-          </section>
+          {experience.company && (
+            <section className="flex flex-wrap items-center justify-between gap-3 border-b border-mist pb-6">
+              <div className="flex items-center gap-4">
+                <span
+                  aria-hidden="true"
+                  className="flex h-14 w-14 items-center justify-center rounded-full bg-success-soft text-xl text-success"
+                >
+                  ≋
+                </span>
+                <div>
+                  <p className="text-lg font-bold text-ink">
+                    {t('detail.host')}{' '}
+                    <Link to={`/empresas/${experience.company.id}`} className="hover:text-brand hover:underline">
+                      {experience.company.tradeName}
+                    </Link>
+                  </p>
+                  <p className="text-sm text-muted">
+                    {experience.autoConfirmation ? t('detail.instantConfirmation') : t('detail.operatorConfirmation')}
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">
+                {t('detail.localOperator')}
+              </span>
+            </section>
+          )}
 
-          <section className="grid gap-4 rounded-2xl border border-mist bg-surface p-5 sm:grid-cols-3">
-            <div>
-              <p className="text-xs font-semibold uppercase text-muted">Duración</p>
-              <p className="mt-1 text-sm font-bold text-ink">
-                {formatDuration(experience.durationMinutes)}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase text-muted">Capacidad</p>
-              <p className="mt-1 text-sm font-bold text-ink">
-                {experience.hasLimitedCapacity
-                  ? `${experience.minPeople} a ${experience.maxPeople} personas`
-                  : `Mínimo ${experience.minPeople} persona(s)`}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase text-muted">Confirmación</p>
-              <p className="mt-1 text-sm font-bold text-ink">
-                {experience.autoConfirmation ? 'Inmediata' : 'Confirmada por el operador'}
-              </p>
-            </div>
+          <ul className="flex flex-wrap gap-x-8 gap-y-2 text-sm font-semibold text-ink">
+            <li>{formatDuration(experience.durationMinutes)}</li>
+            <li>
+              {experience.hasLimitedCapacity && experience.maxPeople
+                ? t('detail.upTo', { count: experience.maxPeople })
+                : t('detail.minimum', { count: experience.minPeople ?? 1 })}
+            </li>
+            {experience.difficulty && <li>{difficultyLabels[experience.difficulty] ?? experience.difficulty}</li>}
+          </ul>
+
+          <section>
+            <h2 className="text-2xl font-bold text-ink">{experience.shortDescription}</h2>
+            <p className="mt-3 whitespace-pre-line text-muted">{experience.description}</p>
           </section>
 
           {(includesList.length > 0 || excludesList.length > 0 || bringList.length > 0) && (
-            <section className="grid gap-6 sm:grid-cols-2">
+            <section className="border-t border-mist pt-8">
+              <h2 className="text-2xl font-bold text-ink">{t('detail.includes')}</h2>
               {includesList.length > 0 && (
-                <div className="rounded-2xl border border-mist bg-surface p-5">
-                  <h3 className="text-base font-bold text-ink">Qué incluye</h3>
-                  <ul className="mt-3 space-y-2 text-sm text-muted">
-                    {includesList.map((item, idx) => (
-                      <li key={idx} className="flex gap-2">
-                        <span className="text-brand">✓</span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <ul className="mt-4 grid gap-3 text-sm text-ink sm:grid-cols-2">
+                  {includesList.map((item, idx) => (
+                    <li key={idx}>✓ {item}</li>
+                  ))}
+                </ul>
               )}
-
               {excludesList.length > 0 && (
-                <div className="rounded-2xl border border-mist bg-surface p-5">
-                  <h3 className="text-base font-bold text-ink">No incluye</h3>
-                  <ul className="mt-3 space-y-2 text-sm text-muted">
-                    {excludesList.map((item, idx) => (
-                      <li key={idx} className="flex gap-2">
-                        <span className="text-danger">✕</span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <p className="mt-4 text-xs text-muted">{t('detail.excludes', { items: excludesList.join(', ') })}</p>
               )}
-
               {bringList.length > 0 && (
-                <div className="rounded-2xl border border-mist bg-surface p-5 sm:col-span-2">
-                  <h3 className="text-base font-bold text-ink">Qué llevar</h3>
-                  <ul className="mt-3 grid gap-2 text-sm text-muted sm:grid-cols-2">
-                    {bringList.map((item, idx) => (
-                      <li key={idx} className="flex gap-2">
-                        <span className="text-brand">•</span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <p className="mt-2 text-xs text-muted">{t('detail.bring', { items: bringList.join(', ') })}</p>
               )}
             </section>
           )}
 
-          <section className="space-y-3">
-            <h2 className="text-xl font-bold text-ink">Punto de encuentro y ubicación</h2>
-            {experience.referenceAddress && (
-              <p className="text-sm text-muted">{experience.referenceAddress}</p>
-            )}
-            <LeafletMap
-              position={{ lat: Number(experience.latitude), lng: Number(experience.longitude) }}
-              label={`Ubicación de ${experience.title}`}
-              className="h-72"
-            />
+          <section className="border-t border-mist pt-8">
+            <h2 className="text-2xl font-bold text-ink">{t('detail.meetingPoint')}</h2>
+            {experience.referenceAddress && <p className="mt-2 text-sm text-muted">{experience.referenceAddress}</p>}
+            <div className="mt-4">
+              <LeafletMap
+                position={{ lat: Number(experience.latitude), lng: Number(experience.longitude) }}
+                label={t('common.locationOf', { name: experience.title })}
+                className="h-72"
+              />
+            </div>
           </section>
 
-          {experience.company && (
-            <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-mist bg-surface p-6">
-              <div>
-                <p className="text-xs font-semibold uppercase text-brand">Operado por</p>
-                <h3 className="mt-1 text-lg font-bold text-ink">{experience.company.tradeName}</h3>
+          <section className="border-t border-mist pt-8">
+            <h2 className="text-2xl font-bold text-ink">{t('detail.beforeBooking')}</h2>
+            <p className="mt-2 text-sm text-muted">{t('detail.cancellation')}</p>
+            {experience.company && (
+              <figure className="mt-5 rounded-2xl border border-mist bg-surface p-6">
+                <p className="text-lg font-bold text-ink">
+                  ★ {rating > 0 ? rating.toFixed(1) : t('card.new')}
+                  {experience.totalReviews > 0 ? ` · ${t('common.reviews', { count: experience.totalReviews })}` : ''}
+                </p>
                 {experience.company.description && (
-                  <p className="mt-1 max-w-xl text-sm text-muted">
-                    {experience.company.description}
-                  </p>
+                  <figcaption className="mt-3 text-sm text-muted">{experience.company.description}</figcaption>
                 )}
-              </div>
-              <Link
-                to={`/empresas/${experience.company.id}`}
-                className="rounded-full border border-brand px-5 py-2.5 text-sm font-semibold text-brand hover:bg-brand hover:text-white"
-              >
-                Ver perfil de empresa
-              </Link>
-            </section>
-          )}
-        </div>
-
-        <aside className="h-fit space-y-5 rounded-2xl border border-mist bg-surface p-6 shadow-sm lg:sticky lg:top-6">
-          <div className="flex items-baseline justify-between">
-            <p className="text-2xl font-extrabold text-ink">
-              {formatCurrency(unitPrice, experience.currency)}
-              <span className="text-sm font-normal text-muted"> / persona</span>
-            </p>
-            {selectedSlot?.specialPrice != null && (
-              <span className="rounded-full bg-info-soft px-2.5 py-1 text-xs font-semibold text-brand">
-                Tarifa especial
-              </span>
+                <Link
+                  to={`/empresas/${experience.company.id}`}
+                  className="mt-4 inline-block rounded-xl border border-brand px-5 py-2.5 text-sm font-semibold text-brand hover:bg-brand hover:text-white"
+                >
+                  {t('detail.companyProfile')}
+                </Link>
+              </figure>
             )}
-          </div>
+          </section>
 
-          <div className="space-y-2">
-            <label className="block text-xs font-bold uppercase tracking-wide text-muted">
-              1. Elige fecha y horario disponible
-            </label>
-            {openSlots.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-mist bg-canvas p-4 text-sm text-muted">
-                El operador aún no ha publicado cupos próximos para esta experiencia.
-              </div>
-            ) : (
-              <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
-                {openSlots.map((slot) => {
-                  const selected = slot.id === selectedAvailabilityId
+          <section aria-labelledby="experience-reviews-heading" className="border-t border-mist pt-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="experience-reviews-heading" className="text-2xl font-bold text-ink">
+                {t('detail.reviewsTitle')}
+              </h2>
+              {experience.totalReviews > 0 && (
+                <span className="text-sm font-semibold text-brand">
+                  ★ {rating.toFixed(1)} · {t('common.reviews', { count: experience.totalReviews })}
+                </span>
+              )}
+            </div>
+
+            {reviews.length > 0 ? (
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                {reviews.map((review) => {
+                  const stars = Math.min(5, Math.max(1, Number(review.rating || 0)))
                   return (
-                    <button
-                      key={slot.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedAvailabilityId(slot.id)
-                        setPeopleCount((prev) =>
-                          Math.min(Math.max(Number(experience.minPeople ?? 1), prev), slot.availableSpots),
-                        )
-                      }}
-                      className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-3 text-left text-sm transition ${
-                        selected
-                          ? 'border-brand bg-info-soft text-ink'
-                          : 'border-mist bg-canvas text-ink hover:border-brand/50'
-                      }`}
+                    <article
+                      key={review.id}
+                      className="flex flex-col rounded-2xl border border-mist bg-surface p-5"
                     >
-                      <div>
-                        <p className="font-semibold">{formatDateReadable(slot.date)}</p>
-                        <p className="text-xs text-muted">
-                          {slot.startTime}
-                          {slot.endTime ? ` – ${slot.endTime}` : ''}
-                        </p>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-ink">{review.visitorName}</p>
+                          {review.createdAt && (
+                            <p className="mt-0.5 text-xs text-muted">
+                              {new Intl.DateTimeFormat(currentLocale(), {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                                timeZone: 'America/El_Salvador',
+                              }).format(new Date(review.createdAt))}
+                            </p>
+                          )}
+                        </div>
+                        <span
+                          className="shrink-0 text-xs font-bold tracking-wide text-amber-600"
+                          aria-label={t('detail.stars', { count: stars })}
+                        >
+                          {'★'.repeat(stars)}
+                          {'☆'.repeat(5 - stars)}
+                        </span>
                       </div>
-                      <div className="text-right">
-                        <p className="font-bold text-brand">
-                          {formatCurrency(slot.effectivePrice, slot.currency)}
-                        </p>
-                        <p className="text-xs text-muted">{slot.availableSpots} cupos</p>
-                      </div>
-                    </button>
+
+                      {review.title && (
+                        <p className="mt-3 text-sm font-semibold text-ink">{review.title}</p>
+                      )}
+                      {review.comment && (
+                        <p className="mt-2 flex-1 text-sm leading-6 text-muted">{review.comment}</p>
+                      )}
+
+                      {review.operatorReply && (
+                        <div className="mt-4 rounded-xl border border-mist bg-canvas p-3 text-xs">
+                          <p className="font-bold text-ink">{t('detail.hostReply')}</p>
+                          <p className="mt-1 text-muted">{review.operatorReply}</p>
+                        </div>
+                      )}
+                    </article>
                   )
                 })}
               </div>
+            ) : (
+              <p className="mt-4 rounded-2xl border border-dashed border-mist bg-canvas px-5 py-6 text-sm text-muted">
+                {t('detail.noReviews')}{' '}
+                <Link to="/turista/mi-actividad/reservas" className="font-semibold text-brand hover:underline">
+                  {t('detail.myReservations')}
+                </Link>
+                .
+              </p>
+            )}
+          </section>
+        </div>
+
+        <aside
+          aria-label={t('detail.bookLabel')}
+          className="h-fit rounded-2xl border border-mist bg-surface p-6 shadow-sm lg:sticky lg:top-6"
+        >
+          <p className="text-3xl font-extrabold text-ink">{formatCurrency(unitPrice, experience.currency)} USD</p>
+          <p className="mt-1 text-sm text-muted">
+            {t('detail.perPerson')}
+            {selectedSlot?.specialPrice != null ? ` · ${t('detail.specialRate')}` : ''}
+          </p>
+
+          <div className="mt-5">
+            <p className="mb-2 text-sm font-semibold text-ink">{t('detail.step1')}</p>
+            {openSlots.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-mist bg-canvas p-4 text-sm text-muted">
+                {t('detail.noSlots')}
+              </div>
+            ) : (
+              <>
+                <SlotCalendar spotsByDate={spotsByDate} selectedDate={selectedDate} onSelect={chooseDate} />
+                {selectedDate && (
+                  <div className="mt-4 space-y-2">
+                    <p className="text-xs font-semibold text-brand" role="status">
+                      {formatDateReadable(selectedDate)}
+                    </p>
+                    {daySlots.map((slot) => (
+                      <button
+                        key={slot.id}
+                        type="button"
+                        onClick={() => chooseSlot(slot)}
+                        aria-pressed={slot.id === selectedAvailabilityId}
+                        className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-3 text-left text-sm transition ${
+                          slot.id === selectedAvailabilityId
+                            ? 'border-brand bg-info-soft text-ink'
+                            : 'border-mist bg-canvas text-ink hover:border-brand/50'
+                        }`}
+                      >
+                        <span className="font-semibold">
+                          {slot.startTime}
+                          {slot.endTime ? ` – ${slot.endTime}` : ''}
+                        </span>
+                        <span className="text-right text-xs text-muted">
+                          <span className="block text-sm font-bold text-brand">
+                            {formatCurrency(slot.effectivePrice, slot.currency)}
+                          </span>
+                          {t('detail.slotSpots', { count: slot.availableSpots })}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </div>
 
-          <div className="space-y-2">
-            <label htmlFor="booking-people" className="block text-xs font-bold uppercase tracking-wide text-muted">
-              2. Cantidad de personas
+          <div className="mt-5 space-y-2">
+            <label htmlFor="booking-people" className="block text-sm font-semibold text-ink">
+              {t('detail.step2')}
             </label>
             <div className="flex items-center justify-between rounded-xl border border-mist bg-canvas px-4 py-2.5">
               <button
                 type="button"
-                aria-label="Reducir personas"
+                aria-label={t('detail.decrease')}
                 disabled={peopleCount <= Number(experience.minPeople ?? 1)}
                 onClick={() => setPeopleCount((c) => Math.max(Number(experience.minPeople ?? 1), c - 1))}
                 className="grid size-8 place-items-center rounded-full border border-mist bg-surface text-base font-bold text-ink disabled:opacity-40"
@@ -437,11 +533,11 @@ function ExperienceDetail() {
                 −
               </button>
               <span id="booking-people" className="text-base font-bold text-ink">
-                {peopleCount} {peopleCount === 1 ? 'persona' : 'personas'}
+                {t('common.people', { count: peopleCount })}
               </span>
               <button
                 type="button"
-                aria-label="Aumentar personas"
+                aria-label={t('detail.increase')}
                 disabled={peopleCount >= maxAllowedPeople}
                 onClick={() => setPeopleCount((c) => Math.min(maxAllowedPeople, c + 1))}
                 className="grid size-8 place-items-center rounded-full border border-mist bg-surface text-base font-bold text-ink disabled:opacity-40"
@@ -451,24 +547,24 @@ function ExperienceDetail() {
             </div>
           </div>
 
-          <div className="space-y-2 border-t border-mist pt-4 text-sm">
+          <dl className="mt-5 space-y-2 border-t border-mist pt-4 text-sm">
             <div className="flex justify-between text-muted">
-              <span>
+              <dt>
                 {formatCurrency(unitPrice, experience.currency)} × {peopleCount}
-              </span>
-              <span>{formatCurrency(totalAmount, experience.currency)}</span>
+              </dt>
+              <dd>{formatCurrency(totalAmount, experience.currency)}</dd>
             </div>
             <div className="flex justify-between text-base font-bold text-ink">
-              <span>Total estimado</span>
-              <span>{formatCurrency(totalAmount, experience.currency)}</span>
+              <dt>{t('detail.total')}</dt>
+              <dd>{formatCurrency(totalAmount, experience.currency)}</dd>
             </div>
-          </div>
+          </dl>
 
           {isAuthenticated && user && !user.emailVerified && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-              Para reservar necesitas tener tu correo verificado.{' '}
+            <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+              {t('detail.verifyNotice')}{' '}
               <Link to="/verify-email" className="font-bold underline">
-                Verificar correo ahora
+                {t('detail.verifyNow')}
               </Link>
             </div>
           )}
@@ -477,15 +573,10 @@ function ExperienceDetail() {
             type="button"
             disabled={openSlots.length === 0 || !selectedSlot}
             onClick={handleProceedToBook}
-            className="w-full rounded-full bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-5 w-full rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isAuthenticated ? 'Continuar a reserva y pago' : 'Inicia sesión para reservar'}
+            {isAuthenticated ? t('detail.continue') : t('detail.loginToBook')}
           </button>
-
-          <p className="text-xs leading-relaxed text-muted">
-            Política de cancelación (hora de El Salvador): reembolso del 100 % con ≥ 48 h de
-            anticipación, 50 % entre 24 h y 48 h, y sin reembolso con menos de 24 h.
-          </p>
         </aside>
       </div>
     </div>

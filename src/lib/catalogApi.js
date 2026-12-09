@@ -1,6 +1,7 @@
 import api from '../config/axios.js'
+import i18n from '../i18n/index.js'
 
-export function extractApiError(error, fallback = 'Ocurrió un error al comunicarse con el servidor.') {
+export function extractApiError(error, fallback = i18n.t('common.serverError')) {
   const data = error?.response?.data
   if (!data) {
     return {
@@ -35,14 +36,6 @@ export function extractApiError(error, fallback = 'Ocurrió un error al comunica
     missingFields,
     fieldErrors,
   }
-}
-
-export function resolveAssetUrl(url) {
-  if (!url) return ''
-  if (/^https?:\/\//i.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
-    return url
-  }
-  return url.startsWith('/') ? url : `/${url}`
 }
 
 export async function getCategories() {

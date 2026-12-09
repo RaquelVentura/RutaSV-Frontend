@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router-dom'
-import Container from '../components/Container.jsx'
-import AdminHeader from '../components/admin/AdminHeader.jsx'
+import Container from '../components/ui/Container.jsx'
+import AdminHeader from '../components/layout/AdminHeader.jsx'
 
 function AdminLayout() {
   return (

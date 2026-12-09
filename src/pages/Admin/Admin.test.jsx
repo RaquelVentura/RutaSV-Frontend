@@ -127,7 +127,7 @@ function renderAt(path) {
 }
 
 describe('Vistas de administrador', () => {
-  it('bloquea el acceso a /admin/solicitudes cuando el usuario es VISITANTE', () => {
+  it('devuelve al inicio al VISITANTE que intenta entrar a /admin/solicitudes', () => {
     const visitorToken = createMockJwt({
       sub: '3f2504e0-4f89-11d3-9a0c-0305e82c3301',
       email: 'visitante@rutasv.com',
@@ -140,7 +140,7 @@ describe('Vistas de administrador', () => {
     localStorage.setItem('token', visitorToken)
 
     renderAt('/admin/solicitudes')
-    expect(screen.getByRole('heading', { name: /sin permiso/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /el salvador se vive, no solo se visita/i })).toBeInTheDocument()
   })
 
   it('muestra el dashboard con resumen, solicitudes pendientes desde el backend y actividad', async () => {
@@ -311,6 +311,10 @@ describe('Vistas de administrador', () => {
       await screen.findByText(/solicitud aprobada\. se envió un correo/i),
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    // Es una notificación flotante: se puede cerrar y no queda como bloque en la página.
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.queryByText(/solicitud aprobada\. se envió un correo/i)).not.toBeInTheDocument()
   })
 
   it('exige un motivo para rechazar y envía POST /operator-requests/:id/review con isApproved=false', async () => {
@@ -374,11 +378,37 @@ describe('Vistas de administrador', () => {
     ).toBeInTheDocument()
   })
 
-  it('no muestra usuarios de ejemplo mientras el backend no los exponga', () => {
+  it('lista las cuentas reales de la API y filtra por rol', async () => {
+    api.get.mockResolvedValue({
+      data: [
+        { id: 'u1', firstName: 'Dana', lastName: 'Rojas', email: 'dana@correo.com', role: 'OPERADOR', status: 'ACTIVO', emailVerified: true, createdAt: '2026-11-10T10:00:00Z' },
+        { id: 'u2', firstName: 'Leo', lastName: 'Mena', email: 'leo@correo.com', role: 'VISITANTE', status: 'PENDIENTE_VERIFICACION', emailVerified: false, createdAt: '2026-11-09T10:00:00Z' },
+      ],
+    })
     renderAt('/admin/usuarios')
 
-    expect(screen.getByText('Aún no hay usuarios para mostrar')).toBeInTheDocument()
-    expect(screen.queryByText('Ana López')).not.toBeInTheDocument()
+    expect(await screen.findByText('Dana Rojas')).toBeInTheDocument()
+    expect(api.get).toHaveBeenCalledWith('/users')
+    expect(screen.getByText('Leo Mena')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Rol'), { target: { value: 'OPERADOR' } })
+    expect(screen.queryByText('Leo Mena')).not.toBeInTheDocument()
+    expect(screen.getByText('Dana Rojas')).toBeInTheDocument()
+  })
+
+  it('explica que el listado no está disponible si el servidor no lo ofrece', async () => {
+    api.get.mockRejectedValue({ response: { status: 404 } })
+    renderAt('/admin/usuarios')
+
+    expect(await screen.findByText(/El servidor aún no ofrece el listado/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('avisa cuando no hay usuarios', async () => {
+    api.get.mockResolvedValue({ data: [] })
+    renderAt('/admin/usuarios')
+
+    expect(await screen.findByText('Aún no hay usuarios para mostrar')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /crear usuario/i })).toBeInTheDocument()
   })
 

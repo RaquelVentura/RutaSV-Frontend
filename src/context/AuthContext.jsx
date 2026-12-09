@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from 'react'
+import { apiUrl } from '../lib/resolveMediaUrl.js'
 
 const roleClaimKey =
   'http://schemas.microsoft.com/ws/2008/06/identity/claims/role'
@@ -158,7 +159,7 @@ export function AuthProvider({ children }) {
       }
 
       try {
-        const response = await fetch('/api/auth/me', {
+        const response = await fetch(apiUrl('/auth/me'), {
           method: 'GET',
           headers: {
             Authorization: `Bearer ${storedToken}`,

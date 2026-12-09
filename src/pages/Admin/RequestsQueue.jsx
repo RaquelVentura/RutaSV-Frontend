@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
-import Avatar from '../../components/admin/Avatar.jsx'
-import FilterSelect from '../../components/admin/FilterSelect.jsx'
-import Notice from '../../components/admin/Notice.jsx'
-import Pagination from '../../components/admin/Pagination.jsx'
-import Pill from '../../components/admin/Pill.jsx'
-import SearchInput from '../../components/admin/SearchInput.jsx'
-import LinkButton from '../../components/LinkButton.jsx'
+import Avatar from '../../components/ui/Avatar.jsx'
+import FilterSelect from '../../components/ui/FilterSelect.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import SearchInput from '../../components/ui/SearchInput.jsx'
+import LinkButton from '../../components/ui/LinkButton.jsx'
 import {
   extractBackendErrorMessage,
   getOperatorRequests,
@@ -14,42 +16,47 @@ import {
   StatusMeta,
 } from '../../lib/operatorRequests.js'
 import useAdminSearch from '../../lib/useAdminSearch.js'
+import i18n from '../../i18n/index.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const allStatuses = 'todos'
 const defaultPageSize = 10
 
-const statusOptions = [
-  { value: OperatorRequestStatus.PENDIENTE, label: 'Estado: Pendientes' },
-  { value: OperatorRequestStatus.APROBADA, label: 'Estado: Aprobadas' },
-  { value: OperatorRequestStatus.RECHAZADA, label: 'Estado: Rechazadas' },
-  { value: OperatorRequestStatus.CANCELADA, label: 'Estado: Canceladas' },
-  { value: allStatuses, label: 'Estado: Todas' },
-]
-
-const sortOptions = [
-  { value: 'recientes', label: 'Antigüedad: más recientes' },
-  { value: 'antiguas', label: 'Antigüedad: más antiguas' },
+const statusValues = [
+  OperatorRequestStatus.PENDIENTE,
+  OperatorRequestStatus.APROBADA,
+  OperatorRequestStatus.RECHAZADA,
+  OperatorRequestStatus.CANCELADA,
 ]
 
 function EmptyQueue({ filtered }) {
+  const { t } = useTranslation()
   return (
-    <div className="rounded-2xl border border-mist bg-surface px-6 py-16 text-center">
-      <p aria-hidden="true" className="text-2xl text-success">
-        ✓
-      </p>
-      <h2 className="mt-3 text-sm font-bold text-ink">
-        {filtered ? 'Ninguna solicitud coincide con tu búsqueda' : 'No hay solicitudes pendientes'}
-      </h2>
-      <p className="mt-1 text-xs text-muted">
-        {filtered
-          ? 'Prueba con otros filtros.'
-          : 'Cuando un usuario envíe una solicitud de operador, aparecerá aquí.'}
-      </p>
-    </div>
+    <EmptyState
+      size="compact"
+      icon={
+        <p aria-hidden="true" className="text-2xl text-success">
+          ✓
+        </p>
+      }
+      title={filtered ? t('requestsQueue.noMatch') : t('requestsQueue.empty')}
+      description={
+        filtered ? t('requestsQueue.tryFilters') : t('requestsQueue.emptyHint')
+      }
+    />
   )
 }
 
 function RequestsQueue() {
+  const { t } = useTranslation()
+  const statusOptions = [
+    ...statusValues.map((value) => ({ value, label: t(`requestsQueue.${value}`) })),
+    { value: allStatuses, label: t('requestsQueue.all') },
+  ]
+  const sortOptions = [
+    { value: 'recientes', label: t('requestsQueue.newest') },
+    { value: 'antiguas', label: t('requestsQueue.oldest') },
+  ]
   const [query, setQuery] = useAdminSearch()
   const [status, setStatus] = useState(OperatorRequestStatus.PENDIENTE)
   const [sort, setSort] = useState('recientes')
@@ -82,10 +89,7 @@ function RequestsQueue() {
       } catch (err) {
         if (active) {
           setError(
-            extractBackendErrorMessage(
-              err,
-              'No se pudieron cargar las solicitudes de operador.',
-            ),
+            extractBackendErrorMessage(err, i18n.t('requestsQueue.loadError')),
           )
         }
       } finally {
@@ -125,20 +129,20 @@ function RequestsQueue() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Solicitudes de operador"
-        subtitle="Revisa las solicitudes de los usuarios que quieren ofrecer experiencias."
+        title={t('requestsQueue.title')}
+        subtitle={t('requestsQueue.subtitle')}
       />
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput
-          label="Buscar solicitudes"
-          placeholder="Buscar por solicitante, correo o negocio"
+          label={t('requestsQueue.search')}
+          placeholder={t('requestsQueue.searchPlaceholder')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="min-w-64 flex-1"
         />
         <FilterSelect
-          label="Estado"
+          label={t('requestsQueue.status')}
           options={statusOptions}
           value={status}
           onChange={(event) => {
@@ -147,33 +151,32 @@ function RequestsQueue() {
           }}
         />
         <FilterSelect
-          label="Antigüedad"
+          label={t('requestsQueue.age')}
           options={sortOptions}
           value={sort}
           onChange={(event) => setSort(event.target.value)}
         />
       </div>
 
-      {error && <Notice tone="warning">{error}</Notice>}
+      {error && (
+        <FloatingNotice key={error} tone="warning">
+          {error}
+        </FloatingNotice>
+      )}
 
       {loading ? (
-        <div
-          role="status"
-          className="rounded-2xl border border-mist bg-surface px-6 py-16 text-center text-sm text-muted"
-        >
-          Cargando solicitudes de operador...
-        </div>
+        <LoadingIndicator label={t('requestsQueue.loading')} />
       ) : requests.length === 0 ? (
         <EmptyQueue filtered={filtered} />
       ) : (
         <>
           <div className="overflow-hidden rounded-2xl border border-mist bg-surface">
             <div className="hidden grid-cols-[1.4fr_1.4fr_1.2fr_1fr_1fr_auto] gap-4 border-b border-mist bg-canvas px-5 py-3 text-xs font-semibold text-muted md:grid">
-              <span>Solicitante</span>
-              <span>Negocio</span>
-              <span>Contacto y dirección</span>
-              <span>Enviada</span>
-              <span>Estado</span>
+              <span>{t('requestsQueue.colApplicant')}</span>
+              <span>{t('requestsQueue.colBusiness')}</span>
+              <span>{t('requestsQueue.colContact')}</span>
+              <span>{t('requestsQueue.colSent')}</span>
+              <span>{t('requestsQueue.status')}</span>
               <span className="w-20" />
             </div>
             <ul className="divide-y divide-mist">
@@ -211,7 +214,7 @@ function RequestsQueue() {
                       variant="outline"
                       className="w-20 px-3 py-1.5 text-xs"
                     >
-                      Revisar
+                      {t('requestsQueue.review')}
                     </LinkButton>
                   </li>
                 )
@@ -222,7 +225,7 @@ function RequestsQueue() {
             currentPage={pagedData.currentPage}
             totalPages={pagedData.totalPages}
             onPageChange={setPageNumber}
-            summary={`Mostrando ${requests.length} de ${pagedData.totalRecords} solicitudes`}
+            summary={t('requestsQueue.showing', { shown: requests.length, total: pagedData.totalRecords })}
           />
         </>
       )}

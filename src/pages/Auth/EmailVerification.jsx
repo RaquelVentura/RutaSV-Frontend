@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import api from '../../config/axios'
 import { useAuth } from '../../context/AuthContext.jsx'
 
@@ -41,6 +43,7 @@ function getApiErrorMessage(error, fallbackMessage) {
 }
 
 export default function EmailVerification() {
+  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -60,7 +63,7 @@ export default function EmailVerification() {
     const trimmedToken = token.trim()
     if (!trimmedToken) {
       setSuccessMessage('')
-      setErrorMessage('Ingresa el token de verificación.')
+      setErrorMessage(t('auth.verify.tokenRequired'))
       return
     }
 
@@ -74,7 +77,7 @@ export default function EmailVerification() {
       })
 
       const message =
-        response?.data?.message || 'Correo electrónico verificado exitosamente.'
+        response?.data?.message || t('auth.verify.success')
 
       markEmailAsVerified(response?.data?.token)
       setSuccessMessage(message)
@@ -83,7 +86,7 @@ export default function EmailVerification() {
       setErrorMessage(
         getApiErrorMessage(
           error,
-          'No se pudo verificar el correo electrónico. Verifica que el token sea válido.',
+          t('auth.verify.failed'),
         ),
       )
     } finally {
@@ -102,13 +105,13 @@ export default function EmailVerification() {
 
       const message =
         response?.data?.message ||
-        'Se ha enviado un nuevo correo de verificación.'
+        t('auth.verify.resent')
       setSuccessMessage(message)
     } catch (error) {
       setErrorMessage(
         getApiErrorMessage(
           error,
-          'No se pudo reenviar el correo de verificación. Inténtalo de nuevo.',
+          t('auth.verify.resendFailed'),
         ),
       )
     } finally {
@@ -126,27 +129,24 @@ export default function EmailVerification() {
           ✉
         </div>
         <h1 className="mt-5 text-2xl font-bold text-stone-900">
-          Verifica tu correo
+          {t('auth.verify.title')}
         </h1>
         <p className="mt-2 text-sm text-stone-600">
           {userEmail ? (
             <>
-              Ingresa el token de verificación enviado a{' '}
+              {t('auth.verify.textWithEmail')}{' '}
               <strong>{userEmail}</strong>.
             </>
           ) : (
-            'Ingresa el token de verificación que enviamos a tu correo electrónico.'
+            t('auth.verify.text')
           )}
         </p>
       </div>
 
       {errorMessage && (
-        <div
-          role="alert"
-          className="mt-6 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-        >
+        <FloatingNotice key={errorMessage} tone="error">
           {errorMessage}
-        </div>
+        </FloatingNotice>
       )}
 
       {successMessage && (
@@ -164,7 +164,7 @@ export default function EmailVerification() {
             htmlFor="verification-token"
             className="mb-1.5 block text-sm font-medium text-stone-700"
           >
-            Token de verificación
+            {t('auth.verify.label')}
           </label>
           <input
             id="verification-token"
@@ -172,7 +172,7 @@ export default function EmailVerification() {
             type="text"
             value={token}
             disabled={isLoading}
-            placeholder="Ingresa o pega tu token de verificación"
+            placeholder={t('auth.verify.placeholder')}
             aria-invalid={Boolean(errorMessage)}
             onChange={(event) => {
               setToken(event.target.value)
@@ -191,7 +191,7 @@ export default function EmailVerification() {
           disabled={isLoading}
           className="w-full rounded-xl bg-[#087E9A] px-4 py-3 text-sm font-semibold text-white transition hover:bg-cyan-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isLoading ? 'Procesando...' : 'Verificar'}
+          {isLoading ? t('auth.verify.processing') : t('auth.verify.submit')}
         </button>
 
         <button
@@ -200,14 +200,14 @@ export default function EmailVerification() {
           onClick={handleResendEmail}
           className="w-full rounded-xl border border-[#087E9A] bg-white px-4 py-3 text-sm font-semibold text-[#087E9A] transition hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Reenviar correo
+          {t('auth.verify.resend')}
         </button>
 
         <Link
           to="/"
           className="block w-full py-2 text-center text-sm font-medium text-stone-600 hover:text-[#087E9A] hover:underline"
         >
-          Volver al inicio
+          {t('auth.verify.backHome')}
         </Link>
       </form>
     </section>

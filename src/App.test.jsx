@@ -157,18 +157,20 @@ describe('App — Integración end-to-end (rutas, turista, operador y admin)', (
   it('protege /operador para VISITANTE y permite acceso a OPERADOR mostrando métricas reales', async () => {
     setSession('VISITANTE')
     renderApp('/operador')
-    expect(screen.getByRole('heading', { name: /sin permiso/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /el salvador se vive, no solo se visita/i })).toBeInTheDocument()
 
     cleanup()
     setSession('OPERADOR')
     renderApp('/operador')
-    expect(await screen.findByRole('heading', { name: /resumen operativo/i })).toBeInTheDocument()
-    expect(await screen.findByText('RSV-2026-ABC123')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Resumen', level: 1 })).toBeInTheDocument()
+    // El resumen muestra las estadísticas en cero hasta que se conecte la API de reportes.
+    expect(await screen.findByText('Aún no tienes reservas registradas.')).toBeInTheDocument()
+    expect(screen.getByText('0 confirmadas · 0 pendientes · 0 canceladas')).toBeInTheDocument()
   })
 
   it('redirige /turista/explorar al explorador unificado bajo MainLayout', async () => {
     renderApp('/turista/explorar')
-    expect(await screen.findByRole('heading', { name: /experiencias turísticas/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /sal de la rutina/i })).toBeInTheDocument()
     expect(await screen.findByText('Surf al atardecer en El Tunco')).toBeInTheDocument()
   })
 
@@ -210,7 +212,30 @@ describe('App — Integración end-to-end (rutas, turista, operador y admin)', (
     setSession('ADMIN')
     renderApp('/admin/experiencias')
     expect(await screen.findByText('Surf al atardecer en El Tunco')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Moderar' })).toHaveAttribute('href', '/admin/experiencias/exp-1')
+    // Cada tarjeta es un enlace a su detalle de moderación.
+    expect(screen.getByRole('link', { name: /Surf al atardecer en El Tunco/ })).toHaveAttribute(
+      'href',
+      '/admin/experiencias/exp-1',
+    )
+  })
+
+  it('devuelve al admin a su inicio si intenta entrar al panel de operador', () => {
+    setSession('ADMIN')
+    renderApp('/operador/cupos')
+    expect(screen.getByRole('heading', { name: /hola, administrador/i })).toBeInTheDocument()
+  })
+
+  it('no muestra el inicio de sesión ni el registro a quien ya tiene sesión', async () => {
+    setSession('OPERADOR')
+    renderApp('/login')
+    expect(await screen.findByRole('heading', { name: 'Resumen', level: 1 })).toBeInTheDocument()
+
+    cleanup()
+    setSession('VISITANTE')
+    renderApp('/registro')
+    expect(
+      screen.getByRole('heading', { name: /el salvador se vive, no solo se visita/i }),
+    ).toBeInTheDocument()
   })
 
   it('muestra página 404 para rutas desconocidas', () => {

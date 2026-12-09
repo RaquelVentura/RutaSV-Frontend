@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import i18n from '../../i18n/index.js'
+import { categoryLabel } from '../../lib/categorySlug.js'
+import Input from '../../components/forms/Input.jsx'
+import Select from '../../components/forms/Select.jsx'
+import Textarea from '../../components/forms/Textarea.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import LeafletMap from '../../components/map/LeafletMap.jsx'
 import {
   createExperience,
@@ -9,12 +16,13 @@ import {
   getExperienceBySlugOrId,
   getMunicipalities,
   publishExperience,
-  resolveAssetUrl,
   updateExperience,
   uploadExperienceImage,
 } from '../../lib/catalogApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { isInsideElSalvador } from '../../lib/geoBounds.js'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const maxPhotos = 8
 const maxPhotoBytes = 5 * 1024 * 1024
@@ -45,6 +53,7 @@ const emptyForm = {
 }
 
 function OperatorExperienceForm() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const editId = searchParams.get('editar') || ''
@@ -120,7 +129,7 @@ function OperatorExperienceForm() {
         }
       } catch (error) {
         if (!cancelled) {
-          setErrorBanner(extractApiError(error, 'No se pudo cargar el formulario de experiencia.').message)
+          setErrorBanner(extractApiError(error, i18n.t('experienceForm.loadError')).message)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -169,7 +178,7 @@ function OperatorExperienceForm() {
     if (files.length === 0) return
 
     if (images.length + files.length > maxPhotos) {
-      notify.error(`Puedes subir un máximo de ${maxPhotos} fotografías.`)
+      notify.error(t('experienceForm.maxPhotos', { count: maxPhotos }))
       return
     }
 
@@ -179,10 +188,10 @@ function OperatorExperienceForm() {
       const uploaded = []
       for (const file of files) {
         if (file.size > maxPhotoBytes) {
-          throw new Error(`"${file.name}" supera el límite de 5 MB.`)
+          throw new Error(t('experienceForm.tooBig', { name: file.name }))
         }
         if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-          throw new Error(`"${file.name}" debe ser JPG, PNG o WEBP.`)
+          throw new Error(t('experienceForm.badType', { name: file.name }))
         }
         const res = await uploadExperienceImage(file)
         uploaded.push({
@@ -203,9 +212,9 @@ function OperatorExperienceForm() {
         }
         return merged
       })
-      notify.success(`${uploaded.length} foto(s) subida(s) correctamente.`)
+      notify.success(t('experienceForm.uploaded', { count: uploaded.length }))
     } catch (error) {
-      notify.error(extractApiError(error, error?.message || 'Error al subir fotografía.').message)
+      notify.error(extractApiError(error, error?.message || t('experienceForm.uploadError')).message)
     } finally {
       setUploading(false)
     }
@@ -237,14 +246,14 @@ function OperatorExperienceForm() {
     const hasCoverPhoto = images.length >= 1 && images.some((i) => i.isCover)
 
     return [
-      { label: 'Título y resumen comercial', ok: Boolean(form.title.trim() && form.shortDescription.trim()) },
-      { label: 'Descripción detallada (mínimo 20 caracteres)', ok: form.description.trim().length >= 20 },
-      { label: 'Al menos una categoría seleccionada', ok: form.categoryIds.length >= 1 },
-      { label: 'Municipio y ubicación dentro de El Salvador', ok: Boolean(form.municipalityId) && insideSv },
-      { label: 'Precio y capacidad configurados correctamente', ok: priceValid && capacityValid },
-      { label: 'Al menos 1 fotografía con portada (máx. 8, 5 MB c/u)', ok: hasCoverPhoto },
+      { label: t('experienceForm.checkTitle'), ok: Boolean(form.title.trim() && form.shortDescription.trim()) },
+      { label: t('experienceForm.checkDescription'), ok: form.description.trim().length >= 20 },
+      { label: t('experienceForm.checkCategory'), ok: form.categoryIds.length >= 1 },
+      { label: t('experienceForm.checkLocation'), ok: Boolean(form.municipalityId) && insideSv },
+      { label: t('experienceForm.checkPrice'), ok: priceValid && capacityValid },
+      { label: t('experienceForm.checkPhoto'), ok: hasCoverPhoto },
     ]
-  }, [form, images])
+  }, [form, images, t])
 
   const readyToPublish = checklist.every((item) => item.ok)
 
@@ -253,11 +262,11 @@ function OperatorExperienceForm() {
     setMissingFields([])
 
     if (!form.title.trim() || !form.shortDescription.trim() || !form.description.trim()) {
-      setErrorBanner('Completa título, descripción corta y descripción detallada.')
+      setErrorBanner(t('experienceForm.requiredText'))
       return
     }
     if (!form.municipalityId) {
-      setErrorBanner('Selecciona un departamento y un municipio.')
+      setErrorBanner(t('experienceForm.requiredPlace'))
       return
     }
 
@@ -300,14 +309,14 @@ function OperatorExperienceForm() {
         if (publishNow && updated.status !== 'PUBLICADA') {
           await publishExperience(updated.id)
         }
-        notify.success(publishNow ? 'Experiencia actualizada y publicada.' : 'Cambios guardados.')
+        notify.success(publishNow ? t('experienceForm.updatedPublished') : t('experienceForm.changesSaved'))
       } else {
         await createExperience({ ...payload, publishImmediately: publishNow })
-        notify.success(publishNow ? 'Experiencia publicada en el catálogo.' : 'Borrador guardado.')
+        notify.success(publishNow ? t('experienceForm.published') : t('experienceForm.draftSaved'))
       }
       navigate('/operador/experiencias')
     } catch (error) {
-      const parsed = extractApiError(error, 'No se pudo guardar la experiencia.')
+      const parsed = extractApiError(error, t('experienceForm.saveError'))
       setErrorBanner(parsed.message)
       setMissingFields(parsed.missingFields)
     } finally {
@@ -316,7 +325,7 @@ function OperatorExperienceForm() {
   }
 
   if (loading) {
-    return <div className="h-96 animate-pulse rounded-2xl bg-surface" />
+    return <LoadingIndicator label={t('experienceForm.loading')} />
   }
 
   return (
@@ -324,16 +333,16 @@ function OperatorExperienceForm() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <Link to="/operador/experiencias" className="text-xs font-semibold text-brand hover:underline">
-            ← Volver a Mis experiencias
+            {t('experienceForm.back')}
           </Link>
           <h1 className="mt-1 text-3xl font-bold text-ink">
-            {isEditing ? 'Editar experiencia' : 'Nueva experiencia turística'}
+            {isEditing ? t('experienceForm.editTitle') : t('experienceForm.newTitle')}
           </h1>
         </div>
       </header>
 
       {errorBanner && (
-        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <FloatingNotice key={errorBanner} tone="error">
           <p className="font-semibold">{errorBanner}</p>
           {missingFields.length > 0 && (
             <ul className="mt-2 list-disc pl-5 text-xs">
@@ -342,60 +351,60 @@ function OperatorExperienceForm() {
               ))}
             </ul>
           )}
-        </div>
+        </FloatingNotice>
       )}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
           {/* Información general */}
           <section className="space-y-4 rounded-2xl border border-mist bg-surface p-6">
-            <h2 className="text-lg font-bold text-ink">1. Información principal</h2>
+            <h2 className="text-lg font-bold text-ink">{t('experienceForm.section1')}</h2>
             <div>
               <label htmlFor="exp-title" className="mb-1 block text-xs font-semibold text-muted">
-                Título de la experiencia *
+                {t('experienceForm.title')}
               </label>
-              <input
+              <Input
                 id="exp-title"
                 type="text"
                 maxLength={150}
                 value={form.title}
                 onChange={(e) => handleFieldChange('title', e.target.value)}
-                placeholder="Ej. Clase de surf al atardecer en Playa El Tunco"
-                className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+                placeholder={t('experienceForm.titlePlaceholder')}
+               
               />
             </div>
 
             <div>
               <label htmlFor="exp-short" className="mb-1 block text-xs font-semibold text-muted">
-                Descripción corta (máx. 300 caracteres) *
+                {t('experienceForm.short')}
               </label>
-              <input
+              <Input
                 id="exp-short"
                 type="text"
                 maxLength={300}
                 value={form.shortDescription}
                 onChange={(e) => handleFieldChange('shortDescription', e.target.value)}
-                placeholder="Resumen atractivo que aparece en las tarjetas del catálogo"
-                className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+                placeholder={t('experienceForm.shortPlaceholder')}
+               
               />
             </div>
 
             <div>
               <label htmlFor="exp-desc" className="mb-1 block text-xs font-semibold text-muted">
-                Descripción detallada (mín. 20 caracteres para publicar) *
+                {t('experienceForm.description')}
               </label>
               <textarea
                 id="exp-desc"
                 rows={4}
                 value={form.description}
                 onChange={(e) => handleFieldChange('description', e.target.value)}
-                placeholder="Cuenta el itinerario, puntos destacados y qué hace única esta experiencia..."
+                placeholder={t('experienceForm.descriptionPlaceholder')}
                 className="w-full rounded-xl border border-mist bg-canvas p-3.5 text-sm text-ink"
               />
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-semibold text-muted">Categorías *</p>
+              <p className="mb-2 text-xs font-semibold text-muted">{t('experienceForm.categories')}</p>
               <div className="flex flex-wrap gap-2">
                 {categories.map((cat) => {
                   const active = form.categoryIds.includes(cat.id)
@@ -410,7 +419,7 @@ function OperatorExperienceForm() {
                           : 'border border-mist bg-canvas text-ink hover:border-brand'
                       }`}
                     >
-                      {cat.name}
+                      {categoryLabel(cat.name)}
                     </button>
                   )
                 })}
@@ -420,41 +429,41 @@ function OperatorExperienceForm() {
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label htmlFor="exp-includes" className="mb-1 block text-xs font-semibold text-muted">
-                  Qué incluye
+                  {t('experienceForm.includes')}
                 </label>
-                <textarea
+                <Textarea size="xs"
                   id="exp-includes"
                   rows={3}
                   value={form.includes}
                   onChange={(e) => handleFieldChange('includes', e.target.value)}
-                  placeholder="Un elemento por línea"
-                  className="w-full rounded-xl border border-mist bg-canvas p-3 text-xs text-ink"
+                  placeholder={t('experienceForm.perLine')}
+                 
                 />
               </div>
               <div>
                 <label htmlFor="exp-excludes" className="mb-1 block text-xs font-semibold text-muted">
-                  No incluye
+                  {t('experienceForm.excludes')}
                 </label>
-                <textarea
+                <Textarea size="xs"
                   id="exp-excludes"
                   rows={3}
                   value={form.excludes}
                   onChange={(e) => handleFieldChange('excludes', e.target.value)}
-                  placeholder="Un elemento por línea"
-                  className="w-full rounded-xl border border-mist bg-canvas p-3 text-xs text-ink"
+                  placeholder={t('experienceForm.perLine')}
+                 
                 />
               </div>
               <div>
                 <label htmlFor="exp-bring" className="mb-1 block text-xs font-semibold text-muted">
-                  Qué llevar
+                  {t('experienceForm.bring')}
                 </label>
-                <textarea
+                <Textarea size="xs"
                   id="exp-bring"
                   rows={3}
                   value={form.whatToBring}
                   onChange={(e) => handleFieldChange('whatToBring', e.target.value)}
-                  placeholder="Bloqueador, agua, calzado cómodo..."
-                  className="w-full rounded-xl border border-mist bg-canvas p-3 text-xs text-ink"
+                  placeholder={t('experienceForm.bringPlaceholder')}
+                 
                 />
               </div>
             </div>
@@ -462,61 +471,61 @@ function OperatorExperienceForm() {
 
           {/* Precio, capacidad y logística */}
           <section className="space-y-4 rounded-2xl border border-mist bg-surface p-6">
-            <h2 className="text-lg font-bold text-ink">2. Precio, cupos y logística</h2>
+            <h2 className="text-lg font-bold text-ink">{t('experienceForm.section2')}</h2>
             <div className="grid gap-4 sm:grid-cols-4">
               <div>
                 <label htmlFor="exp-price" className="mb-1 block text-xs font-semibold text-muted">
-                  Precio USD *
+                  {t('experienceForm.price')}
                 </label>
-                <input
+                <Input size="sm"
                   id="exp-price"
                   type="number"
                   min="0"
                   step="0.01"
                   value={form.price}
                   onChange={(e) => handleFieldChange('price', e.target.value)}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
               <div>
                 <label htmlFor="exp-duration" className="mb-1 block text-xs font-semibold text-muted">
-                  Duración (min)
+                  {t('experienceForm.duration')}
                 </label>
-                <input
+                <Input size="sm"
                   id="exp-duration"
                   type="number"
                   min="15"
                   value={form.durationMinutes}
                   onChange={(e) => handleFieldChange('durationMinutes', e.target.value)}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
               <div>
                 <label htmlFor="exp-difficulty" className="mb-1 block text-xs font-semibold text-muted">
-                  Dificultad
+                  {t('experienceForm.difficulty')}
                 </label>
-                <select
+                <Select size="sm"
                   id="exp-difficulty"
                   value={form.difficulty}
                   onChange={(e) => handleFieldChange('difficulty', e.target.value)}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 >
-                  <option value="">No aplica</option>
-                  <option value="FACIL">Fácil</option>
-                  <option value="MODERADA">Moderada</option>
-                  <option value="DIFICIL">Difícil</option>
-                </select>
+                  <option value="">{t('experienceForm.notApplicable')}</option>
+                  <option value="FACIL">{t('difficulty.FACIL')}</option>
+                  <option value="MODERADA">{t('difficulty.MODERADA')}</option>
+                  <option value="DIFICIL">{t('difficulty.DIFICIL')}</option>
+                </Select>
               </div>
               <div>
                 <label htmlFor="exp-lang" className="mb-1 block text-xs font-semibold text-muted">
-                  Idioma
+                  {t('experienceForm.language')}
                 </label>
-                <input
+                <Input size="sm"
                   id="exp-lang"
                   type="text"
                   value={form.serviceLanguage}
                   onChange={(e) => handleFieldChange('serviceLanguage', e.target.value)}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
             </div>
@@ -524,20 +533,20 @@ function OperatorExperienceForm() {
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label htmlFor="exp-min" className="mb-1 block text-xs font-semibold text-muted">
-                  Mínimo de personas *
+                  {t('experienceForm.minPeople')}
                 </label>
-                <input
+                <Input size="sm"
                   id="exp-min"
                   type="number"
                   min="1"
                   value={form.minPeople}
                   onChange={(e) => handleFieldChange('minPeople', e.target.value)}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                 
                 />
               </div>
               <div>
                 <label htmlFor="exp-max" className="mb-1 block text-xs font-semibold text-muted">
-                  Máximo de personas
+                  {t('experienceForm.maxPeople')}
                 </label>
                 <input
                   id="exp-max"
@@ -551,16 +560,16 @@ function OperatorExperienceForm() {
               </div>
               <div>
                 <label htmlFor="exp-age" className="mb-1 block text-xs font-semibold text-muted">
-                  Edad mínima
+                  {t('experienceForm.minAge')}
                 </label>
-                <input
+                <Input size="sm"
                   id="exp-age"
                   type="number"
                   min="0"
                   value={form.minAge}
                   onChange={(e) => handleFieldChange('minAge', e.target.value)}
-                  placeholder="Opcional"
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink"
+                  placeholder={t('experienceForm.optional')}
+                 
                 />
               </div>
             </div>
@@ -572,7 +581,7 @@ function OperatorExperienceForm() {
                   checked={form.hasLimitedCapacity}
                   onChange={(e) => handleFieldChange('hasLimitedCapacity', e.target.checked)}
                 />
-                Cupo limitado por reserva
+                {t('experienceForm.limited')}
               </label>
               <label className="flex items-center gap-2 font-medium text-ink">
                 <input
@@ -580,36 +589,36 @@ function OperatorExperienceForm() {
                   checked={form.autoConfirmation}
                   onChange={(e) => handleFieldChange('autoConfirmation', e.target.checked)}
                 />
-                Confirmación automática al reservar (RF-O09)
+                {t('experienceForm.autoConfirm')}
               </label>
             </div>
           </section>
 
           {/* Ubicación */}
           <section className="space-y-4 rounded-2xl border border-mist bg-surface p-6">
-            <h2 className="text-lg font-bold text-ink">3. Ubicación en El Salvador</h2>
+            <h2 className="text-lg font-bold text-ink">{t('experienceForm.section3')}</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="exp-dept" className="mb-1 block text-xs font-semibold text-muted">
-                  Departamento *
+                  {t('experienceForm.department')}
                 </label>
-                <select
+                <Select
                   id="exp-dept"
                   value={form.departmentId}
                   onChange={(e) => handleDepartmentChange(e.target.value)}
-                  className="w-full rounded-xl border border-mist bg-canvas px-3 py-2.5 text-sm text-ink"
+                 
                 >
-                  <option value="">Selecciona un departamento</option>
+                  <option value="">{t('experienceForm.chooseDepartment')}</option>
                   {departments.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label htmlFor="exp-muni" className="mb-1 block text-xs font-semibold text-muted">
-                  Municipio *
+                  {t('experienceForm.municipality')}
                 </label>
                 <select
                   id="exp-muni"
@@ -618,7 +627,7 @@ function OperatorExperienceForm() {
                   disabled={municipalities.length === 0}
                   className="w-full rounded-xl border border-mist bg-canvas px-3 py-2.5 text-sm text-ink disabled:opacity-50"
                 >
-                  <option value="">Selecciona un municipio</option>
+                  <option value="">{t('experienceForm.chooseMunicipality')}</option>
                   {municipalities.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
@@ -630,23 +639,25 @@ function OperatorExperienceForm() {
 
             <div>
               <label htmlFor="exp-address" className="mb-1 block text-xs font-semibold text-muted">
-                Dirección de referencia / punto de encuentro
+                {t('experienceForm.address')}
               </label>
-              <input
+              <Input
                 id="exp-address"
                 type="text"
                 maxLength={300}
                 value={form.referenceAddress}
                 onChange={(e) => handleFieldChange('referenceAddress', e.target.value)}
-                placeholder="Ej. Calle principal de Playa El Tunco, frente al malecón"
-                className="w-full rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm text-ink"
+                placeholder={t('experienceForm.addressPlaceholder')}
+               
               />
             </div>
 
             <div className="space-y-2">
               <p className="text-xs text-muted">
-                Haz clic en el mapa o arrastra el pin para fijar el punto exacto ({Number(form.latitude).toFixed(5)},{' '}
-                {Number(form.longitude).toFixed(5)}).
+                {t('experienceForm.mapHelp', {
+                  lat: Number(form.latitude).toFixed(5),
+                  lng: Number(form.longitude).toFixed(5),
+                })}
               </p>
               <LeafletMap
                 position={{ lat: Number(form.latitude), lng: Number(form.longitude) }}
@@ -657,7 +668,7 @@ function OperatorExperienceForm() {
                     longitude: Number(pos.lng.toFixed(6)),
                   }))
                 }
-                label="Selector de ubicación de la experiencia"
+                label={t('experienceForm.mapLabel')}
                 className="h-72"
               />
             </div>
@@ -667,13 +678,13 @@ function OperatorExperienceForm() {
           <section className="space-y-4 rounded-2xl border border-mist bg-surface p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-bold text-ink">4. Galería de fotografías</h2>
+                <h2 className="text-lg font-bold text-ink">{t('experienceForm.section4')}</h2>
                 <p className="text-xs text-muted">
-                  Mínimo 1 foto con portada para publicar, máximo {maxPhotos} fotos (JPG, PNG o WEBP, hasta 5 MB c/u).
+                  {t('experienceForm.galleryHelp', { count: maxPhotos })}
                 </p>
               </div>
               <label className="cursor-pointer rounded-full bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark">
-                {uploading ? 'Subiendo...' : '+ Subir fotos'}
+                {uploading ? t('experienceForm.uploading') : t('experienceForm.upload')}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -687,7 +698,7 @@ function OperatorExperienceForm() {
 
             {images.length === 0 ? (
               <div className="rounded-xl border border-dashed border-mist bg-canvas p-8 text-center text-xs text-muted">
-                Aún no has cargado fotografías. Sube al menos 1 imagen para poder publicar.
+                {t('experienceForm.noPhotos')}
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-3">
@@ -699,8 +710,8 @@ function OperatorExperienceForm() {
                     }`}
                   >
                     <img
-                      src={resolveAssetUrl(img.url)}
-                      alt={img.altText || `Foto ${idx + 1}`}
+                      src={resolveMediaUrl(img.url)}
+                      alt={img.altText || t('experienceForm.photo', { number: idx + 1 })}
                       className="aspect-[4/3] w-full object-cover"
                     />
                     <div className="flex items-center justify-between bg-canvas p-2 text-xs">
@@ -709,14 +720,14 @@ function OperatorExperienceForm() {
                         onClick={() => setCoverPhoto(idx)}
                         className={`font-semibold ${img.isCover ? 'text-brand' : 'text-muted hover:text-ink'}`}
                       >
-                        {img.isCover ? '★ Portada' : 'Usar portada'}
+                        {img.isCover ? t('experienceForm.cover') : t('experienceForm.useCover')}
                       </button>
                       <button
                         type="button"
                         onClick={() => removePhoto(idx)}
                         className="font-semibold text-danger hover:underline"
                       >
-                        Quitar
+                        {t('experienceForm.remove')}
                       </button>
                     </div>
                   </div>
@@ -729,8 +740,8 @@ function OperatorExperienceForm() {
         {/* Checklist RN-23 y acciones */}
         <aside className="h-fit space-y-5 rounded-2xl border border-mist bg-surface p-6 lg:sticky lg:top-6">
           <div>
-            <p className="text-xs font-bold uppercase text-brand">Validación RN-23</p>
-            <h2 className="mt-1 text-lg font-bold text-ink">Checklist de publicación</h2>
+            <p className="text-xs font-bold uppercase text-brand">{t('experienceForm.rn23')}</p>
+            <h2 className="mt-1 text-lg font-bold text-ink">{t('experienceForm.checklist')}</h2>
             <ul className="mt-3 space-y-2.5 text-xs">
               {checklist.map((item) => (
                 <li key={item.label} className="flex items-start gap-2">
@@ -751,10 +762,10 @@ function OperatorExperienceForm() {
               className="w-full rounded-full bg-brand px-5 py-3 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
             >
               {submitting
-                ? 'Guardando...'
+                ? t('common.saving')
                 : isEditing && currentStatus === 'PUBLICADA'
-                  ? 'Guardar cambios'
-                  : 'Guardar y publicar'}
+                  ? t('experienceForm.saveChanges')
+                  : t('experienceForm.savePublish')}
             </button>
 
             {(!isEditing || currentStatus !== 'PUBLICADA') && (
@@ -764,13 +775,13 @@ function OperatorExperienceForm() {
                 onClick={() => handleSave(false)}
                 className="w-full rounded-full border border-mist bg-canvas px-5 py-2.5 text-sm font-semibold text-ink hover:border-brand disabled:opacity-50"
               >
-                Guardar como borrador
+                {t('experienceForm.saveDraft')}
               </button>
             )}
 
             {!readyToPublish && (
               <p className="text-xs text-muted">
-                Puedes guardar como borrador en cualquier momento; para publicar se validarán todos los puntos del checklist.
+                {t('experienceForm.draftHelp')}
               </p>
             )}
           </div>

@@ -1,94 +1,29 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
-import Dialog from '../../components/admin/Dialog.jsx'
-import Pill from '../../components/admin/Pill.jsx'
+import RequestDocumentCard from '../../components/operator/RequestDocumentCard.jsx'
+import DetailItem from '../../components/ui/DetailItem.jsx'
+import Dialog from '../../components/ui/Dialog.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import Pill from '../../components/ui/Pill.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import i18n from '../../i18n/index.js'
 import {
-  DocumentTypeLabels,
   extractBackendErrorMessage,
   formatShortDate,
   getMyOperatorRequest,
   normalizeOperatorRequest,
-  OperatorRequestDocumentType,
   OperatorRequestStatus,
-  resolveDocumentImageUrl,
   StatusMeta,
 } from '../../lib/operatorRequests.js'
 
-function DetailItem({ label, children }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium text-stone-500">{label}</dt>
-      <dd className="mt-0.5 text-sm font-semibold text-stone-900">{children}</dd>
-    </div>
-  )
-}
-
-function VisitorDocumentCard({ document, onPreview }) {
-  const [imageError, setImageError] = useState(false)
-  const typeKey = String(document.type || 'OTRO').toUpperCase()
-  const label = DocumentTypeLabels[typeKey] || typeKey
-  const reference = document.objectKey || document.url || 'Documento adjunto'
-  const isSocialLink = typeKey === OperatorRequestDocumentType.ENLACE_REDES
-  const imageUrl = resolveDocumentImageUrl(document)
-
-  return (
-    <div className="flex flex-col justify-between rounded-2xl border border-stone-200 bg-stone-50 p-3.5">
-      <div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-stone-900">{label}</span>
-          <Pill tone="info">{typeKey}</Pill>
-        </div>
-
-        {isSocialLink && document.url ? (
-          <a
-            href={document.url}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-2 block truncate text-xs font-semibold text-[#087E9A] hover:underline"
-          >
-            {document.url}
-          </a>
-        ) : imageUrl && !imageError ? (
-          <div className="mt-3 overflow-hidden rounded-xl border border-stone-200 bg-white">
-            <button
-              type="button"
-              onClick={() => onPreview?.({ label, imageUrl, reference })}
-              className="group relative block w-full text-left focus:outline-none"
-              title="Haz clic para ampliar la imagen"
-            >
-              <img
-                src={imageUrl}
-                alt={label}
-                onError={() => setImageError(true)}
-                className="h-44 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-              />
-              <span className="absolute right-2 bottom-2 rounded-md bg-black/65 px-2 py-1 text-[11px] font-semibold text-white">
-                Ampliar
-              </span>
-            </button>
-          </div>
-        ) : (
-          <div className="mt-3 rounded-xl border border-dashed border-stone-300 bg-white p-3 text-xs text-stone-600">
-            Vista previa no disponible en el servidor. Haz clic en «Modificar solicitud» para
-            volver a subir este archivo.
-          </div>
-        )}
-      </div>
-
-      <p className="mt-2 truncate text-xs text-stone-500" title={reference}>
-        {reference}
-      </p>
-    </div>
-  )
-}
-
 export default function MyOperatorRequest() {
+  const { t } = useTranslation()
   const { user, refreshSession } = useAuth()
   const location = useLocation()
-  const initialRequest = location.state?.request
-    ? normalizeOperatorRequest(location.state.request)
-    : null
+  const [initialRequest] = useState(() =>
+    location.state?.request ? normalizeOperatorRequest(location.state.request) : null,
+  )
   const noticeMessage = location.state?.notice || ''
 
   const [request, setRequest] = useState(initialRequest)
@@ -100,9 +35,6 @@ export default function MyOperatorRequest() {
     let active = true
 
     async function loadMyRequest() {
-      if (!initialRequest) {
-        setLoading(true)
-      }
       setError('')
       try {
         const latest = await getMyOperatorRequest()
@@ -123,10 +55,7 @@ export default function MyOperatorRequest() {
         if (!active) return
         if (!initialRequest) {
           setError(
-            extractBackendErrorMessage(
-              err,
-              'No se pudo consultar el estado de tu solicitud de operador.',
-            ),
+            extractBackendErrorMessage(err, i18n.t('myRequest.loadError')),
           )
         }
       } finally {
@@ -146,7 +75,7 @@ export default function MyOperatorRequest() {
   if (loading) {
     return (
       <section role="status" className="py-14 text-center text-sm text-stone-600">
-        Consultando el estado de tu solicitud de operador...
+        {t('myRequest.loading')}
       </section>
     )
   }
@@ -154,17 +83,14 @@ export default function MyOperatorRequest() {
   if (error && !request) {
     return (
       <section className="w-full space-y-4 px-6 pt-6">
-        <div
-          role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
-        >
+        <FloatingNotice key={error} tone="error">
           {error}
-        </div>
+        </FloatingNotice>
         <Link
           to="/operador/solicitud/formulario"
           className="inline-flex items-center justify-center rounded-xl bg-[#087E9A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-cyan-800"
         >
-          Ir al formulario de solicitud
+          {t('myRequest.goToForm')}
         </Link>
       </section>
     )
@@ -174,37 +100,35 @@ export default function MyOperatorRequest() {
     return (
       <section className="mx-6 mt-6 rounded-3xl border border-stone-200 bg-white p-8 shadow-xs">
         <span className="inline-block rounded-full bg-cyan-50 px-3 py-1 text-xs font-bold tracking-wide text-[#087E9A] uppercase">
-          Conviértete en operador
+          {t('myRequest.eyebrow')}
         </span>
         <h1 className="mt-3 text-3xl font-extrabold text-stone-900">
-          Solicitud de Operador
+          {t('myRequest.title')}
         </h1>
         <p className="mt-2 text-sm text-stone-600">
-          Aún no has enviado ninguna solicitud para operar experiencias turísticas en RutaSV.
-          Completa el formulario con los datos de tu negocio y adjunta tus documentos de respaldo
-          para que un administrador revise tu perfil.
+          {t('myRequest.intro')}
         </p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4">
-            <p className="text-xs font-bold text-[#087E9A]">PASO 1</p>
-            <p className="mt-1 text-sm font-bold text-stone-900">Datos del negocio</p>
+            <p className="text-xs font-bold text-[#087E9A]">{t('myRequest.step1')}</p>
+            <p className="mt-1 text-sm font-bold text-stone-900">{t('myRequest.step1Title')}</p>
             <p className="mt-1 text-xs text-stone-600">
-              Nombre comercial, teléfono, ubicación y descripción de tus servicios.
+              {t('myRequest.step1Text')}
             </p>
           </div>
           <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4">
-            <p className="text-xs font-bold text-[#087E9A]">PASO 2</p>
-            <p className="mt-1 text-sm font-bold text-stone-900">Documentos y fotos</p>
+            <p className="text-xs font-bold text-[#087E9A]">{t('myRequest.step2')}</p>
+            <p className="mt-1 text-sm font-bold text-stone-900">{t('myRequest.step2Title')}</p>
             <p className="mt-1 text-xs text-stone-600">
-              DUI, registro o constancia y fotografías reales de tu actividad.
+              {t('myRequest.step2Text')}
             </p>
           </div>
           <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4">
-            <p className="text-xs font-bold text-[#087E9A]">PASO 3</p>
-            <p className="mt-1 text-sm font-bold text-stone-900">Revisión y activación</p>
+            <p className="text-xs font-bold text-[#087E9A]">{t('myRequest.step3')}</p>
+            <p className="mt-1 text-sm font-bold text-stone-900">{t('myRequest.step3Title')}</p>
             <p className="mt-1 text-xs text-stone-600">
-              Recibirás notificación y podrás consultar el estado en esta misma página.
+              {t('myRequest.step3Text')}
             </p>
           </div>
         </div>
@@ -214,13 +138,13 @@ export default function MyOperatorRequest() {
             to="/operador/solicitud/formulario"
             className="inline-flex items-center justify-center rounded-xl bg-[#087E9A] px-6 py-3 text-sm font-bold text-white transition hover:bg-cyan-800"
           >
-            Crear solicitud de operador
+            {t('myRequest.create')}
           </Link>
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-xl border border-stone-300 px-5 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
           >
-            Volver al inicio
+            {t('myRequest.backHome')}
           </Link>
         </div>
       </section>
@@ -237,26 +161,23 @@ export default function MyOperatorRequest() {
   return (
     <section className="w-full space-y-6 px-6 pt-6">
       {noticeMessage && (
-        <div
-          role="status"
-          className="rounded-2xl border border-emerald-300 bg-emerald-50 px-5 py-4 text-sm font-semibold text-emerald-900 shadow-xs"
-        >
-          {noticeMessage}
-        </div>
+        <FloatingNotice key={noticeMessage} tone="success" duration={7000}>
+          <p className="font-semibold">{noticeMessage}</p>
+        </FloatingNotice>
       )}
 
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-xs">
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-extrabold text-stone-900 sm:text-3xl">
-              Mi solicitud de operador
+              {t('myRequest.myTitle')}
             </h1>
             <Pill tone={pill.tone}>{pill.label}</Pill>
           </div>
           <p className="mt-1.5 text-sm text-stone-600">
-            Enviada el {request.sentLong}
+            {t('myRequest.sent', { date: request.sentLong })}
             {request.reviewedAt
-              ? ` · Revisada el ${formatShortDate(request.reviewedAt)}`
+              ? t('myRequest.reviewed', { date: formatShortDate(request.reviewedAt) })
               : ''}
           </p>
         </div>
@@ -268,89 +189,80 @@ export default function MyOperatorRequest() {
             className="inline-flex items-center justify-center rounded-xl bg-[#087E9A] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-cyan-800"
           >
             {status === OperatorRequestStatus.RECHAZADA
-              ? 'Corregir y reenviar solicitud'
-              : 'Modificar solicitud'}
+              ? t('myRequest.fixResend')
+              : t('myRequest.modify')}
+          </Link>
+        )}
+
+        {status === OperatorRequestStatus.APROBADA && (
+          <Link
+            to="/operador"
+            className="inline-flex items-center justify-center rounded-xl bg-[#087E9A] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-cyan-800"
+          >
+            {t('myRequest.goPanel')}
           </Link>
         )}
       </div>
 
       {status === OperatorRequestStatus.PENDIENTE && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-          <p className="font-bold">Tu solicitud está en revisión</p>
+        <FloatingNotice key="solicitud-en-revision" tone="warning" duration={9000}>
+          <p className="font-bold">{t('myRequest.pendingTitle')}</p>
           <p className="mt-1 text-xs sm:text-sm">
-            Nuestro equipo de administración está verificando los datos de{' '}
-            <strong>{request.tradeName}</strong>. Si necesitas actualizar algún dato o volver a
-            subir tus fotografías, puedes usar el botón «Modificar solicitud».
+            {t('myRequest.pendingBefore')}{' '}
+            <strong>{request.tradeName}</strong>
+            {t('myRequest.pendingAfter')}
           </p>
-        </div>
+        </FloatingNotice>
       )}
 
       {status === OperatorRequestStatus.RECHAZADA && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-900"
-        >
-          <p className="font-bold">Tu solicitud fue rechazada</p>
-          <p className="mt-1">
-            <span className="font-semibold">Motivo del rechazo: </span>
-            {request.rejectionReason ||
-              'El administrador no especificó un motivo detallado.'}
+        <FloatingNotice key="solicitud-rechazada" tone="error" duration={9000}>
+          <p className="font-bold">{t('myRequest.rejectedTitle')}</p>
+          <p className="mt-1 text-xs sm:text-sm">
+            {t('myRequest.rejectedText')}
           </p>
-          <p className="mt-2 text-xs text-red-800">
-            Puedes modificar la información o reemplazar los documentos observados y enviar tu
-            solicitud nuevamente para revisión.
-          </p>
-        </div>
+        </FloatingNotice>
       )}
 
       {status === OperatorRequestStatus.APROBADA && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
-          <div>
-            <p className="font-bold">¡Tu solicitud fue aprobada!</p>
-            <p className="mt-1">
-              Tu empresa <strong>{request.tradeName}</strong> se encuentra activa como operador en
-              RutaSV.
-            </p>
-          </div>
-          <Link
-            to="/operador"
-            className="inline-flex items-center justify-center rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-800"
-          >
-            Ir al Panel de Operador
-          </Link>
-        </div>
+        <FloatingNotice key="solicitud-aprobada" tone="success" duration={9000}>
+          <p className="font-bold">{t('myRequest.approvedTitle')}</p>
+          <p className="mt-1 text-xs sm:text-sm">
+            <strong>{request.tradeName}</strong> {t('myRequest.approvedText')}
+          </p>
+        </FloatingNotice>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <div className="space-y-6">
           <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs">
-            <h2 className="text-lg font-extrabold text-stone-900">Datos del negocio</h2>
+            <h2 className="text-lg font-extrabold text-stone-900">{t('myRequest.business')}</h2>
             <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-              <DetailItem label="Nombre comercial">{request.tradeName}</DetailItem>
-              <DetailItem label="Razón social">
-                {request.legalName || 'No especificada'}
+              <DetailItem label={t('myRequest.tradeName')}>{request.tradeName}</DetailItem>
+              <DetailItem label={t('myRequest.legalName')}>
+                {request.legalName || t('myRequest.notSpecified')}
               </DetailItem>
-              <DetailItem label="Correo de contacto">{request.contactEmail}</DetailItem>
-              <DetailItem label="Teléfono de contacto">{request.phone}</DetailItem>
+              <DetailItem label={t('myRequest.contactEmail')}>{request.contactEmail}</DetailItem>
+              <DetailItem label={t('myRequest.contactPhone')}>{request.phone}</DetailItem>
               {request.whatsapp && (
                 <DetailItem label="WhatsApp">{request.whatsapp}</DetailItem>
               )}
               {request.municipalityId && (
-                <DetailItem label="Municipio ID">{request.municipalityId}</DetailItem>
+                <DetailItem label={t('myRequest.municipalityId')}>{request.municipalityId}</DetailItem>
               )}
-              <DetailItem label="Dirección">{request.address}</DetailItem>
-              <DetailItem label="Estado de la empresa">{request.companyStatus}</DetailItem>
+              <DetailItem label={t('myRequest.address')}>{request.address}</DetailItem>
+              <DetailItem label={t('myRequest.companyStatus')}>{request.companyStatus}</DetailItem>
             </dl>
 
             <div className="mt-5 border-t border-stone-100 pt-4">
-              <p className="text-xs font-medium text-stone-500">Descripción del negocio</p>
+              <p className="text-xs font-medium text-stone-500">{t('myRequest.description')}</p>
               <p className="mt-1 text-sm text-stone-800">{request.description}</p>
             </div>
 
             {request.message && (
               <div className="mt-4 border-t border-stone-100 pt-4">
                 <p className="text-xs font-medium text-stone-500">
-                  Mensaje enviado al administrador
+                  {t('myRequest.message')}
                 </p>
                 <p className="mt-1 text-sm text-stone-800">{request.message}</p>
               </div>
@@ -359,7 +271,7 @@ export default function MyOperatorRequest() {
             {request.website && (
               <div className="mt-4 border-t border-stone-100 pt-4">
                 <p className="text-xs font-medium text-stone-500">
-                  Enlace a redes o sitio web
+                  {t('myRequest.website')}
                 </p>
                 <a
                   href={request.website}
@@ -376,21 +288,22 @@ export default function MyOperatorRequest() {
           <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-extrabold text-stone-900">
-                Documentos y fotografías adjuntas
+                {t('myRequest.documents')}
               </h2>
-              <Pill tone="info">{documents.length} documento(s)</Pill>
+              <Pill tone="info">{t('myRequest.docCount', { count: documents.length })}</Pill>
             </div>
             {documents.length === 0 ? (
               <p className="mt-3 text-sm text-stone-500">
-                No hay documentos adjuntos en esta solicitud.
+                {t('myRequest.noDocs')}
               </p>
             ) : (
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {documents.map((doc) => (
-                  <VisitorDocumentCard
+                  <RequestDocumentCard
                     key={doc.id || `${doc.type}-${doc.objectKey || doc.url}`}
                     document={doc}
                     onPreview={setPreviewDoc}
+                    viewer="owner"
                   />
                 ))}
               </div>
@@ -400,35 +313,44 @@ export default function MyOperatorRequest() {
 
         <div className="space-y-6">
           <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs">
-            <h2 className="text-lg font-extrabold text-stone-900">Resumen de estado</h2>
+            <h2 className="text-lg font-extrabold text-stone-900">{t('myRequest.summary')}</h2>
             <ul className="mt-4 space-y-2.5 text-xs text-stone-600">
-              <li>• {request.sentShort} · Solicitud registrada</li>
+              <li>• {request.sentShort} · {t('myRequest.registered')}</li>
               {status === OperatorRequestStatus.PENDIENTE && (
-                <li>• En espera de revisión por un administrador</li>
+                <li>• {t('myRequest.waiting')}</li>
               )}
               {status === OperatorRequestStatus.APROBADA && (
                 <li>
-                  • {formatShortDate(request.reviewedAt)} · Solicitud aprobada
+                  • {formatShortDate(request.reviewedAt)} · {t('myRequest.approved')}
                 </li>
               )}
               {status === OperatorRequestStatus.RECHAZADA && (
                 <li>
-                  • {formatShortDate(request.reviewedAt)} · Solicitud rechazada
+                  • {formatShortDate(request.reviewedAt)} · {t('myRequest.rejected')}
                 </li>
               )}
             </ul>
 
+            {status === OperatorRequestStatus.RECHAZADA && (
+              <div className="mt-4 border-t border-stone-100 pt-4">
+                <p className="text-xs font-medium text-stone-500">{t('myRequest.reason')}</p>
+                <p className="mt-1 text-sm text-stone-800">
+                  {request.rejectionReason || t('myRequest.noReason')}
+                </p>
+              </div>
+            )}
+
             {canModify && (
               <div className="mt-6 border-t border-stone-100 pt-4">
                 <p className="text-xs text-stone-500">
-                  ¿Necesitas cambiar algún dato de tu negocio o subir nuevas imágenes?
+                  {t('myRequest.needChange')}
                 </p>
                 <Link
                   to="/operador/solicitud/formulario"
                   state={{ request }}
                   className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-[#087E9A] px-4 py-2.5 text-xs font-bold text-[#087E9A] transition hover:bg-cyan-50"
                 >
-                  Editar datos o documentos
+                  {t('myRequest.editData')}
                 </Link>
               </div>
             )}
@@ -453,14 +375,14 @@ export default function MyOperatorRequest() {
               rel="noreferrer"
               className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-[#087E9A] hover:bg-stone-50"
             >
-              Abrir en pestaña nueva
+              {t('requestDoc.openNewTab')}
             </a>
             <button
               type="button"
               onClick={() => setPreviewDoc(null)}
               className="rounded-xl border border-stone-300 px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50"
             >
-              Cerrar
+              {t('common.close')}
             </button>
           </div>
         </Dialog>

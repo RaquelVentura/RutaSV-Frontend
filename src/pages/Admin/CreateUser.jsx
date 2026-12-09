@@ -1,33 +1,34 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import AdminCard from '../../components/admin/AdminCard.jsx'
-import Notice from '../../components/admin/Notice.jsx'
-import Pill from '../../components/admin/Pill.jsx'
-import Button from '../../components/Button.jsx'
-import FormField from '../../components/FormField.jsx'
-import LinkButton from '../../components/LinkButton.jsx'
-import SelectField from '../../components/SelectField.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import Button from '../../components/ui/Button.jsx'
+import FormField from '../../components/forms/FormField.jsx'
+import LinkButton from '../../components/ui/LinkButton.jsx'
+import SelectField from '../../components/forms/SelectField.jsx'
 import api from '../../config/axios'
 import { roleDescriptions } from '../../data/admin.js'
 import { extractBackendErrorMessage } from '../../lib/operatorRequests.js'
+import i18n from '../../i18n/index.js'
 
 const roleTones = { VISITANTE: 'neutral', OPERADOR: 'success', ADMIN: 'info' }
 
 // El backend crea siempre cuentas con rol Visitante (POST /api/auth/register).
 // Operador y Admin requieren un endpoint de administración que aún no existe.
-const roleOptions = ['Visitante']
-
-const passwordRules = 'Mínimo 8 caracteres, con mayúscula, minúscula y número.'
 
 function getPasswordError(password) {
-  if (password.length < 8) return 'La contraseña debe tener al menos 8 caracteres.'
-  if (!/[A-Z]/.test(password)) return 'La contraseña debe contener al menos una letra mayúscula.'
-  if (!/[a-z]/.test(password)) return 'La contraseña debe contener al menos una letra minúscula.'
-  if (!/[0-9]/.test(password)) return 'La contraseña debe contener al menos un número.'
+  if (password.length < 8) return i18n.t('createUser.pwLength')
+  if (!/[A-Z]/.test(password)) return i18n.t('createUser.pwUpper')
+  if (!/[a-z]/.test(password)) return i18n.t('createUser.pwLower')
+  if (!/[0-9]/.test(password)) return i18n.t('createUser.pwNumber')
   return ''
 }
 
 function CreateUser() {
+  const { t } = useTranslation()
+  const roleOptions = [t('roles.VISITANTE')]
   const navigate = useNavigate()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -57,12 +58,16 @@ function CreateUser() {
       const name = `${firstName} ${lastName}`.trim()
       navigate('/admin/usuarios', {
         state: {
-          notice: `Usuario creado: ${name}. Se envió un correo de verificación a ${email}.`,
+          notice: t('createUser.created', { name, email }),
         },
       })
     } catch (err) {
+      // Con un error del servidor la cuenta puede haberse guardado igual (por ejemplo, si
+      // falló el envío del correo de verificación): se avisa en lugar de dejarlo en duda.
       setError(
-        extractBackendErrorMessage(err, 'No se pudo crear el usuario. Inténtalo de nuevo.'),
+        err?.response?.status >= 500
+          ? t('createUser.serverError')
+          : extractBackendErrorMessage(err, t('createUser.createError')),
       )
     } finally {
       setIsLoading(false)
@@ -72,13 +77,13 @@ function CreateUser() {
   return (
     <div className="space-y-6">
       <Link to="/admin/usuarios" className="text-xs font-semibold text-brand">
-        ← Usuarios
+        {t('createUser.back')}
       </Link>
 
       <header>
-        <h1 className="text-3xl font-extrabold text-ink">Crear usuario</h1>
+        <h1 className="text-3xl font-extrabold text-ink">{t('createUser.title')}</h1>
         <p className="mt-2 text-sm text-muted">
-          Crea una cuenta directamente. La persona recibirá un correo para verificarla.
+          {t('createUser.intro')}
         </p>
       </header>
 
@@ -86,64 +91,63 @@ function CreateUser() {
         <AdminCard>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField id="user-first-name" name="firstName" label="Nombre" placeholder="Josue" maxLength={80} required />
-              <FormField id="user-last-name" name="lastName" label="Apellido" placeholder="Antonio" maxLength={80} required />
+              <FormField id="user-first-name" name="firstName" label={t('createUser.firstName')} placeholder="Josue" maxLength={80} required />
+              <FormField id="user-last-name" name="lastName" label={t('createUser.lastName')} placeholder="Antonio" maxLength={80} required />
             </div>
             <FormField
               id="user-email"
               name="email"
               type="email"
-              label="Correo electrónico"
-              placeholder="nombre@correo.com"
+              label={t('common.email')}
+              placeholder={t('createUser.emailPlaceholder')}
               maxLength={150}
               required
             />
             <div>
-              <SelectField id="user-role" name="role" label="Rol" options={roleOptions} disabled />
+              <SelectField id="user-role" name="role" label={t('usersList.role')} options={roleOptions} disabled />
               <p className="mt-1.5 text-xs text-muted">
-                Las cuentas creadas desde aquí son de Visitante.
+                {t('createUser.visitorOnly')}
               </p>
             </div>
             <FormField
               id="user-password"
               name="password"
               type="text"
-              label="Contraseña temporal"
-              placeholder="Escribe una contraseña segura"
-              hint={passwordRules}
+              label={t('createUser.tempPassword')}
+              placeholder={t('createUser.passwordPlaceholder')}
+              hint={t('createUser.passwordRules')}
               autoComplete="off"
               maxLength={100}
               required
             />
             <p className="text-xs text-muted">
-              Se enviará un correo de verificación a la dirección indicada.
+              {t('createUser.verifyNote')}
             </p>
 
-            {error && <Notice tone="error">{error}</Notice>}
+            {error && <FloatingNotice key={error}>{error}</FloatingNotice>}
 
             <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-[1fr_2fr]">
               <LinkButton to="/admin/usuarios" variant="outline">
-                Cancelar
+                {t('common.cancel')}
               </LinkButton>
               <Button type="submit" disabled={isLoading}>
-                {isLoading ? 'Creando...' : 'Crear usuario'}
+                {isLoading ? t('createUser.creating') : t('createUser.title')}
               </Button>
             </div>
           </form>
         </AdminCard>
 
-        <AdminCard title="¿Qué puede hacer cada rol?" className="self-start">
+        <AdminCard title={t('createUser.rolesTitle')} className="self-start">
           <ul className="space-y-3">
             {roleDescriptions.map((item) => (
               <li key={item.role}>
-                <Pill tone={roleTones[item.role]}>{item.role}</Pill>
+                <Pill tone={roleTones[item.role]}>{t(`roles.${item.role}`)}</Pill>
                 <p className="mt-1 text-xs text-muted">{item.text}</p>
               </li>
             ))}
           </ul>
           <p className="mt-4 text-xs text-pending">
-            Los operadores llegan por solicitud. El rol Admin se asigna directamente en la base
-            de datos hasta que el backend lo permita.
+            {t('createUser.rolesNote')}
           </p>
         </AdminCard>
       </div>

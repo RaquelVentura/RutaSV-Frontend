@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
-import Avatar from '../../components/admin/Avatar.jsx'
-import Notice from '../../components/admin/Notice.jsx'
-import Pagination from '../../components/admin/Pagination.jsx'
-import Pill from '../../components/admin/Pill.jsx'
-import SearchInput from '../../components/admin/SearchInput.jsx'
+import Avatar from '../../components/ui/Avatar.jsx'
+import Pagination from '../../components/ui/Pagination.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import SearchInput from '../../components/ui/SearchInput.jsx'
 import { extractBackendErrorMessage, getOperatorRequests, OperatorRequestStatus } from '../../lib/operatorRequests.js'
 import useAdminSearch from '../../lib/useAdminSearch.js'
+import i18n, { currentLocale } from '../../i18n/index.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const actionClass =
   'rounded-lg border px-3 py-1 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40'
@@ -15,6 +19,7 @@ const neutralAction = `${actionClass} border-brand text-brand hover:bg-info-soft
 
 // Los operadores son los negocios con solicitud aprobada.
 function OperatorsList() {
+  const { t } = useTranslation()
   const location = useLocation()
   const [query, setQuery] = useAdminSearch()
   const [operators, setOperators] = useState([])
@@ -28,7 +33,7 @@ function OperatorsList() {
         if (!cancelled) setOperators(response.data)
       })
       .catch((error) => {
-        if (!cancelled) setErrorMessage(extractBackendErrorMessage(error, 'No se pudo cargar la lista de operadores.'))
+        if (!cancelled) setErrorMessage(extractBackendErrorMessage(error, i18n.t('operatorsList.loadError')))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -53,17 +58,21 @@ function OperatorsList() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Operadores"
-        subtitle="Consulta a los negocios que publican experiencias."
+        title={t('operatorsList.title')}
+        subtitle={t('operatorsList.subtitle')}
       />
 
-      {location.state?.notice && <Notice tone="success">{location.state.notice}</Notice>}
-      {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
+      {location.state?.notice && (
+        <FloatingNotice key={location.state.notice} tone="success">
+          {location.state.notice}
+        </FloatingNotice>
+      )}
+      {errorMessage && <FloatingNotice key={errorMessage}>{errorMessage}</FloatingNotice>}
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput
-          label="Buscar operadores"
-          placeholder="Buscar por negocio o correo"
+          label={t('operatorsList.search')}
+          placeholder={t('operatorsList.searchPlaceholder')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="min-w-64 flex-1"
@@ -71,26 +80,25 @@ function OperatorsList() {
       </div>
 
       {loading ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-surface" />
+        <LoadingIndicator label={t('operatorsList.loading')} />
       ) : visible.length === 0 ? (
-        <div className="rounded-2xl border border-mist bg-surface px-6 py-16 text-center">
-          <h2 className="text-sm font-bold text-ink">
-            {operators.length === 0 ? 'Aún no hay operadores aprobados' : 'Ningún operador coincide con tu búsqueda'}
-          </h2>
-          <p className="mt-1 text-xs text-muted">
-            {operators.length === 0
-              ? 'Cuando apruebes una solicitud de operador, su negocio aparecerá aquí.'
-              : 'Prueba con otros filtros.'}
-          </p>
-        </div>
+        <EmptyState
+          size="compact"
+          title={operators.length === 0 ? t('operatorsList.none') : t('operatorsList.noMatch')}
+          description={
+            operators.length === 0
+              ? t('operatorsList.noneHint')
+              : t('requestsQueue.tryFilters')
+          }
+        />
       ) : (
         <>
           <div className="overflow-hidden rounded-2xl border border-mist bg-surface">
             <div className="hidden grid-cols-[2fr_1fr_1fr_2fr] gap-4 border-b border-mist bg-canvas px-5 py-3 text-xs font-semibold text-muted md:grid">
-              <span>Operador</span>
-              <span>Estado</span>
-              <span>Aprobado</span>
-              <span>Acciones</span>
+              <span>{t('operatorsList.colOperator')}</span>
+              <span>{t('operatorsList.colStatus')}</span>
+              <span>{t('operatorsList.colApproved')}</span>
+              <span>{t('operatorsList.colActions')}</span>
             </div>
             <ul className="divide-y divide-mist">
               {visible.map((operator) => (
@@ -106,23 +114,23 @@ function OperatorsList() {
                     </div>
                   </div>
                   <div>
-                    <Pill tone="success">Activo</Pill>
+                    <Pill tone="success">{t('operatorsList.active')}</Pill>
                   </div>
-                  <p className="text-sm text-ink">{operator.reviewedAt ? new Date(operator.reviewedAt).toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric' }) : operator.sentShort}</p>
+                  <p className="text-sm text-ink">{operator.reviewedAt ? new Date(operator.reviewedAt).toLocaleDateString(currentLocale(), { day: '2-digit', month: 'short', year: 'numeric' }) : operator.sentShort}</p>
                   <div className="flex flex-wrap gap-2">
                     <Link
                       to={`/empresas/${operator.companyId}`}
-                      aria-label={`Ver perfil de ${operator.tradeName}`}
+                      aria-label={t('operatorsList.profileOf', { name: operator.tradeName })}
                       className={neutralAction}
                     >
-                      Ver perfil
+                      {t('operatorsList.profile')}
                     </Link>
                     <Link
                       to={`/admin/experiencias?q=${encodeURIComponent(operator.tradeName)}`}
-                      aria-label={`Ver experiencias de ${operator.tradeName}`}
+                      aria-label={t('operatorsList.experiencesOf', { name: operator.tradeName })}
                       className={neutralAction}
                     >
-                      Ver experiencias
+                      {t('operatorsList.experiences')}
                     </Link>
                   </div>
                 </li>
@@ -130,7 +138,7 @@ function OperatorsList() {
             </ul>
           </div>
           <Pagination
-            summary={`Mostrando ${visible.length} de ${operators.length} operadores`}
+            summary={t('operatorsList.showing', { shown: visible.length, total: operators.length })}
             pages={[1]}
           />
         </>

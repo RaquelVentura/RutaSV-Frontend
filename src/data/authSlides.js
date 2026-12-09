@@ -1,46 +1,26 @@
-import anfitrionSurf from '../assets/home/anfitrion-surf.jpg'
-import expApaneca from '../assets/home/exp-apaneca.jpg'
-import expAtaco from '../assets/home/exp-ataco.jpg'
-import expTunco from '../assets/home/exp-tunco.jpg'
+import i18n from '../i18n/index.js'
+import { resolveMediaUrl } from '../lib/resolveMediaUrl.js'
 
-// Diapositivas del carrusel de acceso (Login y Registro).
-// La primera es siempre el logotipo; las demás son publicidad de ejemplo.
-export const authSlides = [
-  {
-    id: 'logo',
-    type: 'logo',
-    alt: 'RutaSV: una gota de ubicación con el volcán y el mar, un maletín y una hoja verde',
+// Carrusel de acceso (Login y Registro): primero el logotipo y después las
+// portadas de las experiencias publicadas, con el negocio que las ofrece.
+export const logoSlide = {
+  id: 'logo',
+  type: 'logo',
+  get alt() {
+    return i18n.t('auth.carousel.logoAlt')
   },
-  {
-    id: 'surf',
-    type: 'ad',
-    image: expTunco,
-    alt: 'Surfistas en la playa de El Tunco al atardecer',
-    title: 'Surf al atardecer en El Tunco',
-    text: 'Clases con guías locales y equipo incluido.',
-  },
-  {
-    id: 'ataco',
-    type: 'ad',
-    image: expAtaco,
-    alt: 'Calle empedrada y colorida de Ataco',
-    title: 'Colores y sabores de Ataco',
-    text: 'Un recorrido a pie por murales, café y comida local.',
-  },
-  {
-    id: 'apaneca',
-    type: 'ad',
-    image: expApaneca,
-    alt: 'Cafetales de Apaneca entre montañas',
-    title: 'Del cafetal a tu taza en Apaneca',
-    text: 'Conoce cómo se cultiva y se prepara el café salvadoreño.',
-  },
-  {
-    id: 'anfitrion',
-    type: 'ad',
-    image: anfitrionSurf,
-    alt: 'Guía local de surf con su tabla en la playa',
-    title: '¿Eres guía o tienes un negocio local?',
-    text: 'Publica tu experiencia y llega a nuevos viajeros.',
-  },
-]
+}
+
+export function toExperienceSlides(experiences) {
+  return experiences
+    .filter((experience) => experience.coverImageUrl)
+    .map((experience) => ({
+      id: String(experience.id),
+      type: 'ad',
+      image: resolveMediaUrl(experience.coverImageUrl),
+      alt: experience.title,
+      label: experience.companyTradeName,
+      title: experience.title,
+      text: experience.shortDescription,
+    }))
+}

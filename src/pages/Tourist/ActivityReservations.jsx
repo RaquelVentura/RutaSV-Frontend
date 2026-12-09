@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import FilterSelect from '../../components/admin/FilterSelect.jsx'
-import Pill from '../../components/admin/Pill.jsx'
+import Dialog from '../../components/ui/Dialog.jsx'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import Textarea from '../../components/forms/Textarea.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import FilterSelect from '../../components/ui/FilterSelect.jsx'
+import Pill from '../../components/ui/Pill.jsx'
+import MiActividadShell from '../../components/tourist/MiActividadShell.jsx'
+import ReviewReservationModal from '../../components/tourist/ReviewReservationModal.jsx'
 import {
   cancelReservation,
   getCancelPreview,
@@ -9,7 +16,9 @@ import {
   getMyReservations,
   resolveIncident,
 } from '../../lib/bookingApi.js'
-import { extractApiError, resolveAssetUrl } from '../../lib/catalogApi.js'
+import { extractApiError } from '../../lib/catalogApi.js'
+import { getMyReviews, hasReservationSessionEnded } from '../../lib/reviewsApi.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import {
   formatCurrency,
   formatDateReadable,
@@ -19,17 +28,17 @@ import {
   reservationStatusMeta,
 } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import i18n from '../../i18n/index.js'
 
-const filterOptions = [
-  { value: '', label: 'Estado: todas' },
-  { value: 'PENDIENTE', label: 'Pendientes' },
-  { value: 'CONFIRMADA', label: 'Confirmadas' },
-  { value: 'PENDIENTE_DECISION', label: 'Acción requerida' },
-  { value: 'COMPLETADA', label: 'Completadas' },
-  { value: 'CANCELADA', label: 'Canceladas' },
-]
+const filterValues = ['PENDIENTE', 'CONFIRMADA', 'PENDIENTE_DECISION', 'COMPLETADA', 'CANCELADA']
 
 function ActivityReservations() {
+  const { t } = useTranslation()
+  const filterOptions = [
+    { value: '', label: t('myBookings.all') },
+    ...filterValues.map((value) => ({ value, label: t(`myBookings.filter.${value}`) })),
+  ]
   const [statusFilter, setStatusFilter] = useState('')
   const [reservations, setReservations] = useState([])
   const [loading, setLoading] = useState(true)
@@ -48,6 +57,8 @@ function ActivityReservations() {
   const [selectedNewSlotId, setSelectedNewSlotId] = useState('')
   const [incidentLoading, setIncidentLoading] = useState(false)
   const [incidentSubmitting, setIncidentSubmitting] = useState(false)
+  const [reviewsByReservationId, setReviewsByReservationId] = useState({})
+  const [reviewTarget, setReviewTarget] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   function loadReservations() {
@@ -58,18 +69,36 @@ function ActivityReservations() {
     let cancelled = false
     async function fetchItems() {
       try {
-        const response = await getMyReservations({
-          pageNumber: 1,
-          pageSize: 50,
-          status: statusFilter || undefined,
-        })
+        const [reservationsResult, reviewsResult] = await Promise.allSettled([
+          getMyReservations({
+            pageNumber: 1,
+            pageSize: 50,
+            status: statusFilter || undefined,
+          }),
+          getMyReviews(),
+        ])
+
+        if (reservationsResult.status === 'rejected') {
+          throw reservationsResult.reason
+        }
+
         if (!cancelled) {
           setErrorMessage('')
-          setReservations(response?.data ?? [])
+          setReservations(reservationsResult.value?.data ?? [])
+
+          if (reviewsResult.status === 'fulfilled' && Array.isArray(reviewsResult.value)) {
+            const byReservation = {}
+            for (const review of reviewsResult.value) {
+              if (review?.reservationId) {
+                byReservation[review.reservationId] = review
+              }
+            }
+            setReviewsByReservationId(byReservation)
+          }
         }
       } catch (error) {
         if (!cancelled) {
-          setErrorMessage(extractApiError(error, 'No se pudo cargar tu historial de reservas.').message)
+          setErrorMessage(extractApiError(error, i18n.t('myBookings.loadError')).message)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -89,7 +118,7 @@ function ActivityReservations() {
       const preview = await getCancelPreview(reservation.id)
       setCancelPreview(preview)
     } catch (error) {
-      notify.error(extractApiError(error, 'No se pudo consultar la política de cancelación.').message)
+      notify.error(extractApiError(error, t('myBookings.policyError')).message)
       setCancelTarget(null)
     }
   }
@@ -101,13 +130,16 @@ function ActivityReservations() {
       const updated = await cancelReservation(cancelTarget.id, cancelReason)
       notify.success(
         updated.refund
-          ? `Reserva cancelada. Ticket de reembolso: ${updated.refund.refundCode} (${updated.refund.percentage} %).`
-          : 'Reserva cancelada y cupos liberados.',
+          ? t('myBookings.cancelledRefund', {
+              code: updated.refund.refundCode,
+              percentage: updated.refund.percentage,
+            })
+          : t('myBookings.cancelled'),
       )
       setCancelTarget(null)
       await loadReservations()
     } catch (error) {
-      notify.error(extractApiError(error, 'No se pudo cancelar la reserva.').message)
+      notify.error(extractApiError(error, t('myBookings.cancelError')).message)
     } finally {
       setCancelSubmitting(false)
     }
@@ -123,7 +155,7 @@ function ActivityReservations() {
       setIncidentOptions(opts)
       setSelectedNewSlotId(opts[0]?.id ?? '')
     } catch (error) {
-      notify.error(extractApiError(error, 'No se pudieron cargar opciones de reagendamiento.').message)
+      notify.error(extractApiError(error, t('myBookings.optionsError')).message)
     } finally {
       setIncidentLoading(false)
     }
@@ -132,7 +164,7 @@ function ActivityReservations() {
   async function handleResolveIncident(action) {
     if (!incidentTarget) return
     if (action === 'REAGENDAR' && !selectedNewSlotId) {
-      notify.error('Selecciona una fecha disponible para reagendar.')
+      notify.error(t('myBookings.pickDate'))
       return
     }
     setIncidentSubmitting(true)
@@ -143,91 +175,93 @@ function ActivityReservations() {
       })
       notify.success(
         action === 'REAGENDAR'
-          ? `Reserva ${updated.reservationCode} reagendada correctamente.`
-          : `Reembolso del 100 % solicitado (${updated.refund?.refundCode ?? ''}).`,
+          ? t('myBookings.rescheduled', { code: updated.reservationCode })
+          : t('myBookings.refundRequested', { code: updated.refund?.refundCode ?? '' }),
       )
       setIncidentTarget(null)
       await loadReservations()
     } catch (error) {
-      notify.error(extractApiError(error, 'No se pudo resolver la incidencia.').message)
+      notify.error(extractApiError(error, t('myBookings.incidentError')).message)
     } finally {
       setIncidentSubmitting(false)
     }
   }
 
+  function handleReviewSubmitted(createdReview) {
+    if (createdReview?.reservationId) {
+      setReviewsByReservationId((prev) => ({
+        ...prev,
+        [createdReview.reservationId]: createdReview,
+      }))
+      setReservations((prev) =>
+        prev.map((item) =>
+          item.id === createdReview.reservationId && item.status === 'CONFIRMADA'
+            ? { ...item, status: 'COMPLETADA' }
+            : item,
+        ),
+      )
+    }
+    setReviewTarget(null)
+    notify.success(t('myBookings.reviewThanks'))
+  }
+
   return (
-    <div className="w-full space-y-6 px-6 py-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand">Mi actividad</p>
-          <h1 className="mt-1 text-3xl font-bold text-ink">Historial de reservas</h1>
-          <p className="mt-1 text-sm text-muted">
-            Consulta el estado de tus reservas, comprobantes, reembolsos y reagendamientos.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <FilterSelect
-            label="Filtrar reservas por estado"
-            options={filterOptions}
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            className="min-h-12 md:w-56"
-          />
-          <Link
-            to="/turista/mi-actividad/favoritos"
-            className="rounded-full border border-mist bg-surface px-5 py-3 text-sm font-semibold text-ink transition hover:border-brand hover:text-brand"
-          >
-            ♡ Favoritos
-          </Link>
-        </div>
-      </header>
+    <MiActividadShell>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-ink">{t('myBookings.history')}</h2>
+        <FilterSelect
+          label={t('myBookings.filterLabel')}
+          options={filterOptions}
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value)}
+          className="min-h-12 md:w-56"
+        />
+      </div>
 
       {errorMessage && (
-        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <FloatingNotice key={errorMessage} tone="error">
           {errorMessage}
-        </div>
+        </FloatingNotice>
       )}
 
       {loading ? (
-        <div className="space-y-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-40 animate-pulse rounded-2xl border border-mist bg-surface" />
-          ))}
-        </div>
+        <LoadingIndicator label={t('myBookings.loading')} />
       ) : reservations.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-mist bg-surface p-12 text-center">
-          <p className="text-lg font-bold text-ink">No tienes reservas en esta vista</p>
-          <p className="mt-1 text-sm text-muted">
-            Explora nuestras experiencias en El Salvador y reserva tu próxima aventura.
-          </p>
-          <Link
-            to="/experiencias"
-            className="mt-5 inline-block rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white"
-          >
-            Explorar catálogo
-          </Link>
-        </div>
+        <EmptyState
+          title={t('myBookings.emptyTitle')}
+          description={t('myBookings.emptyText')}
+          action={{ to: '/experiencias', label: t('myBookings.exploreCatalog') }}
+        />
       ) : (
-        <div className="space-y-4">
+        <div className="grid gap-6 md:grid-cols-2">
           {reservations.map((res) => {
             const st = reservationStatusMeta[res.status] ?? { label: res.status, tone: 'neutral' }
             const pay = paymentStatusMeta[res.paymentStatus] ?? { label: res.paymentStatus, tone: 'neutral' }
-            const canCancel = res.status === 'PENDIENTE' || res.status === 'CONFIRMADA'
+            const sessionEnded = hasReservationSessionEnded(res)
+            const canCancel = (res.status === 'PENDIENTE' || res.status === 'CONFIRMADA') && !sessionEnded
             const isDecisionPending = res.status === 'PENDIENTE_DECISION'
+            const existingReview = reviewsByReservationId[res.id] ?? null
+            const canReview =
+              (res.status === 'COMPLETADA' || (res.status === 'CONFIRMADA' && sessionEnded)) &&
+              !existingReview
             const isExpanded = expandedHistoryId === res.id
 
             return (
               <article
                 key={res.id}
-                className="rounded-2xl border border-mist bg-surface p-5 shadow-xs"
+                className="flex flex-col rounded-xl border border-mist bg-surface p-5"
               >
-                <div className="flex flex-wrap gap-5">
-                  {res.experienceCoverImageUrl && (
+                <div className="flex flex-col gap-4">
+                  {res.experienceCoverImageUrl ? (
                     <img
-                      src={resolveAssetUrl(res.experienceCoverImageUrl)}
+                      src={resolveMediaUrl(res.experienceCoverImageUrl)}
                       alt={res.experienceTitle}
-                      className="h-28 w-40 shrink-0 rounded-xl object-cover"
+                      className="h-[190px] w-full rounded-xl object-cover"
                     />
+                  ) : (
+                    <div className="grid h-[190px] w-full place-items-center rounded-xl bg-info-soft text-sm font-semibold text-muted">
+                      {t('myBookings.noPhoto')}
+                    </div>
                   )}
 
                   <div className="min-w-0 flex-1 space-y-2">
@@ -247,14 +281,14 @@ function ActivityReservations() {
 
                     <p className="text-sm text-muted">
                       {formatDateReadable(res.activityDate)} · {res.startTime}
-                      {res.endTime ? ` – ${res.endTime}` : ''} · {res.peopleCount}{' '}
-                      {res.peopleCount === 1 ? 'persona' : 'personas'} ·{' '}
+                      {res.endTime ? ` – ${res.endTime}` : ''} ·{' '}
+                      {t('common.people', { count: res.peopleCount })} ·{' '}
                       <strong className="text-ink">{formatCurrency(res.total, res.currency)}</strong>
                     </p>
 
                     {res.refund && (
                       <div className="rounded-xl border border-brand/20 bg-info-soft p-3 text-xs text-ink">
-                        <span className="font-bold">Reembolso {res.refund.refundCode}:</span>{' '}
+                        <span className="font-bold">{t('myBookings.refund', { code: res.refund.refundCode })}</span>{' '}
                         {res.refund.percentage} % ({formatCurrency(res.refund.amount, res.refund.currency)}) —{' '}
                         <strong>{refundStatusMeta[res.refund.status]?.label ?? res.refund.status}</strong>
                       </div>
@@ -263,20 +297,50 @@ function ActivityReservations() {
                     {isDecisionPending && res.activeIncident && (
                       <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950">
                         <p className="font-bold">
-                          Acción requerida (RN-21): la sesión o experiencia fue modificada/cancelada.
+                          {t('myBookings.actionRequired')}
                         </p>
                         <p className="mt-1">
-                          Tienes hasta el{' '}
-                          <strong>{formatDateTimeReadable(res.activeIncident.decisionDeadline)}</strong> para
-                          elegir entre reagendar al mismo precio o recibir reembolso del 100 %.
+                          {t('myBookings.deadlineBefore')}{' '}
+                          <strong>{formatDateTimeReadable(res.activeIncident.decisionDeadline)}</strong>{' '}
+                          {t('myBookings.deadlineAfter')}
                         </p>
                         <button
                           type="button"
                           onClick={() => openIncidentModal(res)}
                           className="mt-2.5 rounded-full bg-amber-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-amber-800"
                         >
-                          Elegir reagendar o reembolso 100 %
+                          {t('myBookings.chooseAction')}
                         </button>
+                      </div>
+                    )}
+
+                    {existingReview && (
+                      <div
+                        data-testid={`reservation-review-${res.id}`}
+                        className="rounded-xl border border-brand/20 bg-info-soft/70 p-3.5 text-xs text-ink"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-brand">{t('myBookings.yourRating')}</span>
+                          <span
+                            className="font-bold tracking-wide text-amber-600"
+                            aria-label={t('common.starsOf5', { value: existingReview.rating })}
+                          >
+                            {'★'.repeat(Math.min(5, Math.max(1, Number(existingReview.rating || 0))))}
+                            {'☆'.repeat(5 - Math.min(5, Math.max(1, Number(existingReview.rating || 0))))}
+                          </span>
+                        </div>
+                        {existingReview.title && (
+                          <p className="mt-1.5 font-semibold text-ink">{existingReview.title}</p>
+                        )}
+                        {existingReview.comment && (
+                          <p className="mt-1 leading-5 text-muted">{existingReview.comment}</p>
+                        )}
+                        {existingReview.operatorReply && (
+                          <div className="mt-2.5 rounded-lg border border-black/10 bg-surface p-2.5">
+                            <p className="font-bold text-ink">{t('myBookings.operatorReply')}</p>
+                            <p className="mt-0.5 text-muted">{existingReview.operatorReply}</p>
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -286,7 +350,7 @@ function ActivityReservations() {
                         state={{ reservation: res }}
                         className="text-xs font-semibold text-brand hover:underline"
                       >
-                        Ver comprobante
+                        {t('myBookings.viewReceipt')}
                       </Link>
 
                       <button
@@ -294,8 +358,21 @@ function ActivityReservations() {
                         onClick={() => setExpandedHistoryId(isExpanded ? '' : res.id)}
                         className="text-xs font-semibold text-muted hover:text-ink"
                       >
-                        {isExpanded ? 'Ocultar historial' : `Ver historial (${res.history?.length ?? 0})`}
+                        {isExpanded
+                          ? t('myBookings.hideHistory')
+                          : t('myBookings.showHistory', { count: res.history?.length ?? 0 })}
                       </button>
+
+                      {canReview && (
+                        <button
+                          type="button"
+                          onClick={() => setReviewTarget(res)}
+                          className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-white transition hover:bg-brand-dark"
+                        >
+                          <span aria-hidden="true">★</span>
+                          {t('myBookings.rate')}
+                        </button>
+                      )}
 
                       {canCancel && (
                         <button
@@ -303,7 +380,7 @@ function ActivityReservations() {
                           onClick={() => openCancelModal(res)}
                           className="ml-auto rounded-full border border-danger/40 px-3.5 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft"
                         >
-                          Cancelar reserva
+                          {t('myBookings.cancelBooking')}
                         </button>
                       )}
                     </div>
@@ -312,12 +389,12 @@ function ActivityReservations() {
 
                 {isExpanded && res.history?.length > 0 && (
                   <div className="mt-4 border-t border-mist pt-4">
-                    <p className="text-xs font-bold uppercase text-muted">Bitácora de estados</p>
+                    <p className="text-xs font-bold uppercase text-muted">{t('myBookings.statusLog')}</p>
                     <ul className="mt-2 space-y-2 text-xs">
                       {res.history.map((h) => (
                         <li key={h.id} className="flex flex-wrap justify-between gap-2 rounded-lg bg-canvas px-3 py-2">
                           <span>
-                            <strong>{h.newStatus}</strong>
+                            <strong>{t(`status.reservation.${h.newStatus}`, { defaultValue: h.newStatus })}</strong>
                             {h.notes ? ` — ${h.notes}` : ''}
                           </span>
                           <span className="text-muted">{formatDateTimeReadable(h.createdAt)}</span>
@@ -334,25 +411,16 @@ function ActivityReservations() {
 
       {/* Modal de cancelación */}
       {cancelTarget && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Cancelar reserva"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
-        >
-          <div className="w-full max-w-md space-y-4 rounded-2xl bg-surface p-6 shadow-xl">
-            <h2 className="text-xl font-bold text-ink">
-              Cancelar reserva {cancelTarget.reservationCode}
-            </h2>
-
+        <Dialog title={t('myBookings.cancelTitle', { code: cancelTarget.reservationCode })} size="md" onClose={() => setCancelTarget(null)}>
+          <div className="mt-4 space-y-4">
             {!cancelPreview ? (
-              <p className="text-sm text-muted">Calculando política de reembolso...</p>
+              <p className="text-sm text-muted">{t('myBookings.calculating')}</p>
             ) : (
               <>
                 <div className="rounded-xl bg-info-soft p-4 text-sm">
                   <p className="font-semibold text-ink">{cancelPreview.policyDescription}</p>
                   <p className="mt-2 text-xs text-muted">
-                    Reembolso estimado:{' '}
+                    {t('myBookings.estimated')}{' '}
                     <strong className="text-brand">
                       {cancelPreview.refundPercentage} % (
                       {formatCurrency(cancelPreview.refundAmount, cancelPreview.currency)})
@@ -362,15 +430,15 @@ function ActivityReservations() {
 
                 <div>
                   <label htmlFor="cancel-reason" className="mb-1 block text-xs font-semibold text-muted">
-                    Motivo de cancelación (opcional)
+                    {t('myBookings.cancelReason')}
                   </label>
-                  <textarea
+                  <Textarea size="sm"
                     id="cancel-reason"
                     rows={3}
                     value={cancelReason}
                     onChange={(e) => setCancelReason(e.target.value)}
-                    placeholder="Ej. Cambio de itinerario"
-                    className="w-full rounded-xl border border-mist bg-canvas p-3 text-sm text-ink"
+                    placeholder={t('myBookings.cancelPlaceholder')}
+                   
                   />
                 </div>
 
@@ -380,7 +448,7 @@ function ActivityReservations() {
                     onClick={() => setCancelTarget(null)}
                     className="rounded-full border border-mist px-4 py-2 text-sm font-semibold text-ink"
                   >
-                    Mantener reserva
+                    {t('myBookings.keep')}
                   </button>
                   <button
                     type="button"
@@ -388,37 +456,37 @@ function ActivityReservations() {
                     onClick={confirmCancellation}
                     className="rounded-full bg-danger px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
                   >
-                    {cancelSubmitting ? 'Cancelando...' : 'Confirmar cancelación'}
+                    {cancelSubmitting ? t('myBookings.cancelling') : t('myBookings.confirmCancel')}
                   </button>
                 </div>
               </>
             )}
           </div>
-        </div>
+        </Dialog>
+      )}
+
+      {/* Modal para calificar experiencia completada (RF-V08 / RN-10) */}
+      {reviewTarget && (
+        <ReviewReservationModal
+          reservation={reviewTarget}
+          onClose={() => setReviewTarget(null)}
+          onSubmitted={handleReviewSubmitted}
+        />
       )}
 
       {/* Modal de decisión RN-21 */}
       {incidentTarget && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Resolver incidencia de reserva"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
-        >
-          <div className="w-full max-w-lg space-y-4 rounded-2xl bg-surface p-6 shadow-xl">
-            <h2 className="text-xl font-bold text-ink">
-              Decide qué hacer con tu reserva {incidentTarget.reservationCode}
-            </h2>
+        <Dialog title={t('myBookings.decideTitle', { code: incidentTarget.reservationCode })} size="lg" onClose={() => setIncidentTarget(null)}>
+          <div className="mt-4 space-y-4">
             <p className="text-sm text-muted">
-              Puedes reagendar en otra sesión disponible del mismo operador con igual precio unitario (
-              {formatCurrency(incidentTarget.unitPrice, incidentTarget.currency)}) o solicitar reembolso del 100 %.
+              {t('myBookings.decideText', { price: formatCurrency(incidentTarget.unitPrice, incidentTarget.currency) })}
             </p>
 
             {incidentLoading ? (
-              <p className="text-sm text-muted">Buscando horarios compatibles...</p>
+              <p className="text-sm text-muted">{t('myBookings.searching')}</p>
             ) : incidentOptions.length === 0 ? (
               <div className="rounded-xl border border-dashed border-mist bg-canvas p-4 text-sm text-muted">
-                No hay sesiones alternativas disponibles al mismo precio en este momento. Puedes solicitar tu reembolso del 100 %.
+                {t('myBookings.noAlternatives')}
               </div>
             ) : (
               <div className="max-h-56 space-y-2 overflow-y-auto">
@@ -441,7 +509,7 @@ function ActivityReservations() {
                       <div>
                         <p className="font-semibold text-ink">{opt.experienceTitle}</p>
                         <p className="text-xs text-muted">
-                          {formatDateReadable(opt.date)} · {opt.startTime} ({opt.availableSpots} cupos)
+                          {formatDateReadable(opt.date)} · {opt.startTime} ({t('common.spots', { count: opt.availableSpots })})
                         </p>
                       </div>
                     </div>
@@ -459,7 +527,7 @@ function ActivityReservations() {
                 onClick={() => setIncidentTarget(null)}
                 className="rounded-full border border-mist px-4 py-2 text-sm font-semibold text-ink"
               >
-                Cerrar
+                {t('common.close')}
               </button>
               <button
                 type="button"
@@ -467,7 +535,7 @@ function ActivityReservations() {
                 onClick={() => handleResolveIncident('REEMBOLSAR')}
                 className="rounded-full border border-danger px-4 py-2 text-sm font-bold text-danger hover:bg-danger-soft disabled:opacity-50"
               >
-                Pedir reembolso 100 %
+                {t('myBookings.askRefund')}
               </button>
               <button
                 type="button"
@@ -475,13 +543,13 @@ function ActivityReservations() {
                 onClick={() => handleResolveIncident('REAGENDAR')}
                 className="rounded-full bg-brand px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
               >
-                Reagendar selección
+                {t('myBookings.reschedule')}
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
-    </div>
+    </MiActividadShell>
   )
 }
 

@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import ExperienceCard from '../../components/ExperienceCard.jsx'
+import { useTranslation } from 'react-i18next'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
+import ExperienceCard from '../../components/cards/ExperienceCard.jsx'
+import MiActividadShell from '../../components/tourist/MiActividadShell.jsx'
 import { getMyFavorites, removeFavorite } from '../../lib/bookingApi.js'
 import { extractApiError } from '../../lib/catalogApi.js'
 import { formatDuration } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
+import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import i18n from '../../i18n/index.js'
 
 function ActivityFavorites() {
+  const { t } = useTranslation()
   const [favorites, setFavorites] = useState([])
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
@@ -22,7 +28,7 @@ function ActivityFavorites() {
         }
       } catch (error) {
         if (!cancelled) {
-          setErrorMessage(extractApiError(error, 'No se pudieron cargar tus favoritos.').message)
+          setErrorMessage(extractApiError(error, i18n.t('favorites.loadError')).message)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -38,57 +44,34 @@ function ActivityFavorites() {
     try {
       await removeFavorite(experienceId)
       setFavorites((prev) => prev.filter((item) => item.experienceId !== experienceId))
-      notify.success('Experiencia quitada de favoritos.')
+      notify.success(t('detail.favoriteRemoved'))
     } catch (error) {
       notify.error(extractApiError(error).message)
     }
   }
 
   return (
-    <div className="w-full space-y-6 px-6 py-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand">Mi actividad</p>
-          <h1 className="mt-1 text-3xl font-bold text-ink">Experiencias favoritas</h1>
-          <p className="mt-1 text-sm text-muted">
-            Guarda las actividades que quieres reservar más adelante.
-          </p>
-        </div>
-        <Link
-          to="/turista/mi-actividad/reservas"
-          className="rounded-full border border-mist bg-surface px-5 py-3 text-sm font-semibold text-ink transition hover:border-brand hover:text-brand"
-        >
-          Mis reservas
-        </Link>
-      </header>
+    <MiActividadShell>
+      <p className="text-base font-bold text-ink">
+        {t('favorites.saved', { count: favorites.length })}
+      </p>
 
       {errorMessage && (
-        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <FloatingNotice key={errorMessage} tone="error">
           {errorMessage}
-        </div>
+        </FloatingNotice>
       )}
 
       {loading ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((idx) => (
-            <div key={idx} className="h-80 animate-pulse rounded-2xl border border-mist bg-surface" />
-          ))}
-        </div>
+        <LoadingIndicator label={t('favorites.loading')} />
       ) : favorites.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-mist bg-surface p-12 text-center">
-          <p className="text-lg font-bold text-ink">Todavía no has guardado favoritos</p>
-          <p className="mt-1 text-sm text-muted">
-            Toca el ícono de corazón en cualquier experiencia para tenerla siempre a mano.
-          </p>
-          <Link
-            to="/experiencias"
-            className="mt-5 inline-block rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white"
-          >
-            Explorar experiencias
-          </Link>
-        </div>
+        <EmptyState
+          title={t('favorites.emptyTitle')}
+          description={t('favorites.emptyText')}
+          action={{ to: '/experiencias', label: t('favorites.explore') }}
+        />
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2">
           {favorites.map(({ experienceId, experience }) => (
             <ExperienceCard
               key={experienceId}
@@ -99,14 +82,14 @@ function ActivityFavorites() {
               title={experience.title}
               details={`${formatDuration(experience.durationMinutes)} · ${experience.shortDescription}`}
               price={experience.price}
-              spots={experience.hasLimitedCapacity ? experience.maxPeople : 'Abierto'}
+              spots={experience.hasLimitedCapacity ? experience.maxPeople : t('card.open')}
               isFavorite
               onToggleFavorite={() => handleRemove(experienceId)}
             />
           ))}
         </div>
       )}
-    </div>
+    </MiActividadShell>
   )
 }
 

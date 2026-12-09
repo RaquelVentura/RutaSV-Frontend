@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router-dom'
 import AuthCarousel from '../components/auth/AuthCarousel.jsx'
-import NavBar from '../components/NavBar.jsx'
+import NavBar from '../components/layout/NavBar.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { authSlides } from '../data/authSlides.js'
+import { logoSlide, toExperienceSlides } from '../data/authSlides.js'
+import { getPublicExperiences } from '../lib/catalogApi.js'
 
 const introKey = 'rutasv-auth-intro-visto'
 const introMs = 5600
@@ -31,9 +33,24 @@ const transition = 'transition-all duration-700 ease-in-out'
 // toda la pantalla; luego el carrusel se desliza a la izquierda y aparece el
 // formulario a su lado. Login y Registro comparten este contenedor.
 function AuthLayout() {
+  const { t } = useTranslation()
   const { user, logout, refreshSession } = useAuth()
   const [intro, setIntro] = useState(shouldPlayIntro)
   const [slide, setSlide] = useState(0)
+  const [slides, setSlides] = useState([logoSlide])
+
+  // Si el catálogo no responde, el carrusel se queda solo con el logotipo.
+  useEffect(() => {
+    let cancelled = false
+    getPublicExperiences({ pageNumber: 1, pageSize: 5, sortBy: 'recent' })
+      .then((response) => {
+        if (!cancelled) setSlides([logoSlide, ...toExperienceSlides(response?.data ?? [])])
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     if (!intro) return undefined
@@ -66,7 +83,7 @@ function AuthLayout() {
           }`}
         >
           <AuthCarousel
-            slides={authSlides}
+            slides={slides}
             index={slide}
             onIndexChange={setSlide}
             autoplay={!intro}
@@ -93,14 +110,14 @@ function AuthLayout() {
           intro ? 'max-h-0 py-0 opacity-0' : 'max-h-20 py-4 opacity-100'
         }`}
       >
-        <span>© 2026 RutaSV</span>
+        <span>© {new Date().getFullYear()} RutaSV</span>
         <span className="mx-1">·</span>
         <a href="#" className="hover:underline">
-          Privacidad
+          {t('footer.privacy')}
         </a>
         <span className="mx-1">·</span>
         <a href="#" className="hover:underline">
-          Términos y condiciones
+          {t('footer.termsLong')}
         </a>
       </footer>
     </div>

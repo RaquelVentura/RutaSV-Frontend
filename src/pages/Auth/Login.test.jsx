@@ -135,7 +135,7 @@ describe('Login', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Simular Google Error' }))
 
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(screen.getByRole('alert')).toHaveTextContent(
       'No se pudo iniciar sesión con Google. Inténtalo de nuevo.',
     )
   })

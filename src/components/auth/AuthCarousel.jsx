@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import AnimatedLogo from './AnimatedLogo.jsx'
 
 const autoplayMs = 5500
@@ -19,6 +20,7 @@ function ArrowButton({ label, onClick, children }) {
 // Carrusel de las pantallas de acceso. El índice vive en el padre para que
 // no se reinicie al cambiar entre Login y Registro.
 function AuthCarousel({ slides, index, onIndexChange, autoplay = true, rounded = true }) {
+  const { t } = useTranslation()
   const [paused, setPaused] = useState(false)
   const total = slides.length
 
@@ -32,8 +34,8 @@ function AuthCarousel({ slides, index, onIndexChange, autoplay = true, rounded =
 
   return (
     <section
-      aria-roledescription="carrusel"
-      aria-label="Novedades de RutaSV"
+      aria-roledescription={t('auth.carousel.roledescription')}
+      aria-label={t('auth.carousel.label')}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -48,8 +50,8 @@ function AuthCarousel({ slides, index, onIndexChange, autoplay = true, rounded =
           <div
             key={slide.id}
             role="group"
-            aria-roledescription="diapositiva"
-            aria-label={`${i + 1} de ${total}`}
+            aria-roledescription={t('auth.carousel.slide')}
+            aria-label={t('auth.carousel.slideOf', { number: i + 1, total })}
             aria-hidden={!active}
             className={`absolute inset-0 transition-opacity duration-700 ${
               active ? 'opacity-100' : 'pointer-events-none opacity-0'
@@ -69,12 +71,14 @@ function AuthCarousel({ slides, index, onIndexChange, autoplay = true, rounded =
                   className="absolute inset-0 h-full w-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/10 to-transparent" />
-                <span className="absolute left-6 top-6 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
-                  Publicidad
-                </span>
+                {slide.label && (
+                  <span className="absolute left-6 top-6 max-w-[80%] truncate rounded-full bg-white/90 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
+                    {slide.label}
+                  </span>
+                )}
                 <div className="absolute inset-x-0 bottom-0 p-6 pb-20 text-white">
                   <p className="text-2xl font-extrabold leading-tight">{slide.title}</p>
-                  <p className="mt-2 max-w-md text-sm text-white/90">{slide.text}</p>
+                  <p className="mt-2 line-clamp-3 max-w-md text-sm text-white/90">{slide.text}</p>
                 </div>
               </>
             )}
@@ -84,7 +88,7 @@ function AuthCarousel({ slides, index, onIndexChange, autoplay = true, rounded =
 
       <div className="absolute inset-x-0 bottom-5 flex justify-center">
         <div className="flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 shadow-sm">
-          <ArrowButton label="Diapositiva anterior" onClick={() => go(index - 1)}>
+          <ArrowButton label={t('auth.carousel.previous')} onClick={() => go(index - 1)}>
             ‹
           </ArrowButton>
           <div className="flex items-center gap-1.5 px-1">
@@ -93,7 +97,7 @@ function AuthCarousel({ slides, index, onIndexChange, autoplay = true, rounded =
                 key={slide.id}
                 type="button"
                 onClick={() => go(i)}
-                aria-label={`Ir a la diapositiva ${i + 1}`}
+                aria-label={t('auth.carousel.goTo', { number: i + 1 })}
                 aria-current={i === index}
                 className={`h-2 rounded-full transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                   i === index ? 'w-6 bg-brand' : 'w-2 bg-mist hover:bg-muted'
@@ -101,7 +105,7 @@ function AuthCarousel({ slides, index, onIndexChange, autoplay = true, rounded =
               />
             ))}
           </div>
-          <ArrowButton label="Diapositiva siguiente" onClick={() => go(index + 1)}>
+          <ArrowButton label={t('auth.carousel.next')} onClick={() => go(index + 1)}>
             ›
           </ArrowButton>
         </div>
