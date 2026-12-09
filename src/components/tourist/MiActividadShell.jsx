@@ -4,9 +4,10 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { getDisplayName } from '../../lib/userMenu.js';
 import Container from '../ui/Container.jsx';
 
+// Pestañas subrayadas (sin forma de chip): la activa lleva una línea turquesa.
 const tabClass = ({ isActive }) =>
-  `rounded-full px-[22px] py-[9px] text-[14px] ${
-    isActive ? 'bg-[#087E9A] font-semibold text-white' : 'font-medium text-[#102F3B] hover:bg-[#E9F5F7]'
+  `-mb-px border-b-2 px-1 pb-3 text-sm transition-colors ${
+    isActive ? 'border-brand font-bold text-brand' : 'border-transparent font-semibold text-muted hover:text-ink'
   }`;
 
 export default function MiActividadShell({ children }) {
@@ -17,14 +18,14 @@ export default function MiActividadShell({ children }) {
   return (
     <Container className="flex flex-col gap-7 py-10">
       <header className="flex flex-col gap-1.5">
-        <p className="text-[12px] font-bold uppercase text-[#087E9A]">{t('activity.eyebrow', { name: userName })}</p>
-        <h1 className="text-[30px] font-bold leading-[1.6] text-[#102F3B] sm:text-[36px]">{t('activity.title')}</h1>
-        <p className="text-[16px] leading-[1.6] text-[#637780]">
+        <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('activity.eyebrow', { name: userName })}</p>
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('activity.title')}</h1>
+        <p className="text-base leading-relaxed text-muted">
           {t('activity.intro')}
         </p>
       </header>
 
-      <nav aria-label={t('activity.sections')} className="flex w-fit gap-2 rounded-full border border-[#DFE8EB] bg-white p-1.5">
+      <nav aria-label={t('activity.sections')} className="flex gap-6 border-b border-mist">
         <NavLink to="/turista/mi-actividad/reservas" className={tabClass}>
           {t('activity.bookings')}
         </NavLink>

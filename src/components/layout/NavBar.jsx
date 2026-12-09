@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import BrandLink from './BrandLink.jsx'
 import { getUserMenuItems, getUserMenuLabel } from '../../lib/userMenu.js'
 import useMobileMenu from '../../lib/useMobileMenu.js'
 import LinkButton from '../ui/LinkButton.jsx'
@@ -25,17 +26,16 @@ function NavBar({ user = null, onLogout, onMenuOpen }) {
   return (
     <header className="border-b border-mist bg-surface">
       <nav className="flex w-full flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
-        <Link to="/" className="text-2xl font-extrabold text-brand">
-          RutaSV
-        </Link>
+        <BrandLink size="lg" />
 
         <div
           id="site-menu"
-          className={`order-last w-full flex-col gap-4 md:order-none md:flex md:w-auto md:flex-1 md:flex-row md:flex-wrap md:items-center md:gap-x-6 ${
+          className={`order-last w-full flex-col gap-4 md:order-none md:flex md:w-auto md:min-w-0 md:flex-1 md:flex-row md:items-center md:gap-x-4 lg:gap-x-6 ${
             menu.isOpen ? 'flex' : 'hidden'
           }`}
         >
-          <form onSubmit={handleSearch} className="w-full md:w-72">
+          {/* En tablet el buscador se encoge para que todo quepa en una fila. */}
+          <form onSubmit={handleSearch} className="w-full md:min-w-0 md:max-w-72 md:flex-1">
             <input
               type="search"
               value={query}
@@ -46,7 +46,7 @@ function NavBar({ user = null, onLogout, onMenuOpen }) {
             />
           </form>
 
-          <div className="flex flex-col gap-4 md:ml-auto md:flex-row md:items-center md:gap-6">
+          <div className="flex flex-col gap-4 md:ml-auto md:shrink-0 md:flex-row md:items-center md:gap-4 lg:gap-6">
             <Link to="/experiencias" className={linkClass}>
               {t('nav.explore')}
             </Link>
@@ -57,9 +57,9 @@ function NavBar({ user = null, onLogout, onMenuOpen }) {
             )}
           </div>
 
-          <LanguageSwitcher className="self-start md:self-auto" />
+          <LanguageSwitcher className="self-start md:shrink-0 md:self-auto" />
           {!user && (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 md:shrink-0 [&>a]:whitespace-nowrap">
               <LinkButton to="/login" variant="outline">
                 {t('nav.login')}
               </LinkButton>

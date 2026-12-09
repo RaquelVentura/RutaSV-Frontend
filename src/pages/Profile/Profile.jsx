@@ -101,14 +101,14 @@ function Profile() {
         <p className="mt-2 text-xs font-bold uppercase tracking-wide text-brand">
           {t('profile.eyebrow')}
         </p>
-        <h1 className="mt-1 text-4xl font-bold text-ink">{t('profile.myProfile')}</h1>
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('profile.myProfile')}</h1>
         <p className="mt-2 text-base text-muted">
           {t('profile.intro')}
         </p>
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[300px_1fr]">
-        <aside className="rounded-2xl border border-mist bg-surface p-5">
+        <aside className="rounded-[18px] border border-mist bg-surface p-5 lg:sticky lg:top-6">
           <div className="flex flex-col items-center gap-1.5 text-center">
             <span
               aria-hidden="true"

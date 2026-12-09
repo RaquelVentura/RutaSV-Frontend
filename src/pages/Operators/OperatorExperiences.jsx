@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { buttonClass } from '../../components/ui/buttonStyles.js'
+import Icon from '../../components/ui/Icon.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import FilterSelect from '../../components/ui/FilterSelect.jsx'
@@ -133,17 +135,18 @@ function OperatorExperiences() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t('operatorExperiences.title')}</h1>
+          <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('operatorExperiences.title')}</h1>
           <p className="mt-2 text-sm leading-6 text-muted">
             {t('operatorExperiences.subtitle')}
           </p>
         </div>
         <Link
           to="/operador/experiencias/nueva"
-          aria-label={t('operatorExperiences.add')}
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-black/10 bg-brand text-2xl font-medium text-white transition hover:bg-brand-dark"
+          className={buttonClass('accent', 'shrink-0 gap-2 shadow-sm')}
         >
-          +
+          <Icon name="plus" className="h-4 w-4" />
+          {t('operatorExperiences.add')}
         </Link>
       </header>
 
@@ -202,7 +205,7 @@ function OperatorExperiences() {
             return (
               <article
                 key={exp.id}
-                className={`overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${dimmed ? 'opacity-80' : ''}`}
+                className={`overflow-hidden rounded-2xl border border-mist bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${dimmed ? 'opacity-80' : ''}`}
               >
                 {cover?.url ? (
                   <img src={resolveMediaUrl(cover.url)} alt={exp.title} className="h-44 w-full object-cover" />
@@ -236,7 +239,7 @@ function OperatorExperiences() {
 
                   <Link
                     to={`/operador/experiencias/nueva?editar=${exp.id}`}
-                    className="mt-5 flex min-h-11 items-center justify-center rounded-xl border border-black/15 text-sm font-semibold text-brand transition hover:border-brand hover:bg-info-soft"
+                    className="mt-5 flex min-h-11 items-center justify-center rounded-xl border border-mist text-sm font-semibold text-brand transition hover:border-brand hover:bg-info-soft"
                   >
                     {t('operatorExperiences.edit')}
                   </Link>

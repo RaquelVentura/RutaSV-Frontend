@@ -75,7 +75,7 @@ function KpisSkeleton() {
         {[1, 2, 3].map((slot) => (
           <div
             key={slot}
-            className="rounded-xl border border-black/10 bg-canvas p-4 sm:p-5"
+            className="rounded-xl border border-mist bg-canvas p-4 sm:p-5"
           >
             <div className="h-3.5 w-28 rounded bg-mist" />
             <div className="mt-4 h-8 w-24 rounded bg-mist" />
@@ -83,7 +83,7 @@ function KpisSkeleton() {
           </div>
         ))}
       </div>
-      <div className="rounded-xl border border-black/10 bg-canvas p-4 sm:p-5">
+      <div className="rounded-xl border border-mist bg-canvas p-4 sm:p-5">
         <div className="h-4 w-44 rounded bg-mist" />
         <div className="mt-4 space-y-3">
           {[5, 4, 3, 2, 1].map((row) => (
@@ -313,10 +313,10 @@ export default function OperatorReviewKpis({
     <section
       aria-labelledby={headingId}
       data-testid="operator-review-kpis"
-      className={`space-y-5 rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6 ${className}`.trim()}
+      className={`space-y-5 rounded-2xl border border-mist bg-surface p-5 shadow-sm sm:p-6 ${className}`.trim()}
     >
       {/* Encabezado y barra de filtros */}
-      <div className="flex flex-col gap-4 border-b border-black/10 pb-5 xl:flex-row xl:items-end xl:justify-between">
+      <div className="flex flex-col gap-4 border-b border-mist pb-5 xl:flex-row xl:items-start xl:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 id={headingId} className="text-lg font-bold tracking-tight text-ink">
@@ -342,7 +342,7 @@ export default function OperatorReviewKpis({
               aria-label={t('reviewKpis.filterExperience')}
               value={experienceId}
               onChange={(event) => handleExperienceChange(event.target.value)}
-              className="min-h-10 w-full rounded-xl border border-black/15 bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+              className="min-h-10 w-full rounded-xl border border-mist bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             >
               <option value="">{t('reviewKpis.allExperiences')}</option>
               {experienceOptions.map((exp) => (
@@ -362,7 +362,7 @@ export default function OperatorReviewKpis({
               aria-label={t('reviewKpis.filterPeriod')}
               value={period}
               onChange={(event) => handlePeriodChange(event.target.value)}
-              className="min-h-10 w-full rounded-xl border border-black/15 bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+              className="min-h-10 w-full rounded-xl border border-mist bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             >
               {reviewKpiPeriods.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -376,7 +376,7 @@ export default function OperatorReviewKpis({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="min-h-10 rounded-xl border border-black/15 bg-canvas px-3.5 py-2 text-xs font-semibold text-brand transition hover:border-brand hover:bg-info-soft"
+              className="min-h-10 rounded-xl border border-mist bg-canvas px-3.5 py-2 text-xs font-semibold text-brand transition hover:border-brand hover:bg-info-soft"
             >
               {t('common.clearFilters')}
             </button>
@@ -386,7 +386,7 @@ export default function OperatorReviewKpis({
 
       {/* Selector de fechas cuando el periodo es personalizado */}
       {period === 'custom' && (
-        <div className="flex flex-col gap-3 rounded-xl border border-black/10 bg-canvas p-3.5 sm:flex-row sm:flex-wrap sm:items-end">
+        <div className="flex flex-col gap-3 rounded-xl border border-mist bg-canvas p-3.5 sm:flex-row sm:flex-wrap sm:items-end">
           <div className="flex flex-1 flex-col gap-1 sm:max-w-[200px]">
             <label htmlFor={fromInputId} className="text-[11px] font-semibold uppercase tracking-wide text-muted">
               {t('common.from')}
@@ -398,7 +398,7 @@ export default function OperatorReviewKpis({
               value={range.from}
               max={range.to || undefined}
               onChange={(event) => handleRangeChange({ from: event.target.value })}
-              className="min-h-10 rounded-xl border border-black/15 bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+              className="min-h-10 rounded-xl border border-mist bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
           </div>
           <div className="flex flex-1 flex-col gap-1 sm:max-w-[200px]">
@@ -412,7 +412,7 @@ export default function OperatorReviewKpis({
               value={range.to}
               min={range.from || undefined}
               onChange={(event) => handleRangeChange({ to: event.target.value })}
-              className="min-h-10 rounded-xl border border-black/15 bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+              className="min-h-10 rounded-xl border border-mist bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
           </div>
           {invalidCustomRange && (
@@ -451,7 +451,7 @@ export default function OperatorReviewKpis({
             {/* KPI 1: Calificación promedio */}
             <article
               data-testid="kpi-average-rating"
-              className="flex flex-col justify-between rounded-xl border border-black/10 bg-canvas p-4 sm:p-5"
+              className="flex flex-col justify-between rounded-xl border border-mist bg-canvas p-4 sm:p-5"
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted">
@@ -492,7 +492,7 @@ export default function OperatorReviewKpis({
             {/* KPI 2: Total de reseñas */}
             <article
               data-testid="kpi-total-reviews"
-              className="flex flex-col justify-between rounded-xl border border-black/10 bg-canvas p-4 sm:p-5"
+              className="flex flex-col justify-between rounded-xl border border-mist bg-canvas p-4 sm:p-5"
             >
               <p className="text-xs font-semibold uppercase tracking-wide text-muted">
                 {t('reviewKpis.total')}
@@ -527,7 +527,7 @@ export default function OperatorReviewKpis({
             {/* KPI 3: Tasa de respuesta */}
             <article
               data-testid="kpi-response-rate"
-              className="flex flex-col justify-between rounded-xl border border-black/10 bg-info-soft/60 p-4 sm:col-span-2 sm:p-5 lg:col-span-1"
+              className="flex flex-col justify-between rounded-xl border border-mist bg-info-soft/60 p-4 sm:col-span-2 sm:p-5 lg:col-span-1"
             >
               <p className="text-xs font-semibold uppercase tracking-wide text-brand">
                 {t('reviewKpis.responded')}
@@ -567,7 +567,7 @@ export default function OperatorReviewKpis({
           <div className="grid gap-5 xl:grid-cols-12">
             <div
               data-testid="kpi-star-distribution"
-              className={`rounded-xl border border-black/10 bg-canvas p-4 sm:p-5 ${
+              className={`rounded-xl border border-mist bg-canvas p-4 sm:p-5 ${
                 showBreakdownPanel ? 'xl:col-span-7' : 'xl:col-span-12'
               }`}
             >
@@ -623,7 +623,7 @@ export default function OperatorReviewKpis({
               ) : (
                 <div
                   data-testid="review-kpis-empty-state"
-                  className="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-black/15 bg-white px-5 py-8 text-center"
+                  className="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-mist bg-white px-5 py-8 text-center"
                 >
                   <span
                     className="grid h-11 w-11 place-items-center rounded-full bg-info-soft text-brand"
@@ -653,7 +653,7 @@ export default function OperatorReviewKpis({
             {showBreakdownPanel && (
               <div
                 data-testid="kpi-experience-breakdown"
-                className="rounded-xl border border-black/10 bg-canvas p-4 sm:p-5 xl:col-span-5"
+                className="rounded-xl border border-mist bg-canvas p-4 sm:p-5 xl:col-span-5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -673,7 +673,7 @@ export default function OperatorReviewKpis({
                       <button
                         type="button"
                         onClick={() => handleExperienceChange(item.experienceId)}
-                        className="flex w-full items-center justify-between gap-3 rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-left transition hover:border-brand hover:bg-info-soft/40"
+                        className="flex w-full items-center justify-between gap-3 rounded-xl border border-mist bg-surface px-3.5 py-2.5 text-left transition hover:border-brand hover:bg-info-soft/40"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-xs font-bold text-ink">

@@ -73,9 +73,9 @@ export default function OperatorAttendanceCharts({
   const granularityLabel = t(`attendance.per_${granularity}`)
 
   return (
-    <div className="space-y-5 rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6">
+    <div className="space-y-5 rounded-2xl border border-mist bg-surface p-5 shadow-sm sm:p-6">
       {/* Encabezado y controles de filtro */}
-      <div className="flex flex-col gap-4 border-b border-black/10 pb-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 border-b border-mist pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h3 id="attendance-charts-heading" className="text-base font-bold text-ink">
             {t('attendance.title')}
@@ -89,7 +89,7 @@ export default function OperatorAttendanceCharts({
           <div
             role="group"
             aria-label={t('attendance.groupBy')}
-            className="inline-flex rounded-xl border border-black/10 bg-canvas p-1"
+            className="inline-flex rounded-xl border border-mist bg-canvas p-1"
           >
             {granularityValues.map((value) => {
               const isSelected = granularity === value
@@ -117,7 +117,7 @@ export default function OperatorAttendanceCharts({
               aria-label={t('attendance.filterPeriod')}
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
-              className="rounded-xl border border-black/15 bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand"
+              className="rounded-xl border border-mist bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand"
             >
               {periodValues.map((value) => (
                 <option key={value} value={value}>
@@ -150,7 +150,7 @@ export default function OperatorAttendanceCharts({
       {!isLoading && !hasData && (
         <div
           data-testid="attendance-empty-state"
-          className="flex flex-col items-center justify-center rounded-xl border border-dashed border-black/15 bg-canvas px-4 py-10 text-center"
+          className="flex flex-col items-center justify-center rounded-xl border border-dashed border-mist bg-canvas px-4 py-10 text-center"
         >
           <p className="text-sm font-bold text-ink">
             {t('attendance.emptyTitle')}
@@ -166,15 +166,15 @@ export default function OperatorAttendanceCharts({
         <div className="space-y-6">
           {/* KPIs rápidos */}
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-black/10 bg-canvas p-4">
+            <div className="rounded-xl border border-mist bg-canvas p-4">
               <p className="text-xs font-medium text-muted">{t('attendance.totalReservations')}</p>
               <p className="mt-1 text-2xl font-extrabold text-ink">{report.totalReservations}</p>
             </div>
-            <div className="rounded-xl border border-black/10 bg-canvas p-4">
+            <div className="rounded-xl border border-mist bg-canvas p-4">
               <p className="text-xs font-medium text-muted">{t('attendance.visitors')}</p>
               <p className="mt-1 text-2xl font-extrabold text-ink">{report.totalVisitors}</p>
             </div>
-            <div className="rounded-xl border border-black/10 bg-info-soft p-4">
+            <div className="rounded-xl border border-mist bg-info-soft p-4">
               <p className="text-xs font-semibold text-brand">{t('attendance.peakDates')}</p>
               <p className="mt-1 text-sm font-bold text-ink">
                 {report.peakDates.length > 0 ? report.peakDates.join(', ') : '—'}
@@ -202,7 +202,7 @@ export default function OperatorAttendanceCharts({
                 <div
                   role="img"
                   aria-label={t('attendance.chartLabel')}
-                  className="flex min-w-[280px] items-end gap-2.5 rounded-xl border border-black/10 bg-canvas px-3 pt-7 pb-3"
+                  className="flex min-w-[280px] items-end gap-2.5 rounded-xl border border-mist bg-canvas px-3 pt-7 pb-3"
                 >
                   {report.byDate.map((item) => {
                     const isPeak = report.peakDates.includes(item.label)
@@ -279,7 +279,7 @@ export default function OperatorAttendanceCharts({
                   return (
                     <li
                       key={exp.id}
-                      className="rounded-xl border border-black/10 bg-canvas p-3.5"
+                      className="rounded-xl border border-mist bg-canvas p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="font-bold text-ink">{exp.name}</span>

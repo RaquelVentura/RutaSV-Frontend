@@ -153,7 +153,8 @@ function OperatorReviews() {
   return (
     <div className="space-y-7 lg:space-y-9">
       <header>
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t('operatorReviews.title')}</h1>
+        <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('operatorReviews.title')}</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           {t('operatorReviews.subtitle')}
         </p>
@@ -203,7 +204,7 @@ function OperatorReviews() {
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                     active
                       ? 'bg-brand text-white shadow-xs'
-                      : 'border border-black/10 bg-white text-muted hover:border-brand hover:text-brand'
+                      : 'border border-mist bg-surface text-muted hover:border-brand hover:text-brand'
                   }`}
                 >
                   {opt.value ? opt.label : t('operatorReviews.allStars')}
@@ -224,7 +225,7 @@ function OperatorReviews() {
             {[1, 2, 3].map((slot) => (
               <div
                 key={slot}
-                className="min-h-48 animate-pulse rounded-2xl border border-black/10 bg-white p-5 shadow-sm"
+                className="min-h-48 animate-pulse rounded-2xl border border-mist bg-surface p-5 shadow-sm"
               >
                 <div className="h-4 w-32 rounded bg-mist" />
                 <div className="mt-2 h-3 w-44 rounded bg-mist" />
@@ -246,7 +247,7 @@ function OperatorReviews() {
               return (
                 <article
                   key={review.id}
-                  className="flex min-h-56 flex-col rounded-2xl border border-black/10 bg-white p-5 shadow-sm transition hover:shadow-md lg:p-6"
+                  className="flex min-h-56 flex-col rounded-2xl border border-mist bg-surface p-5 shadow-sm transition hover:shadow-md lg:p-6"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -271,13 +272,13 @@ function OperatorReviews() {
                   </p>
 
                   {replyText && !isOpen && (
-                    <div className="mb-4 rounded-xl border border-black/10 bg-canvas p-4">
+                    <div className="mb-4 rounded-xl border border-mist bg-canvas p-4">
                       <p className="text-xs font-bold text-ink">{t('operatorReviews.yourReply')}</p>
                       <p className="mt-1 text-sm leading-5 text-muted">{replyText}</p>
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between border-t border-black/10 pt-4">
+                  <div className="flex items-center justify-between border-t border-mist pt-4">
                     <span className="text-xs text-muted">{formatReviewDate(review.createdAt)}</span>
                     <button
                       type="button"
@@ -316,13 +317,13 @@ function OperatorReviews() {
                           }}
                           tabIndex={isOpen ? 0 : -1}
                           placeholder={t('operatorReviews.placeholder')}
-                          className="w-full resize-y rounded-xl border border-black/15 bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                          className="w-full resize-y rounded-xl border border-mist bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                         />
                         <button
                           type="submit"
                           disabled={submittingId === review.id}
                           tabIndex={isOpen ? 0 : -1}
-                          className="justify-self-end rounded-full bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark disabled:opacity-60"
+                          className="justify-self-end rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark disabled:opacity-60"
                         >
                           {submittingId === review.id ? t('operatorReviews.saving') : t('operatorReviews.save')}
                         </button>

@@ -232,7 +232,8 @@ function OperatorReservations() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t('operatorReservations.title')}</h1>
+          <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('operatorReservations.title')}</h1>
           <p className="mt-2 text-sm leading-6 text-muted">
             {t('operatorReservations.subtitle')}
           </p>
@@ -240,7 +241,7 @@ function OperatorReservations() {
         <button
           type="button"
           onClick={openInPersonModal}
-          className="rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-dark"
+          className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-ink shadow-sm hover:bg-accent-dark"
         >
           {t('operatorReservations.inPerson')}
         </button>
@@ -351,7 +352,7 @@ function OperatorReservations() {
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleConfirm(res)}
-                              className="rounded-full bg-brand px-3.5 py-1.5 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-50"
+                              className="rounded-xl bg-brand px-3.5 py-1.5 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-50"
                             >
                               {t('operatorReservations.confirm')}
                             </button>
@@ -359,7 +360,7 @@ function OperatorReservations() {
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleReject(res)}
-                              className="rounded-full border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
+                              className="rounded-xl border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
                             >
                               {t('operatorReservations.reject')}
                             </button>
@@ -379,7 +380,7 @@ function OperatorReservations() {
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleOperatorCancel(res)}
-                              className="rounded-full border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
+                              className="rounded-xl border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
                             >
                               {t('operatorReservations.cancel100')}
                             </button>
@@ -388,7 +389,7 @@ function OperatorReservations() {
                         {res.refund && (
                           <Link
                             to={`/operador/reservas/reembolso/${res.refund.refundCode}`}
-                            className="rounded-full border border-brand px-3 py-1.5 text-xs font-bold text-brand hover:bg-brand hover:text-white"
+                            className="rounded-xl border border-brand px-3 py-1.5 text-xs font-bold text-brand hover:bg-brand hover:text-white"
                           >
                             {t('operatorReservations.ticket', { code: res.refund.refundCode })}
                           </Link>
@@ -522,14 +523,14 @@ function OperatorReservations() {
               <button
                 type="button"
                 onClick={() => setShowInPersonModal(false)}
-                className="rounded-full border border-mist px-4 py-2 text-sm font-semibold text-ink"
+                className="rounded-xl border border-mist px-4 py-2 text-sm font-semibold text-ink"
               >
                 {t('common.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={submittingInPerson}
-                className="rounded-full bg-brand px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
+                className="rounded-xl bg-brand px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
               >
                 {submittingInPerson ? t('operatorReservations.registering') : t('operatorReservations.register')}
               </button>

@@ -40,6 +40,11 @@ function ExperienceCard({
           loading="lazy"
           className="aspect-[2/1] w-full object-cover transition group-hover:scale-[1.02]"
         />
+        {location && (
+          <span className="absolute left-3 top-3 max-w-[60%] truncate rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-bold text-ink shadow-sm">
+            {location}
+          </span>
+        )}
         {typeof onToggleFavorite === 'function' && (
           <button
             type="button"
@@ -58,10 +63,9 @@ function ExperienceCard({
       </div>
 
       <div className="p-5">
-        <div className="flex items-center justify-between text-xs text-muted">
-          <span className="truncate">{location}</span>
+        <div className="flex items-center text-xs text-muted">
           <span className="shrink-0 font-semibold text-ink">
-            ★ {numericRating > 0 ? numericRating.toFixed(1) : t('card.new')}
+            <span className="text-accent-dark">★</span> {numericRating > 0 ? numericRating.toFixed(1) : t('card.new')}
           </span>
         </div>
         <h3 className="mt-3 line-clamp-1 text-lg font-bold text-ink">{title}</h3>

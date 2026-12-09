@@ -229,13 +229,13 @@ function AdminExperienceDetail() {
                   rows="3"
                   value={reason}
                   onChange={(event) => { setReason(event.target.value); setReasonError('') }}
-                  className="w-full rounded-xl border border-black/15 bg-white px-3 py-3 text-sm font-normal text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  className="w-full rounded-xl border border-mist bg-white px-3 py-3 text-sm font-normal text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </label>
             )}
             {reasonError && <p role="alert" className="text-sm font-semibold text-danger">{reasonError}</p>}
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setAction(null)} className="rounded-xl border border-black/15 px-5 py-2.5 text-sm font-semibold text-ink hover:bg-canvas">
+              <button type="button" onClick={() => setAction(null)} className="rounded-xl border border-mist px-5 py-2.5 text-sm font-semibold text-ink hover:bg-canvas">
                 {t('common.cancel')}
               </button>
               <button

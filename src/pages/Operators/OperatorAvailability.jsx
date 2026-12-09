@@ -221,7 +221,8 @@ function OperatorAvailability() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t('availabilityPage.title')}</h1>
+          <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('availabilityPage.title')}</h1>
           <p className="mt-2 text-sm leading-6 text-muted">
             {t('availabilityPage.subtitle')}
           </p>
@@ -272,14 +273,14 @@ function OperatorAvailability() {
               {daySlots.map((slot) => {
                 const st = availabilityStatusMeta[slot.status] ?? { label: slot.status, tone: 'neutral' }
                 return (
-                  <article key={slot.id} className="flex flex-col justify-between rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
+                  <article key={slot.id} className="flex flex-col justify-between rounded-2xl border border-mist bg-surface p-5 shadow-sm">
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-base font-bold text-ink">
                         {slot.startTime} · {slot.experienceTitle}
                       </p>
                       <Pill tone={st.tone}>{st.label}</Pill>
                     </div>
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/10 pt-4">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-mist pt-4">
                       <span className="text-sm font-semibold text-brand">
                         {t('availabilityPage.spotsAvailable', { available: slot.availableSpots, total: slot.totalCapacity })}
                       </span>
@@ -288,7 +289,7 @@ function OperatorAvailability() {
                           <button
                             type="button"
                             onClick={() => handleToggleBlock(slot)}
-                            className="rounded-full border border-black/15 px-4 py-2 text-sm font-semibold text-ink transition hover:border-brand"
+                            className="rounded-xl border border-mist px-4 py-2 text-sm font-semibold text-ink transition hover:border-brand"
                           >
                             {slot.status === 'BLOQUEADA' ? t('availabilityPage.reopen') : t('availabilityPage.block')}
                           </button>
@@ -296,7 +297,7 @@ function OperatorAvailability() {
                             type="button"
                             onClick={() => handleCancelSlot(slot)}
                             aria-label={t('availabilityPage.cancelAt', { time: slot.startTime })}
-                            className="rounded-full border border-black/15 px-4 py-2 text-sm font-semibold text-danger transition hover:bg-danger-soft"
+                            className="rounded-xl border border-mist px-4 py-2 text-sm font-semibold text-danger transition hover:bg-danger-soft"
                           >
                             {t('availabilityPage.cancel')}
                           </button>
@@ -396,7 +397,7 @@ function OperatorAvailability() {
           <button
             type="submit"
             disabled={savingSlot || !selectedExpId}
-            className="rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
+            className="rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
           >
             {savingSlot ? t('availabilityPage.saving') : t('availabilityPage.createSession')}
           </button>
@@ -536,14 +537,14 @@ function OperatorAvailability() {
                             <button
                               type="button"
                               onClick={() => handleToggleBlock(slot)}
-                              className="rounded-full border border-mist px-3 py-1 text-xs font-semibold text-ink hover:border-brand"
+                              className="rounded-xl border border-mist px-3 py-1 text-xs font-semibold text-ink hover:border-brand"
                             >
                               {slot.status === 'BLOQUEADA' ? t('availabilityPage.reopen') : t('availabilityPage.block')}
                             </button>
                             <button
                               type="button"
                               onClick={() => handleCancelSlot(slot)}
-                              className="rounded-full border border-danger/40 px-3 py-1 text-xs font-semibold text-danger hover:bg-danger-soft"
+                              className="rounded-xl border border-danger/40 px-3 py-1 text-xs font-semibold text-danger hover:bg-danger-soft"
                             >
                               {t('availabilityPage.cancel')}
                             </button>

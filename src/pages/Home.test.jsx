@@ -137,6 +137,16 @@ describe('Home', () => {
     expect(screen.getByRole('link', { name: '★ 4.5 · Olas' })).toBeInTheDocument()
   })
 
+  it('busca desde la portada y lleva el término al catálogo', () => {
+    renderHome()
+
+    fireEvent.change(screen.getByRole('searchbox', { name: /buscar experiencias desde la portada/i }), {
+      target: { value: 'surf' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
+    expect(screen.getByText('/experiencias?q=surf')).toBeInTheDocument()
+  })
+
   it('valida el correo del boletín', () => {
     renderHome()
 
