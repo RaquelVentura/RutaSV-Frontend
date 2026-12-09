@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { buttonClass } from '../../components/ui/buttonStyles.js'
+import usePanelSearch from '../../lib/usePanelSearch.js'
 import Icon from '../../components/ui/Icon.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
@@ -32,7 +33,7 @@ function OperatorExperiences() {
     label: t(value ? `operatorExperiences.filter${value}` : 'operatorExperiences.filterAll'),
   }))
   const [statusFilter, setStatusFilter] = useState('')
-  const [searchTerm, setSearchTerm] = useState('')
+  const [searchTerm, setSearchTerm] = usePanelSearch()
   const [experiences, setExperiences] = useState([])
   const [loading, setLoading] = useState(true)
   const [errorBanner, setErrorBanner] = useState('')
