@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import useModalLock from '../../lib/useModalLock.js'
 
 // Galería de la ficha, como la de Google: tocar una foto la amplía; el ícono de la
 // esquina abre la cuadrícula con todas las fotos, y desde ahí se puede ampliar cualquiera.
@@ -33,6 +35,8 @@ function Viewer({ photos, title, index, onChange, onClose, closeLabel }) {
   const { t } = useTranslation()
   const previous = useCallback(() => onChange((index - 1 + photos.length) % photos.length), [index, onChange, photos.length])
   const next = useCallback(() => onChange((index + 1) % photos.length), [index, onChange, photos.length])
+  const dialogRef = useRef(null)
+  useModalLock(dialogRef)
 
   useEffect(() => {
     function handleKey(event) {
@@ -44,8 +48,10 @@ function Viewer({ photos, title, index, onChange, onClose, closeLabel }) {
     return () => document.removeEventListener('keydown', handleKey)
   }, [next, onClose, previous])
 
-  return (
+  return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={t('gallery.viewer', { number: index + 1, total: photos.length, title })}
@@ -103,7 +109,56 @@ function Viewer({ photos, title, index, onChange, onClose, closeLabel }) {
           </li>
         ))}
       </ul>
-    </div>
+    </div>,
+    document.body,
+  )
+}
+
+// Cuadrícula con todas las fotos.
+function GridView({ photos, title, onOpen, onClose }) {
+  const { t } = useTranslation()
+  const dialogRef = useRef(null)
+  useModalLock(dialogRef)
+
+  useEffect(() => {
+    function handleKey(event) {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', handleKey)
+    return () => document.removeEventListener('keydown', handleKey)
+  }, [onClose])
+
+  return createPortal(
+    <div
+      ref={dialogRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('gallery.gridLabel', { title })}
+      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-ink/90 p-4 sm:p-8"
+    >
+      <div className="mx-auto max-w-5xl">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-white">{title}</p>
+          <CloseButton label={t('common.close')} onClick={onClose} />
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {photos.map((photo, index) => (
+            <li key={`${photo}-${index}`}>
+              <button
+                type="button"
+                onClick={() => onOpen(index)}
+                aria-label={t('gallery.enlargeOf', { number: index + 1, total: photos.length })}
+                className="block aspect-[4/3] w-full overflow-hidden rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <img src={photo} alt="" className="h-full w-full object-cover transition hover:scale-[1.03]" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -119,6 +174,8 @@ function PhotoGallery({ photos, title, totalPhotos }) {
     () => setView((current) => (current?.from === 'grid' ? { mode: 'grid' } : null)),
     [],
   )
+
+  const closeGrid = useCallback(() => setView(null), [])
 
   const showAll = t('gallery.showAll', { count: totalPhotos })
 
@@ -170,33 +227,12 @@ function PhotoGallery({ photos, title, totalPhotos }) {
       </div>
 
       {view?.mode === 'grid' && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('gallery.gridLabel', { title })}
-          className="fixed inset-0 z-50 overflow-y-auto bg-ink/90 p-4 sm:p-8"
-        >
-          <div className="mx-auto max-w-5xl">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-white">{title}</p>
-              <CloseButton label={t('common.close')} onClick={() => setView(null)} />
-            </div>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {photos.map((photo, index) => (
-                <li key={`${photo}-${index}`}>
-                  <button
-                    type="button"
-                    onClick={() => openViewer(index, 'grid')}
-                    aria-label={t('gallery.enlargeOf', { number: index + 1, total: photos.length })}
-                    className="block aspect-[4/3] w-full overflow-hidden rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                  >
-                    <img src={photo} alt="" className="h-full w-full object-cover transition hover:scale-[1.03]" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <GridView
+          photos={photos}
+          title={title}
+          onOpen={(index) => openViewer(index, 'grid')}
+          onClose={closeGrid}
+        />
       )}
 
       {view?.mode === 'viewer' && (

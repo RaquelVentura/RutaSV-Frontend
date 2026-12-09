@@ -791,13 +791,9 @@
     "date": "Fecha *",
     "start": "Inicio *",
     "end": "Fin",
-    "capacity": "Cupo total *",
-    "specialPrice": "Precio especial USD (opcional)",
-    "specialPlaceholder": "Usa precio base si vacío",
     "saving": "Guardando...",
     "createSession": "+ Crear sesión",
     "templates": "Plantillas semanales y generación masiva",
-    "spotsPlaceholder": "Cupos",
     "addTemplate": "+ Plantilla",
     "templateSpots": "({{count}} cupos)",
     "delete": "Eliminar",
@@ -813,7 +809,12 @@
     "colRate": "Tarifa",
     "colStatus": "Estado",
     "colActions": "Acciones",
-    "free": "{{reserved}} / {{total}} ({{available}} libres)"
+    "free": "{{reserved}} / {{total}} ({{available}} libres)",
+    "fromExperience": "Cupo y precio según la experiencia: {{spots}} · {{price}} por persona.",
+    "unlimitedSpots": "sin límite de cupos",
+    "templateDay": "Día de la plantilla",
+    "templateStart": "Hora de inicio de la plantilla",
+    "templateEnd": "Hora de fin de la plantilla"
   },
   "operatorReservations": {
     "filterAll": "Estado: todas",
@@ -1574,5 +1575,15 @@
     "noAlternatives": "No hay sesiones alternativas disponibles al mismo precio en este momento. Puedes solicitar tu reembolso del 100 %.",
     "askRefund": "Pedir reembolso 100 %",
     "reschedule": "Reagendar selección"
+  },
+  "todayActivities": {
+    "title": "Actividades de hoy",
+    "loading": "Cargando actividades de hoy…",
+    "empty": "No tienes salidas programadas para hoy.",
+    "loadError": "No se pudieron cargar las actividades de hoy.",
+    "schedule": "Programar cupos",
+    "summary_one": "{{count}} salida · {{travelers}} viajeros",
+    "summary_other": "{{count}} salidas · {{travelers}} viajeros",
+    "spots": "{{reserved}} / {{total}} cupos reservados"
   }
 }
