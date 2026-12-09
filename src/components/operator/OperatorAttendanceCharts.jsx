@@ -1,27 +1,20 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n/index.js'
 import {
   getOperatorAttendanceReport,
   normalizeAttendanceReport,
 } from '../../lib/operatorReports.js'
 import { ChartCard } from './Charts.jsx'
 
-const granularityOptions = [
-  { value: 'day', label: 'Día' },
-  { value: 'week', label: 'Semana' },
-  { value: 'month', label: 'Mes' },
-]
-
-const periodOptions = [
-  { value: '7d', label: 'Últimos 7 días' },
-  { value: '30d', label: 'Últimos 30 días' },
-  { value: '90d', label: 'Últimos 3 meses' },
-  { value: '1y', label: 'Último año' },
-]
+const granularityValues = ['day', 'week', 'month']
+const periodValues = ['7d', '30d', '90d', '1y']
 
 export default function OperatorAttendanceCharts({
   initialData = null,
   fetchReport = getOperatorAttendanceReport,
 }) {
+  const { t } = useTranslation()
   const [granularity, setGranularity] = useState('day')
   const [period, setPeriod] = useState('30d')
   const [fetchedReport, setFetchedReport] = useState(null)
@@ -46,7 +39,7 @@ export default function OperatorAttendanceCharts({
       })
       .catch(() => {
         if (!active) return
-        setError('No se pudieron cargar los datos de afluencia.')
+        setError(i18n.t('attendance.loadError'))
         setFetchedReport(normalizeAttendanceReport(null))
       })
       .finally(() => {
@@ -77,59 +70,58 @@ export default function OperatorAttendanceCharts({
       0,
     ) || 1
 
-  const granularityLabel =
-    granularity === 'day' ? 'día' : granularity === 'week' ? 'semana' : 'mes'
+  const granularityLabel = t(`attendance.per_${granularity}`)
 
   return (
-    <div className="space-y-5 rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6">
+    <div className="space-y-5 rounded-2xl border border-mist bg-surface p-5 shadow-sm sm:p-6">
       {/* Encabezado y controles de filtro */}
-      <div className="flex flex-col gap-4 border-b border-black/10 pb-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 border-b border-mist pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h3 id="attendance-charts-heading" className="text-base font-bold text-ink">
-            Afluencia y fechas más concurridas
+            {t('attendance.title')}
           </h3>
           <p className="mt-1 text-xs text-muted">
-            Comportamiento de tus reservas y volumen de visitantes por experiencia.
+            {t('attendance.subtitle')}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div
             role="group"
-            aria-label="Agrupar gráfico por"
-            className="inline-flex rounded-xl border border-black/10 bg-canvas p-1"
+            aria-label={t('attendance.groupBy')}
+            className="inline-flex rounded-xl border border-mist bg-canvas p-1"
           >
-            {granularityOptions.map((option) => {
-              const isSelected = granularity === option.value
+            {granularityValues.map((value) => {
+              const isSelected = granularity === value
               return (
                 <button
-                  key={option.value}
+                  key={value}
                   type="button"
                   aria-pressed={isSelected}
-                  onClick={() => setGranularity(option.value)}
+                  onClick={() => setGranularity(value)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     isSelected
                       ? 'bg-[#087e9a] text-white shadow-xs'
                       : 'text-muted hover:text-ink'
                   }`}
                 >
-                  {option.label}
+                  {t(`attendance.${value}`)}
                 </button>
               )
             })}
           </div>
 
           <label className="flex items-center gap-2 text-xs font-medium text-muted">
-            <span className="sr-only">Filtrar por período</span>
+            <span className="sr-only">{t('attendance.filterPeriod')}</span>
             <select
-              aria-label="Filtrar por período"
+              aria-label={t('attendance.filterPeriod')}
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
-              className="rounded-xl border border-black/15 bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand"
+              className="rounded-xl border border-mist bg-white px-3 py-2 text-xs font-semibold text-ink outline-none transition focus:border-brand"
             >
-              {periodOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
+              {periodValues.map((value) => (
+                <option key={value} value={value}>
+                  {t(`reviewPeriods.${value}`)}
                 </option>
               ))}
             </select>
@@ -143,7 +135,7 @@ export default function OperatorAttendanceCharts({
           className="flex min-h-[200px] items-center justify-center text-sm text-muted"
           role="status"
         >
-          Cargando métricas de afluencia...
+          {t('attendance.loading')}
         </div>
       )}
 
@@ -158,13 +150,13 @@ export default function OperatorAttendanceCharts({
       {!isLoading && !hasData && (
         <div
           data-testid="attendance-empty-state"
-          className="flex flex-col items-center justify-center rounded-xl border border-dashed border-black/15 bg-canvas px-4 py-10 text-center"
+          className="flex flex-col items-center justify-center rounded-xl border border-dashed border-mist bg-canvas px-4 py-10 text-center"
         >
           <p className="text-sm font-bold text-ink">
-            Sin datos de afluencia en este período
+            {t('attendance.emptyTitle')}
           </p>
           <p className="mt-1 max-w-md text-xs text-muted">
-            Aún no se registran reservas ni visitantes para el rango seleccionado. Prueba ampliando el filtro de período.
+            {t('attendance.emptyText')}
           </p>
         </div>
       )}
@@ -174,16 +166,16 @@ export default function OperatorAttendanceCharts({
         <div className="space-y-6">
           {/* KPIs rápidos */}
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-black/10 bg-canvas p-4">
-              <p className="text-xs font-medium text-muted">Total de reservas</p>
+            <div className="rounded-xl border border-mist bg-canvas p-4">
+              <p className="text-xs font-medium text-muted">{t('attendance.totalReservations')}</p>
               <p className="mt-1 text-2xl font-extrabold text-ink">{report.totalReservations}</p>
             </div>
-            <div className="rounded-xl border border-black/10 bg-canvas p-4">
-              <p className="text-xs font-medium text-muted">Volumen de visitantes</p>
+            <div className="rounded-xl border border-mist bg-canvas p-4">
+              <p className="text-xs font-medium text-muted">{t('attendance.visitors')}</p>
               <p className="mt-1 text-2xl font-extrabold text-ink">{report.totalVisitors}</p>
             </div>
-            <div className="rounded-xl border border-black/10 bg-info-soft p-4">
-              <p className="text-xs font-semibold text-brand">Fechas más concurridas</p>
+            <div className="rounded-xl border border-mist bg-info-soft p-4">
+              <p className="text-xs font-semibold text-brand">{t('attendance.peakDates')}</p>
               <p className="mt-1 text-sm font-bold text-ink">
                 {report.peakDates.length > 0 ? report.peakDates.join(', ') : '—'}
               </p>
@@ -193,24 +185,24 @@ export default function OperatorAttendanceCharts({
           <div className="grid gap-5 xl:grid-cols-2">
             {/* Gráfico 1: Reservas y visitantes por fecha */}
             <ChartCard
-              title={`Reservas y visitantes por ${granularityLabel}`}
-              subtitle="Las fechas pico se resaltan automáticamente"
-              badge={report.peakDates[0] ? `Pico: ${report.peakDates[0]}` : undefined}
+              title={t('attendance.chartTitle', { unit: granularityLabel })}
+              subtitle={t('attendance.chartText')}
+              badge={report.peakDates[0] ? t('attendance.peak', { date: report.peakDates[0] }) : undefined}
             >
               <div className="mb-3 flex items-center gap-4 text-xs text-muted">
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-[#087e9a]" /> Reservas
+                  <span className="h-2.5 w-2.5 rounded-xs bg-[#087e9a]" /> {t('attendance.legendReservations')}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-[#9a641f]" /> Visitantes (fecha pico)
+                  <span className="h-2.5 w-2.5 rounded-xs bg-[#9a641f]" /> {t('attendance.legendVisitors')}
                 </span>
               </div>
 
               <div className="overflow-x-auto pb-1">
                 <div
                   role="img"
-                  aria-label="Gráfico de barras de reservas y visitantes por fecha"
-                  className="flex min-w-[280px] items-end gap-2.5 rounded-xl border border-black/10 bg-canvas px-3 pt-7 pb-3"
+                  aria-label={t('attendance.chartLabel')}
+                  className="flex min-w-[280px] items-end gap-2.5 rounded-xl border border-mist bg-canvas px-3 pt-7 pb-3"
                 >
                   {report.byDate.map((item) => {
                     const isPeak = report.peakDates.includes(item.label)
@@ -233,7 +225,7 @@ export default function OperatorAttendanceCharts({
                       >
                         {isPeak && (
                           <span className="mb-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                            Más concurrida
+                            {t('attendance.busiest')}
                           </span>
                         )}
 
@@ -245,7 +237,7 @@ export default function OperatorAttendanceCharts({
                             <div
                               style={{ height: `${reservationHeight}px` }}
                               className="w-4 rounded-t-md bg-[#087e9a]"
-                              title={`${item.reservations} reservas`}
+                              title={t('attendance.reservations', { count: item.reservations })}
                             />
                           </div>
                           <div className="flex flex-col items-center">
@@ -257,7 +249,7 @@ export default function OperatorAttendanceCharts({
                               className={`w-4 rounded-t-md ${
                                 isPeak ? 'bg-[#9a641f]' : 'bg-[#64b5c8]'
                               }`}
-                              title={`${item.visitors} visitantes`}
+                              title={t('attendance.visitorsCount', { count: item.visitors })}
                             />
                           </div>
                         </div>
@@ -274,9 +266,9 @@ export default function OperatorAttendanceCharts({
 
             {/* Gráfico 2: Volumen por experiencia o instalación */}
             <ChartCard
-              title="Volumen por experiencia o instalación"
-              subtitle="Comparativa de visitantes y reservas recibidas"
-              badge={`${report.byExperience.length} experiencias`}
+              title={t('attendance.volumeTitle')}
+              subtitle={t('attendance.volumeText')}
+              badge={t('attendance.experiences', { count: report.byExperience.length })}
             >
               <ul className="space-y-3">
                 {report.byExperience.map((exp) => {
@@ -287,12 +279,12 @@ export default function OperatorAttendanceCharts({
                   return (
                     <li
                       key={exp.id}
-                      className="rounded-xl border border-black/10 bg-canvas p-3.5"
+                      className="rounded-xl border border-mist bg-canvas p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="font-bold text-ink">{exp.name}</span>
                         <span className="font-medium text-muted">
-                          {exp.visitors} visitantes · {exp.reservations} reservas
+                          {t('attendance.volumeRow', { visitors: exp.visitors, reservations: exp.reservations })}
                         </span>
                       </div>
                       <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#dfe8eb]">

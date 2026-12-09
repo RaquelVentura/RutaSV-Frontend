@@ -37,3 +37,6 @@ if (typeof window !== 'undefined') {
   // jsdom no desplaza la página y avisa cada vez que se intenta.
   window.scrollTo = () => {}
 }
+
+// Después de preparar localStorage, porque el idioma guardado se lee al iniciar.
+await import('../i18n/index.js')

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 const pageClass = 'rounded-lg border border-mist px-3 py-1.5 text-xs text-muted'
 
 function Pagination({
@@ -7,6 +9,7 @@ function Pagination({
   totalPages = 1,
   onPageChange,
 }) {
+  const { t } = useTranslation()
   const safeTotalPages = Math.max(1, totalPages)
   const pageList =
     pages ?? Array.from({ length: safeTotalPages }, (_, index) => index + 1)
@@ -21,14 +24,14 @@ function Pagination({
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
       <p>{summary}</p>
-      <nav aria-label="Paginación" className="flex items-center gap-2">
+      <nav aria-label={t('pagination.label')} className="flex items-center gap-2">
         <button
           type="button"
           disabled={!onPageChange || currentPage <= 1}
           onClick={() => handleSelectPage(currentPage - 1)}
           className={`${pageClass} disabled:opacity-60`}
         >
-          ‹ Anterior
+          {t('pagination.previous')}
         </button>
         {pageList.map((page) => {
           const isCurrent = page === currentPage
@@ -54,7 +57,7 @@ function Pagination({
           onClick={() => handleSelectPage(currentPage + 1)}
           className={`${pageClass} disabled:opacity-60`}
         >
-          Siguiente ›
+          {t('pagination.next')}
         </button>
       </nav>
     </div>

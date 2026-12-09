@@ -1,3 +1,4 @@
+import i18n from '../i18n/index.js'
 import { resolveMediaUrl } from '../lib/resolveMediaUrl.js'
 
 // Carrusel de acceso (Login y Registro): primero el logotipo y después las
@@ -5,7 +6,9 @@ import { resolveMediaUrl } from '../lib/resolveMediaUrl.js'
 export const logoSlide = {
   id: 'logo',
   type: 'logo',
-  alt: 'RutaSV: una gota de ubicación con el volcán y el mar, un maletín y una hoja verde',
+  get alt() {
+    return i18n.t('auth.carousel.logoAlt')
+  },
 }
 
 export function toExperienceSlides(experiences) {

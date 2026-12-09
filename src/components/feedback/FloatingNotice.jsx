@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 
 const tones = {
   error: 'border-danger/30 bg-danger-soft text-danger',
@@ -26,6 +27,7 @@ function getStack() {
 // Aviso emergente: se ve estés donde estés en la página y desaparece solo a los pocos
 // segundos o al cerrarlo con la ×.
 function FloatingNotice({ tone = 'error', duration = 6000, children }) {
+  const { t } = useTranslation()
   const [visible, setVisible] = useState(true)
 
   useEffect(() => {
@@ -44,7 +46,7 @@ function FloatingNotice({ tone = 'error', duration = 6000, children }) {
       <button
         type="button"
         onClick={() => setVisible(false)}
-        aria-label="Cerrar aviso"
+        aria-label={t('common.closeNotice')}
         className="shrink-0 rounded-full px-1 text-lg leading-none opacity-70 transition hover:opacity-100"
       >
         ×

@@ -1,12 +1,14 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { currentLocale } from '../../i18n/index.js'
 import { getMonthDays, startOfDay, toIsoDate } from '../../lib/availability.js'
-
-const weekdays = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
-const monthFormatter = new Intl.DateTimeFormat('es-SV', { month: 'long', year: 'numeric' })
 
 // Calendario mensual con los días que tienen sesiones abiertas (cupos reales de la API).
 // Los días con cupos se pueden elegir; el resto se ve apagado.
 function SlotCalendar({ spotsByDate, selectedDate, onSelect, today = new Date() }) {
+  const { t } = useTranslation()
+  const weekdays = t('calendar.weekdays').split(',')
+  const monthFormatter = new Intl.DateTimeFormat(currentLocale(), { month: 'long', year: 'numeric' })
   const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : today
   const [view, setView] = useState({ year: base.getFullYear(), month: base.getMonth() })
   const cells = getMonthDays(view.year, view.month)
@@ -31,7 +33,7 @@ function SlotCalendar({ spotsByDate, selectedDate, onSelect, today = new Date() 
             type="button"
             onClick={() => move(-1)}
             disabled={isCurrentMonth}
-            aria-label="Mes anterior"
+            aria-label={t('calendar.previousMonth')}
             className="grid h-8 w-8 place-items-center rounded-full text-ink hover:bg-canvas disabled:opacity-30"
           >
             ‹
@@ -39,7 +41,7 @@ function SlotCalendar({ spotsByDate, selectedDate, onSelect, today = new Date() 
           <button
             type="button"
             onClick={() => move(1)}
-            aria-label="Mes siguiente"
+            aria-label={t('calendar.nextMonth')}
             className="grid h-8 w-8 place-items-center rounded-full text-ink hover:bg-canvas"
           >
             ›
@@ -67,7 +69,11 @@ function SlotCalendar({ spotsByDate, selectedDate, onSelect, today = new Date() 
               disabled={!open}
               onClick={() => onSelect(iso)}
               aria-pressed={selected}
-              aria-label={open ? `${cell.getDate()}: ${spots} ${spots === 1 ? 'cupo' : 'cupos'}` : `${cell.getDate()}: sin cupos`}
+              aria-label={
+                open
+                  ? t('calendar.spots', { day: cell.getDate(), count: spots })
+                  : t('calendar.noSpots', { day: cell.getDate() })
+              }
               className={`grid h-9 place-items-center rounded-lg text-xs font-semibold transition ${
                 selected
                   ? 'bg-brand text-white'
@@ -84,7 +90,7 @@ function SlotCalendar({ spotsByDate, selectedDate, onSelect, today = new Date() 
 
       <p className="mt-3 flex items-center gap-2 text-[11px] text-muted">
         <span aria-hidden="true" className="h-2.5 w-2.5 rounded bg-success-soft ring-1 ring-success/40" />
-        Días con cupos disponibles
+        {t('calendar.legend')}
       </p>
     </div>
   )

@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import heroImage from '../../assets/home/hero.jpg'
 import { getPublicExperiences } from '../../lib/catalogApi.js'
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
+import { buttonClass } from '../ui/buttonStyles.js'
 import Container from '../ui/Container.jsx'
 import Icon from '../ui/Icon.jsx'
 
@@ -15,9 +17,18 @@ const arrowClass =
 // Portada del inicio: las 5 experiencias mejor calificadas van rotando detrás del titular.
 // Si el catálogo no responde o aún no hay fotos, queda la imagen fija.
 function HeroSection() {
+  const { t } = useTranslation()
   const [slides, setSlides] = useState([])
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [query, setQuery] = useState('')
+  const navigate = useNavigate()
+
+  function handleSearch(event) {
+    event.preventDefault()
+    const term = query.trim()
+    navigate(term ? `/experiencias?q=${encodeURIComponent(term)}` : '/experiencias')
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -50,8 +61,8 @@ function HeroSection() {
   return (
     <Container className="">
       <section
-        aria-roledescription={total > 0 ? 'carrusel' : undefined}
-        aria-label={total > 0 ? 'Experiencias mejor calificadas' : undefined}
+        aria-roledescription={total > 0 ? t('home.hero.carousel') : undefined}
+        aria-label={total > 0 ? t('home.hero.carouselLabel') : undefined}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)}
@@ -73,16 +84,26 @@ function HeroSection() {
         <div className="absolute inset-0 bg-gradient-to-r from-ink/60 to-transparent" />
 
         <div className="relative px-6 pt-16 sm:px-12 sm:py-6">
-          <p className="text-xs font-bold uppercase tracking-wide text-white/90">
-            Hecho de olas, café y buenas historias
-          </p>
-          <h1 className="mt-4 max-w-xl text-4xl font-extrabold leading-tight sm:text-6xl">
-            El Salvador se vive, no solo se visita.
-          </h1>
-          <p className="mt-5 max-w-md text-lg text-white/90">
-            Encuentra experiencias auténticas, conoce a guías locales y vuelve con algo más que
-            fotografías.
-          </p>
+          <p className="text-xs font-bold uppercase tracking-wide text-white/90">{t('home.hero.eyebrow')}</p>
+          <h1 className="mt-4 max-w-xl text-4xl font-extrabold leading-tight sm:text-6xl">{t('home.hero.title')}</h1>
+          <p className="mt-5 max-w-md text-lg text-white/90">{t('home.hero.text')}</p>
+          <form
+            onSubmit={handleSearch}
+            className="mt-6 flex max-w-lg items-center gap-2 rounded-2xl bg-white p-2 shadow-lg shadow-ink/20"
+          >
+            <Icon name="search" className="ml-2 h-5 w-5 shrink-0 text-muted" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('home.hero.searchPlaceholder')}
+              aria-label={t('home.hero.searchLabel')}
+              className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-ink placeholder:text-muted focus:outline-none"
+            />
+            <button type="submit" className={buttonClass('accent', 'shrink-0')}>
+              {t('home.hero.searchButton')}
+            </button>
+          </form>
           <p className="mt-5 flex items-center gap-2 text-sm text-white/90">
             <Icon name="pin" className="h-4 w-4" />
             {place}
@@ -100,7 +121,7 @@ function HeroSection() {
 
               {total > 1 && (
                 <div className="flex items-center gap-1 rounded-full bg-ink/60 px-2 py-1">
-                  <button type="button" onClick={() => go(index - 1)} aria-label="Experiencia anterior" className={arrowClass}>
+                  <button type="button" onClick={() => go(index - 1)} aria-label={t('home.hero.previous')} className={arrowClass}>
                     <span aria-hidden="true">‹</span>
                   </button>
                   {slides.map((slide, i) => (
@@ -108,14 +129,14 @@ function HeroSection() {
                       key={slide.id}
                       type="button"
                       onClick={() => go(i)}
-                      aria-label={`Ver experiencia ${i + 1} de ${total}`}
+                      aria-label={t('home.hero.goTo', { number: i + 1, total })}
                       aria-current={i === index}
                       className={`h-2 rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                         i === index ? 'w-6 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
                       }`}
                     />
                   ))}
-                  <button type="button" onClick={() => go(index + 1)} aria-label="Experiencia siguiente" className={arrowClass}>
+                  <button type="button" onClick={() => go(index + 1)} aria-label={t('home.hero.next')} className={arrowClass}>
                     <span aria-hidden="true">›</span>
                   </button>
                 </div>

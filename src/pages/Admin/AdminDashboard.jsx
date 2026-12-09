@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import AdminCard from '../../components/admin/AdminCard.jsx'
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
@@ -11,15 +12,9 @@ import {
   OperatorRequestStatus,
 } from '../../lib/operatorRequests.js'
 
-const activityTitles = {
-  PENDIENTE: 'Solicitud de operador recibida',
-  APROBADA: 'Solicitud de operador aprobada',
-  RECHAZADA: 'Solicitud de operador rechazada',
-  CANCELADA: 'Solicitud de operador cancelada',
-}
-
 // Todas las cifras salen de la API; mientras llegan (o si fallan) se muestran en cero.
 function AdminDashboard() {
+  const { t } = useTranslation()
   const [pendingRequests, setPendingRequests] = useState([])
   const [counts, setCounts] = useState({ pending: 0, operators: 0, experiences: 0 })
   const [activity, setActivity] = useState([])
@@ -53,28 +48,28 @@ function AdminDashboard() {
   }, [])
 
   const stats = [
-    { label: 'Solicitudes pendientes', value: counts.pending, note: 'Requieren tu revisión', tone: 'pending' },
-    { label: 'Empresas activas', value: counts.operators, note: 'Operadores aprobados', tone: 'success' },
-    { label: 'Experiencias en el catálogo', value: counts.experiences, note: 'De todos los operadores', tone: 'info' },
+    { label: t('adminDashboard.pending'), value: counts.pending, note: t('adminDashboard.pendingNote'), tone: 'pending' },
+    { label: t('adminDashboard.companies'), value: counts.operators, note: t('adminDashboard.companiesNote'), tone: 'success' },
+    { label: t('adminDashboard.experiences'), value: counts.experiences, note: t('adminDashboard.experiencesNote'), tone: 'info' },
   ]
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Hola, administrador"
-        subtitle="Esto es lo que necesita tu atención hoy."
+        title={t('adminDashboard.title')}
+        subtitle={t('adminDashboard.subtitle')}
         action={
-          <LinkButton to="/admin/solicitudes" className="py-2 text-xs">
-            Ver solicitudes
+          <LinkButton to="/admin/solicitudes" variant="accent" className="shadow-sm">
+            {t('adminDashboard.viewRequests')}
           </LinkButton>
         }
       />
 
-      <section aria-label="Resumen" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section aria-label={t('adminDashboard.summary')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {stats.map((stat) => (
           <AdminCard key={stat.label}>
-            <p className="text-xs text-muted">{stat.label}</p>
-            <p className="mt-2 text-3xl font-extrabold text-ink">{stat.value}</p>
+            <p className="text-sm text-muted">{stat.label}</p>
+            <p className="mt-2 text-4xl font-extrabold tracking-tight text-ink">{stat.value}</p>
             <Pill tone={stat.tone} className="mt-3">
               {stat.note}
             </Pill>
@@ -84,16 +79,16 @@ function AdminDashboard() {
 
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <AdminCard
-          title="Solicitudes de operador pendientes"
+          title={t('adminDashboard.pendingTitle')}
           action={
             <Link to="/admin/solicitudes" className="text-xs font-semibold text-brand">
-              Ver todas →
+              {t('adminDashboard.viewAll')}
             </Link>
           }
         >
           {pendingRequests.length === 0 ? (
             <p className="py-6 text-sm text-muted">
-              No hay solicitudes de operador pendientes por el momento.
+              {t('adminDashboard.noPending')}
             </p>
           ) : (
             <ul className="divide-y divide-mist">
@@ -109,7 +104,7 @@ function AdminDashboard() {
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <span className="text-xs text-muted">{request.sentAt}</span>
-                    <Pill tone="pending">Pendiente</Pill>
+                    <Pill tone="pending">{t('status.request.PENDIENTE')}</Pill>
                   </div>
                   <LinkButton
                     to={`/admin/solicitudes/${request.id}`}
@@ -117,7 +112,7 @@ function AdminDashboard() {
                     variant="outline"
                     className="px-3 py-1.5 text-xs"
                   >
-                    Revisar
+                    {t('adminDashboard.review')}
                   </LinkButton>
                 </li>
               ))}
@@ -125,15 +120,15 @@ function AdminDashboard() {
           )}
         </AdminCard>
 
-        <AdminCard title="Actividad reciente">
+        <AdminCard title={t('adminDashboard.recent')}>
           {activity.length === 0 ? (
-            <p className="py-6 text-sm text-muted">Todavía no hay actividad reciente.</p>
+            <p className="py-6 text-sm text-muted">{t('adminDashboard.noActivity')}</p>
           ) : (
             <ul className="divide-y divide-mist">
               {activity.map((item) => (
                 <li key={item.id} className="py-3">
                   <p className="text-sm font-semibold text-ink">
-                    {activityTitles[item.status] ?? 'Solicitud de operador'}
+                    {t(`adminDashboard.activity.${item.status}`, { defaultValue: t('adminDashboard.activity.default') })}
                   </p>
                   <p className="text-xs text-muted">
                     {item.name} · {item.sentAt}

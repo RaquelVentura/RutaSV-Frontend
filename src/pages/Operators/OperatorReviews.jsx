@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n, { currentLocale } from '../../i18n/index.js'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import OperatorReviewKpis from '../../components/operator/OperatorReviewKpis.jsx'
 import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
 import {
   getOperatorReviews,
-  noDataLabel,
   replyToOperatorReview,
 } from '../../lib/reviewsApi.js'
 
 const ratingFilters = [
-  { value: '', label: 'Todas las estrellas' },
+  { value: '', label: '' },
   { value: '5', label: '5 ★' },
   { value: '4', label: '4 ★' },
   { value: '3', label: '3 ★' },
@@ -21,7 +22,7 @@ function formatReviewDate(isoDate) {
   if (!isoDate) return ''
   const parsed = new Date(isoDate)
   if (Number.isNaN(parsed.getTime())) return String(isoDate)
-  return new Intl.DateTimeFormat('es-SV', {
+  return new Intl.DateTimeFormat(currentLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -30,6 +31,7 @@ function formatReviewDate(isoDate) {
 }
 
 function OperatorReviews() {
+  const { t } = useTranslation()
   const [experiences, setExperiences] = useState([])
   const [experienceId, setExperienceId] = useState('')
   const [period, setPeriod] = useState('all')
@@ -94,7 +96,7 @@ function OperatorReviews() {
       })
       .catch((error) => {
         if (!active) return
-        setReviewsError(extractApiError(error, 'No se pudieron cargar las reseñas de tu negocio.').message)
+        setReviewsError(extractApiError(error, i18n.t('operatorReviews.loadError')).message)
         setReviews([])
       })
       .finally(() => {
@@ -136,12 +138,12 @@ function OperatorReviews() {
       setKpiRefreshKey((prev) => prev + 1)
       setNotice({
         type: 'success',
-        text: 'Tu respuesta pública se guardó correctamente.',
+        text: t('operatorReviews.saved'),
       })
     } catch (error) {
       setNotice({
         type: 'error',
-        text: extractApiError(error, 'No se pudo guardar la respuesta.').message,
+        text: extractApiError(error, t('operatorReviews.saveError')).message,
       })
     } finally {
       setSubmittingId(null)
@@ -151,9 +153,10 @@ function OperatorReviews() {
   return (
     <div className="space-y-7 lg:space-y-9">
       <header>
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink">Reseñas y KPIs</h1>
+        <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('operatorReviews.title')}</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
-          Analiza las calificaciones de tu negocio, filtra por experiencia o periodo y responde a tus visitantes.
+          {t('operatorReviews.subtitle')}
         </p>
       </header>
 
@@ -178,16 +181,16 @@ function OperatorReviews() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 id="operator-reviews-list-heading" className="text-lg font-bold text-ink">
-              Opiniones de viajeros
+              {t('operatorReviews.listTitle')}
             </h2>
             <p className="mt-0.5 text-xs text-muted">
-              Reseñas visibles asociadas a tus experiencias según los filtros activos.
+              {t('operatorReviews.listText')}
             </p>
           </div>
 
           <div
             role="group"
-            aria-label="Filtrar reseñas por estrellas"
+            aria-label={t('operatorReviews.filterStars')}
             className="flex flex-wrap items-center gap-1.5"
           >
             {ratingFilters.map((opt) => {
@@ -201,10 +204,10 @@ function OperatorReviews() {
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                     active
                       ? 'bg-brand text-white shadow-xs'
-                      : 'border border-black/10 bg-white text-muted hover:border-brand hover:text-brand'
+                      : 'border border-mist bg-surface text-muted hover:border-brand hover:text-brand'
                   }`}
                 >
-                  {opt.label}
+                  {opt.value ? opt.label : t('operatorReviews.allStars')}
                 </button>
               )
             })}
@@ -222,7 +225,7 @@ function OperatorReviews() {
             {[1, 2, 3].map((slot) => (
               <div
                 key={slot}
-                className="min-h-48 animate-pulse rounded-2xl border border-black/10 bg-white p-5 shadow-sm"
+                className="min-h-48 animate-pulse rounded-2xl border border-mist bg-surface p-5 shadow-sm"
               >
                 <div className="h-4 w-32 rounded bg-mist" />
                 <div className="mt-2 h-3 w-44 rounded bg-mist" />
@@ -234,7 +237,7 @@ function OperatorReviews() {
             ))}
           </div>
         ) : reviews.length > 0 ? (
-          <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3" aria-label="Listado de reseñas de viajeros">
+          <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3" aria-label={t('operatorReviews.listLabel')}>
             {reviews.map((review) => {
               const isOpen = openReviewId === review.id
               const formId = `review-reply-${review.id}`
@@ -244,7 +247,7 @@ function OperatorReviews() {
               return (
                 <article
                   key={review.id}
-                  className="flex min-h-56 flex-col rounded-2xl border border-black/10 bg-white p-5 shadow-sm transition hover:shadow-md lg:p-6"
+                  className="flex min-h-56 flex-col rounded-2xl border border-mist bg-surface p-5 shadow-sm transition hover:shadow-md lg:p-6"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -253,7 +256,7 @@ function OperatorReviews() {
                     </div>
                     <span
                       className="shrink-0 rounded-full bg-info-soft px-2.5 py-1 text-xs font-bold text-brand"
-                      aria-label={`${numericRating} de 5 estrellas`}
+                      aria-label={t('common.starsOf5', { value: numericRating })}
                     >
                       {'★'.repeat(numericRating)}
                       {'☆'.repeat(5 - numericRating)}
@@ -265,17 +268,17 @@ function OperatorReviews() {
                   )}
 
                   <p className="my-4 flex-1 text-sm leading-6 text-muted">
-                    {review.comment || 'El visitante dejó una calificación sin comentario adicional.'}
+                    {review.comment || t('operatorReviews.noComment')}
                   </p>
 
                   {replyText && !isOpen && (
-                    <div className="mb-4 rounded-xl border border-black/10 bg-canvas p-4">
-                      <p className="text-xs font-bold text-ink">Tu respuesta</p>
+                    <div className="mb-4 rounded-xl border border-mist bg-canvas p-4">
+                      <p className="text-xs font-bold text-ink">{t('operatorReviews.yourReply')}</p>
                       <p className="mt-1 text-sm leading-5 text-muted">{replyText}</p>
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between border-t border-black/10 pt-4">
+                  <div className="flex items-center justify-between border-t border-mist pt-4">
                     <span className="text-xs text-muted">{formatReviewDate(review.createdAt)}</span>
                     <button
                       type="button"
@@ -287,7 +290,7 @@ function OperatorReviews() {
                       }}
                       className="text-sm font-semibold text-brand hover:text-brand-dark"
                     >
-                      {isOpen ? 'Cancelar' : replyText ? 'Editar respuesta' : 'Responder'}
+                      {isOpen ? t('common.cancel') : replyText ? t('operatorReviews.editReply') : t('operatorReviews.reply')}
                     </button>
                   </div>
 
@@ -300,7 +303,7 @@ function OperatorReviews() {
                     <div className="overflow-hidden">
                       <form id={formId} onSubmit={(event) => handleReply(event, review.id)} className="grid gap-3">
                         <label htmlFor={`${formId}-text`} className="text-sm font-semibold text-ink">
-                          Respuesta pública
+                          {t('operatorReviews.publicReply')}
                         </label>
                         <textarea
                           id={`${formId}-text`}
@@ -313,16 +316,16 @@ function OperatorReviews() {
                             setReplyDrafts((drafts) => ({ ...drafts, [review.id]: value }))
                           }}
                           tabIndex={isOpen ? 0 : -1}
-                          placeholder="Escribe una respuesta amable para tu viajero…"
-                          className="w-full resize-y rounded-xl border border-black/15 bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                          placeholder={t('operatorReviews.placeholder')}
+                          className="w-full resize-y rounded-xl border border-mist bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                         />
                         <button
                           type="submit"
                           disabled={submittingId === review.id}
                           tabIndex={isOpen ? 0 : -1}
-                          className="justify-self-end rounded-full bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark disabled:opacity-60"
+                          className="justify-self-end rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark disabled:opacity-60"
                         >
-                          {submittingId === review.id ? 'Guardando…' : 'Guardar respuesta'}
+                          {submittingId === review.id ? t('operatorReviews.saving') : t('operatorReviews.save')}
                         </button>
                       </form>
                     </div>
@@ -333,9 +336,9 @@ function OperatorReviews() {
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-black/20 bg-white px-5 py-12 text-center">
-            <p className="text-base font-extrabold text-ink">{noDataLabel}</p>
+            <p className="text-base font-extrabold text-ink">{t('common.noData')}</p>
             <p className="mt-1 text-sm text-muted">
-              Aún no hay reseñas que coincidan con los filtros seleccionados.
+              {t('operatorReviews.empty')}
             </p>
           </div>
         )}

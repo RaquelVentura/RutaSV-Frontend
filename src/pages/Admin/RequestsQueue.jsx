@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
@@ -15,25 +16,21 @@ import {
   StatusMeta,
 } from '../../lib/operatorRequests.js'
 import useAdminSearch from '../../lib/useAdminSearch.js'
+import i18n from '../../i18n/index.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
 const allStatuses = 'todos'
 const defaultPageSize = 10
 
-const statusOptions = [
-  { value: OperatorRequestStatus.PENDIENTE, label: 'Estado: Pendientes' },
-  { value: OperatorRequestStatus.APROBADA, label: 'Estado: Aprobadas' },
-  { value: OperatorRequestStatus.RECHAZADA, label: 'Estado: Rechazadas' },
-  { value: OperatorRequestStatus.CANCELADA, label: 'Estado: Canceladas' },
-  { value: allStatuses, label: 'Estado: Todas' },
-]
-
-const sortOptions = [
-  { value: 'recientes', label: 'Antigüedad: más recientes' },
-  { value: 'antiguas', label: 'Antigüedad: más antiguas' },
+const statusValues = [
+  OperatorRequestStatus.PENDIENTE,
+  OperatorRequestStatus.APROBADA,
+  OperatorRequestStatus.RECHAZADA,
+  OperatorRequestStatus.CANCELADA,
 ]
 
 function EmptyQueue({ filtered }) {
+  const { t } = useTranslation()
   return (
     <EmptyState
       size="compact"
@@ -42,15 +39,24 @@ function EmptyQueue({ filtered }) {
           ✓
         </p>
       }
-      title={filtered ? 'Ninguna solicitud coincide con tu búsqueda' : 'No hay solicitudes pendientes'}
+      title={filtered ? t('requestsQueue.noMatch') : t('requestsQueue.empty')}
       description={
-        filtered ? 'Prueba con otros filtros.' : 'Cuando un usuario envíe una solicitud de operador, aparecerá aquí.'
+        filtered ? t('requestsQueue.tryFilters') : t('requestsQueue.emptyHint')
       }
     />
   )
 }
 
 function RequestsQueue() {
+  const { t } = useTranslation()
+  const statusOptions = [
+    ...statusValues.map((value) => ({ value, label: t(`requestsQueue.${value}`) })),
+    { value: allStatuses, label: t('requestsQueue.all') },
+  ]
+  const sortOptions = [
+    { value: 'recientes', label: t('requestsQueue.newest') },
+    { value: 'antiguas', label: t('requestsQueue.oldest') },
+  ]
   const [query, setQuery] = useAdminSearch()
   const [status, setStatus] = useState(OperatorRequestStatus.PENDIENTE)
   const [sort, setSort] = useState('recientes')
@@ -83,10 +89,7 @@ function RequestsQueue() {
       } catch (err) {
         if (active) {
           setError(
-            extractBackendErrorMessage(
-              err,
-              'No se pudieron cargar las solicitudes de operador.',
-            ),
+            extractBackendErrorMessage(err, i18n.t('requestsQueue.loadError')),
           )
         }
       } finally {
@@ -126,20 +129,20 @@ function RequestsQueue() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Solicitudes de operador"
-        subtitle="Revisa las solicitudes de los usuarios que quieren ofrecer experiencias."
+        title={t('requestsQueue.title')}
+        subtitle={t('requestsQueue.subtitle')}
       />
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput
-          label="Buscar solicitudes"
-          placeholder="Buscar por solicitante, correo o negocio"
+          label={t('requestsQueue.search')}
+          placeholder={t('requestsQueue.searchPlaceholder')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="min-w-64 flex-1"
         />
         <FilterSelect
-          label="Estado"
+          label={t('requestsQueue.status')}
           options={statusOptions}
           value={status}
           onChange={(event) => {
@@ -148,7 +151,7 @@ function RequestsQueue() {
           }}
         />
         <FilterSelect
-          label="Antigüedad"
+          label={t('requestsQueue.age')}
           options={sortOptions}
           value={sort}
           onChange={(event) => setSort(event.target.value)}
@@ -162,18 +165,18 @@ function RequestsQueue() {
       )}
 
       {loading ? (
-        <LoadingIndicator label="Cargando solicitudes de operador..." />
+        <LoadingIndicator label={t('requestsQueue.loading')} />
       ) : requests.length === 0 ? (
         <EmptyQueue filtered={filtered} />
       ) : (
         <>
           <div className="overflow-hidden rounded-2xl border border-mist bg-surface">
             <div className="hidden grid-cols-[1.4fr_1.4fr_1.2fr_1fr_1fr_auto] gap-4 border-b border-mist bg-canvas px-5 py-3 text-xs font-semibold text-muted md:grid">
-              <span>Solicitante</span>
-              <span>Negocio</span>
-              <span>Contacto y dirección</span>
-              <span>Enviada</span>
-              <span>Estado</span>
+              <span>{t('requestsQueue.colApplicant')}</span>
+              <span>{t('requestsQueue.colBusiness')}</span>
+              <span>{t('requestsQueue.colContact')}</span>
+              <span>{t('requestsQueue.colSent')}</span>
+              <span>{t('requestsQueue.status')}</span>
               <span className="w-20" />
             </div>
             <ul className="divide-y divide-mist">
@@ -211,7 +214,7 @@ function RequestsQueue() {
                       variant="outline"
                       className="w-20 px-3 py-1.5 text-xs"
                     >
-                      Revisar
+                      {t('requestsQueue.review')}
                     </LinkButton>
                   </li>
                 )
@@ -222,7 +225,7 @@ function RequestsQueue() {
             currentPage={pagedData.currentPage}
             totalPages={pagedData.totalPages}
             onPageChange={setPageNumber}
-            summary={`Mostrando ${requests.length} de ${pagedData.totalRecords} solicitudes`}
+            summary={t('requestsQueue.showing', { shown: requests.length, total: pagedData.totalRecords })}
           />
         </>
       )}

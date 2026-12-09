@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { categoryLabel } from '../../lib/categorySlug.js'
 import { difficultyLabels } from '../../lib/formatters.js'
 
 // '' significa sin límite. Los botones dan la vuelta: "−" desde "Todos" empieza por el mayor.
@@ -12,16 +14,17 @@ const stepClass =
   'flex h-full w-10 shrink-0 items-center justify-center text-xl font-bold text-brand hover:bg-canvas disabled:text-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40'
 
 function Stepper({ label, value, onLess, onMore, lessDisabled, moreDisabled }) {
+  const { t } = useTranslation()
   const name = label.toLowerCase()
   return (
     <div role="group" aria-label={label}>
       <span className={labelClass}>{label}</span>
       <div className="flex h-10 items-center overflow-hidden rounded-xl border border-mist bg-surface">
-        <button type="button" onClick={onLess} disabled={lessDisabled} aria-label={`Menos ${name}`} className={stepClass}>
+        <button type="button" onClick={onLess} disabled={lessDisabled} aria-label={t('mobileFilters.less', { name })} className={stepClass}>
           −
         </button>
         <output className="flex-1 text-center text-sm font-semibold text-ink">{value}</output>
-        <button type="button" onClick={onMore} disabled={moreDisabled} aria-label={`Más ${name}`} className={stepClass}>
+        <button type="button" onClick={onMore} disabled={moreDisabled} aria-label={t('mobileFilters.more', { name })} className={stepClass}>
           +
         </button>
       </div>
@@ -31,6 +34,7 @@ function Stepper({ label, value, onLess, onMore, lessDisabled, moreDisabled }) {
 
 // Filtros del explorador en teléfono y tablet: compactos y se aplican al instante.
 function MobileFilters({ filters, departments, categories, onChange, onClear }) {
+  const { t } = useTranslation()
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const people = Number(filters.people)
 
@@ -51,7 +55,7 @@ function MobileFilters({ filters, departments, categories, onChange, onClear }) 
     })
   }
 
-  const selectedNames = categories.filter((cat) => filters.categories.includes(cat.id)).map((cat) => cat.name)
+  const selectedNames = categories.filter((cat) => filters.categories.includes(cat.id)).map((cat) => categoryLabel(cat.name))
   const hasFilters =
     filters.zone !== '' ||
     filters.difficulty !== '' ||
@@ -60,13 +64,13 @@ function MobileFilters({ filters, departments, categories, onChange, onClear }) 
     filters.categories.length > 0
 
   return (
-    <section aria-label="Filtros" className="mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-mist bg-surface p-3">
+    <section aria-label={t('explorer.filters')} className="mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-mist bg-surface p-3">
       <div>
         <label htmlFor="mobile-zone" className={labelClass}>
-          Zona
+          {t('explorer.zone')}
         </label>
         <select id="mobile-zone" value={filters.zone} onChange={(event) => onChange({ zone: event.target.value })} className={fieldClass}>
-          <option value="">Todo el país</option>
+          <option value="">{t('mobileFilters.wholeCountry')}</option>
           {departments.map((department) => (
             <option key={department.id} value={department.id}>
               {department.name}
@@ -76,7 +80,7 @@ function MobileFilters({ filters, departments, categories, onChange, onClear }) 
       </div>
       <div>
         <label htmlFor="mobile-difficulty" className={labelClass}>
-          Dificultad
+          {t('explorer.difficulty')}
         </label>
         <select
           id="mobile-difficulty"
@@ -84,7 +88,7 @@ function MobileFilters({ filters, departments, categories, onChange, onClear }) 
           onChange={(event) => onChange({ difficulty: event.target.value })}
           className={fieldClass}
         >
-          <option value="">Cualquiera</option>
+          <option value="">{t('mobileFilters.any')}</option>
           {Object.entries(difficultyLabels).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -94,7 +98,7 @@ function MobileFilters({ filters, departments, categories, onChange, onClear }) 
       </div>
 
       <Stepper
-        label="Personas"
+        label={t('explorer.people')}
         value={people}
         onLess={() => onChange({ people: people - 1 })}
         onMore={() => onChange({ people: people + 1 })}
@@ -102,8 +106,8 @@ function MobileFilters({ filters, departments, categories, onChange, onClear }) 
         moreDisabled={people >= maxPeople}
       />
       <Stepper
-        label="Precio máximo"
-        value={filters.priceMax === '' ? 'Todos' : `$${filters.priceMax}`}
+        label={t('mobileFilters.maxPrice')}
+        value={filters.priceMax === '' ? t('mobileFilters.all') : `$${filters.priceMax}`}
         onLess={() => movePrice(-1)}
         onMore={() => movePrice(1)}
       />
@@ -117,7 +121,9 @@ function MobileFilters({ filters, departments, categories, onChange, onClear }) 
             className={`${fieldClass} flex items-center justify-between gap-2 px-3 text-left`}
           >
             <span className="truncate">
-              Categoría: {selectedNames.length > 0 ? selectedNames.join(', ') : 'Todas'}
+              {t('mobileFilters.category', {
+                names: selectedNames.length > 0 ? selectedNames.join(', ') : t('mobileFilters.allCategories'),
+              })}
             </span>
             <span aria-hidden="true">{categoriesOpen ? '▴' : '▾'}</span>
           </button>
@@ -132,7 +138,7 @@ function MobileFilters({ filters, departments, categories, onChange, onClear }) 
                       onChange={() => toggleCategory(category.id)}
                       className="h-4 w-4 rounded border-mist text-brand focus:ring-brand"
                     />
-                    {category.name}
+                    {categoryLabel(category.name)}
                   </label>
                 ))}
               </div>
@@ -141,7 +147,7 @@ function MobileFilters({ filters, departments, categories, onChange, onClear }) 
                 onClick={() => setCategoriesOpen(false)}
                 className="mt-3 w-full rounded-lg bg-brand py-2 text-sm font-semibold text-white"
               >
-                Listo
+                {t('mobileFilters.done')}
               </button>
             </div>
           )}
@@ -150,7 +156,7 @@ function MobileFilters({ filters, departments, categories, onChange, onClear }) 
 
       {hasFilters && (
         <button type="button" onClick={onClear} className="col-span-2 text-xs font-semibold text-brand hover:underline">
-          Quitar filtros
+          {t('mobileFilters.clear')}
         </button>
       )}
     </section>

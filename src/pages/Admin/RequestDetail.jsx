@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import RequestDocumentCard from '../../components/operator/RequestDocumentCard.jsx'
 import DetailItem from '../../components/ui/DetailItem.jsx'
@@ -23,6 +24,7 @@ import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 const redirectAfterRejectMs = 5000
 
 function RequestDetail() {
+  const { t } = useTranslation()
   const { id } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -86,17 +88,17 @@ function RequestDetail() {
 
   if (loading) {
     return (
-      <LoadingIndicator label="Cargando detalle de la solicitud..." />
+      <LoadingIndicator label={t('requestDetail.loading')} />
     )
   }
 
   if (!request) {
     return (
       <section>
-        <h1 className="text-3xl font-extrabold text-ink">Solicitud no encontrada</h1>
-        <p className="mt-2 text-muted">La solicitud que buscas no existe o ya fue resuelta.</p>
+        <h1 className="text-3xl font-extrabold text-ink">{t('requestDetail.notFound')}</h1>
+        <p className="mt-2 text-muted">{t('requestDetail.notFoundText')}</p>
         <LinkButton to="/admin/solicitudes" className="mt-6">
-          Volver a solicitudes
+          {t('requestDetail.backList')}
         </LinkButton>
       </section>
     )
@@ -110,11 +112,11 @@ function RequestDetail() {
   function openReject() {
     const trimmed = reason.trim()
     if (!trimmed) {
-      setReasonError('Escribe un motivo para poder rechazar.')
+      setReasonError(t('requestDetail.reasonRequired'))
       return
     }
     if (trimmed.length > 500) {
-      setReasonError('El motivo del rechazo no puede exceder 500 caracteres.')
+      setReasonError(t('requestDetail.reasonLong'))
       return
     }
     setReasonError('')
@@ -135,10 +137,7 @@ function RequestDetail() {
       setDialog(null)
     } catch (error) {
       setActionError(
-        extractBackendErrorMessage(
-          error,
-          'No se pudo aprobar la solicitud de operador.',
-        ),
+        extractBackendErrorMessage(error, t('requestDetail.approveError')),
       )
       setDialog(null)
     } finally {
@@ -149,11 +148,11 @@ function RequestDetail() {
   async function confirmReject() {
     const trimmed = reason.trim()
     if (!trimmed) {
-      setReasonError('Escribe un motivo para poder rechazar.')
+      setReasonError(t('requestDetail.reasonRequired'))
       return
     }
     if (trimmed.length > 500) {
-      setReasonError('El motivo del rechazo no puede exceder 500 caracteres.')
+      setReasonError(t('requestDetail.reasonLong'))
       return
     }
 
@@ -169,10 +168,7 @@ function RequestDetail() {
       setDialog(null)
     } catch (error) {
       setActionError(
-        extractBackendErrorMessage(
-          error,
-          'No se pudo rechazar la solicitud de operador.',
-        ),
+        extractBackendErrorMessage(error, t('requestDetail.rejectError')),
       )
       setDialog(null)
     } finally {
@@ -183,17 +179,17 @@ function RequestDetail() {
   return (
     <div className="space-y-6">
       <Link to="/admin/solicitudes" className="text-xs font-semibold text-brand">
-        ← Solicitudes de operador
+        {t('requestDetail.back')}
       </Link>
 
       <header>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-extrabold text-ink">Solicitud de {request.name}</h1>
+          <h1 className="text-3xl font-extrabold text-ink">{t('requestDetail.title', { name: request.name })}</h1>
           <Pill tone={pill.tone}>{pill.label}</Pill>
         </div>
         <p className="mt-2 text-sm text-muted">
-          Enviada el {request.sentLong}
-          {!resolved && ' · Debe resolverse con aprobación o rechazo.'}
+          {t('myRequest.sent', { date: request.sentLong })}
+          {!resolved && t('requestDetail.mustResolve')}
         </p>
       </header>
 
@@ -206,27 +202,29 @@ function RequestDetail() {
       {/* Solo al resolver: al volver a abrirla, el estado se ve en la etiqueta y el historial. */}
       {justReviewed === 'APROBADA' && (
         <FloatingNotice key="aprobada" tone="success" duration={7000}>
-          Solicitud aprobada. Se envió un correo a {request.name} y su rol pasó a{' '}
-          {request.userRole || 'OPERADOR'}.
+          {t('requestDetail.approvedNotice', {
+            name: request.name,
+            role: request.userRole || 'OPERADOR',
+          })}
         </FloatingNotice>
       )}
       {justReviewed === 'RECHAZADA' && (
         <FloatingNotice key="rechazada" tone="success" duration={redirectAfterRejectMs}>
-          <p className="font-semibold">Solicitud rechazada. Se notificó al solicitante.</p>
-          <p className="mt-1 text-xs">Volverás a la lista de solicitudes en unos segundos.</p>
+          <p className="font-semibold">{t('requestDetail.rejectedNotice')}</p>
+          <p className="mt-1 text-xs">{t('requestDetail.redirecting')}</p>
         </FloatingNotice>
       )}
 
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="space-y-4">
-          <AdminCard title="Datos del solicitante">
+          <AdminCard title={t('requestDetail.applicant')}>
             <dl className="grid gap-4 sm:grid-cols-2">
-              <DetailItem label="Nombre">{request.name}</DetailItem>
-              <DetailItem label="Correo">{request.email}</DetailItem>
-              <DetailItem label="Teléfono">{request.userPhone}</DetailItem>
-              <DetailItem label="Rol del usuario">{request.userRole}</DetailItem>
+              <DetailItem label={t('requestDetail.name')}>{request.name}</DetailItem>
+              <DetailItem label={t('requestDetail.email')}>{request.email}</DetailItem>
+              <DetailItem label={t('requestDetail.phone')}>{request.userPhone}</DetailItem>
+              <DetailItem label={t('requestDetail.userRole')}>{request.userRole}</DetailItem>
               <div>
-                <dt className="text-xs text-muted">Estado de cuenta</dt>
+                <dt className="text-xs text-muted">{t('requestDetail.accountStatus')}</dt>
                 <dd className="mt-1">
                   <Pill tone="success">{request.userStatus}</Pill>
                 </dd>
@@ -234,39 +232,39 @@ function RequestDetail() {
             </dl>
           </AdminCard>
 
-          <AdminCard title="Datos del negocio">
+          <AdminCard title={t('myRequest.business')}>
             <dl className="grid gap-4 sm:grid-cols-2">
-              <DetailItem label="Nombre comercial">{request.tradeName}</DetailItem>
-              <DetailItem label="Razón social">{request.legalName || 'No especificada'}</DetailItem>
-              <DetailItem label="Correo de contacto">{request.contactEmail}</DetailItem>
-              <DetailItem label="Teléfono">{request.phone}</DetailItem>
+              <DetailItem label={t('myRequest.tradeName')}>{request.tradeName}</DetailItem>
+              <DetailItem label={t('myRequest.legalName')}>{request.legalName || t('myRequest.notSpecified')}</DetailItem>
+              <DetailItem label={t('myRequest.contactEmail')}>{request.contactEmail}</DetailItem>
+              <DetailItem label={t('requestDetail.phone')}>{request.phone}</DetailItem>
               {request.whatsapp && <DetailItem label="WhatsApp">{request.whatsapp}</DetailItem>}
               {request.municipalityId && (
-                <DetailItem label="Municipio ID">{request.municipalityId}</DetailItem>
+                <DetailItem label={t('myRequest.municipalityId')}>{request.municipalityId}</DetailItem>
               )}
-              <DetailItem label="Dirección">{request.address}</DetailItem>
-              <DetailItem label="Estado de la empresa">{request.companyStatus}</DetailItem>
+              <DetailItem label={t('myRequest.address')}>{request.address}</DetailItem>
+              <DetailItem label={t('myRequest.companyStatus')}>{request.companyStatus}</DetailItem>
             </dl>
-            <p className="mt-4 text-xs text-muted">Descripción</p>
+            <p className="mt-4 text-xs text-muted">{t('requestDetail.descriptionLabel')}</p>
             <p className="mt-0.5 text-sm text-ink">{request.description}</p>
             {request.message && (
               <>
-                <p className="mt-4 text-xs text-muted">Mensaje del solicitante</p>
+                <p className="mt-4 text-xs text-muted">{t('requestDetail.applicantMessage')}</p>
                 <p className="mt-0.5 text-sm text-ink">{request.message}</p>
               </>
             )}
           </AdminCard>
 
-          <AdminCard title="Documentos y evidencias">
+          <AdminCard title={t('requestDetail.docsTitle')}>
             <p className="rounded-lg bg-info-soft px-3 py-2 text-xs text-brand">
-              Archivos privados · revisa los documentos adjuntos a la solicitud.
+              {t('requestDetail.privateFiles')}
             </p>
             <div className="mt-4 flex items-center gap-2">
-              <h3 className="text-sm font-bold text-ink">Documentos de respaldo</h3>
-              <Pill tone="info">{documents.length} documento(s)</Pill>
+              <h3 className="text-sm font-bold text-ink">{t('requestDetail.supportDocs')}</h3>
+              <Pill tone="info">{t('myRequest.docCount', { count: documents.length })}</Pill>
             </div>
             {documents.length === 0 ? (
-              <p className="mt-3 text-xs text-muted">No hay documentos registrados.</p>
+              <p className="mt-3 text-xs text-muted">{t('requestDetail.noDocs')}</p>
             ) : (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {documents.map((doc) => (
@@ -280,7 +278,7 @@ function RequestDetail() {
             )}
             {request.website && (
               <>
-                <p className="mt-4 text-xs text-muted">Enlace a redes o sitio web</p>
+                <p className="mt-4 text-xs text-muted">{t('myRequest.website')}</p>
                 <a
                   href={request.website}
                   target="_blank"
@@ -295,12 +293,12 @@ function RequestDetail() {
         </div>
 
         <div className="space-y-4">
-          <AdminCard title="Decisión">
+          <AdminCard title={t('requestDetail.decision')}>
             <p className="text-xs text-muted">
-              Al aprobar, el usuario pasa a ser Operador y su empresa queda activa. Se le enviará
-              un correo.
+              {t('requestDetail.decisionHelp')}
             </p>
             <Button
+              variant="success"
               className="mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50"
               disabled={resolved || isSubmitting}
               onClick={() => {
@@ -308,15 +306,15 @@ function RequestDetail() {
                 setDialog('approve')
               }}
             >
-              Aprobar solicitud
+              {t('requestDetail.approve')}
             </Button>
 
             <div className="mt-5 border-t border-mist pt-4">
               <div className="flex items-center gap-2">
                 <label htmlFor="reject-reason" className="text-sm font-bold text-ink">
-                  Motivo del rechazo
+                  {t('requestDetail.reason')}
                 </label>
-                <Pill tone="danger">Obligatorio</Pill>
+                <Pill tone="danger">{t('requestDetail.required')}</Pill>
               </div>
               <textarea
                 id="reject-reason"
@@ -329,7 +327,7 @@ function RequestDetail() {
                   setReason(event.target.value)
                   setReasonError('')
                 }}
-                placeholder="Explica por qué se rechaza (el solicitante lo verá en su correo)."
+                placeholder={t('requestDetail.reasonPlaceholder')}
                 className="mt-2 w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 aria-invalid:border-danger"
               />
               {reasonError && (
@@ -343,27 +341,27 @@ function RequestDetail() {
                 onClick={openReject}
                 className="mt-3 w-full rounded-xl border border-danger px-5 py-2.5 text-sm font-semibold text-danger transition-colors hover:bg-danger-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 disabled:opacity-50"
               >
-                Rechazar solicitud
+                {t('requestDetail.reject')}
               </button>
             </div>
           </AdminCard>
 
-          <AdminCard title="Historial">
+          <AdminCard title={t('requestDetail.history')}>
             <ul className="space-y-1 text-xs text-muted">
-              <li>• {request.sentShort} · Solicitud enviada</li>
+              <li>• {request.sentShort} · {t('requestDetail.sent')}</li>
               {status === OperatorRequestStatus.PENDIENTE && (
-                <li>• {request.sentShort} · Pendiente de revisión</li>
+                <li>• {request.sentShort} · {t('requestDetail.pendingReview')}</li>
               )}
               {status === OperatorRequestStatus.APROBADA && (
                 <li>
-                  • {justReviewed === 'APROBADA' ? 'Ahora' : formatShortDate(request.reviewedAt)} ·
-                  Solicitud aprobada
+                  • {justReviewed === 'APROBADA' ? t('requestDetail.now') : formatShortDate(request.reviewedAt)} ·{' '}
+                  {t('myRequest.approved')}
                 </li>
               )}
               {status === OperatorRequestStatus.RECHAZADA && (
                 <li>
-                  • {justReviewed === 'RECHAZADA' ? 'Ahora' : formatShortDate(request.reviewedAt)} ·
-                  Solicitud rechazada
+                  • {justReviewed === 'RECHAZADA' ? t('requestDetail.now') : formatShortDate(request.reviewedAt)} ·{' '}
+                  {t('myRequest.rejected')}
                 </li>
               )}
             </ul>
@@ -372,10 +370,9 @@ function RequestDetail() {
       </div>
 
       {dialog === 'approve' && (
-        <Dialog title="¿Aprobar la solicitud?" onClose={() => setDialog(null)}>
+        <Dialog title={t('requestDetail.approveTitle')} onClose={() => setDialog(null)}>
           <p className="mt-3 text-sm text-muted">
-            {request.name} pasará a ser Operador y {request.business} quedará activo. Se le
-            enviará un correo de confirmación.
+            {t('requestDetail.approveText', { name: request.name, business: request.business })}
           </p>
           <div className="mt-6 grid grid-cols-2 gap-3">
             <Button
@@ -383,25 +380,25 @@ function RequestDetail() {
               disabled={isSubmitting}
               onClick={() => setDialog(null)}
             >
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button disabled={isSubmitting} onClick={confirmApprove}>
-              {isSubmitting ? 'Aprobando...' : 'Sí, aprobar'}
+              {isSubmitting ? t('requestDetail.approving') : t('requestDetail.confirmApprove')}
             </Button>
           </div>
         </Dialog>
       )}
 
       {dialog === 'reject' && (
-        <Dialog title="Rechazar solicitud" onClose={() => setDialog(null)}>
+        <Dialog title={t('requestDetail.reject')} onClose={() => setDialog(null)}>
           <p className="mt-3 text-sm text-muted">
-            Cuéntale a {request.name} por qué no se aprueba. El motivo se enviará por correo.
+            {t('requestDetail.rejectText', { name: request.name })}
           </p>
           <div className="mt-4 flex items-center gap-2">
             <label htmlFor="dialog-reason" className="text-sm font-bold text-ink">
-              Motivo del rechazo
+              {t('requestDetail.reason')}
             </label>
-            <Pill tone="danger">Obligatorio</Pill>
+            <Pill tone="danger">{t('requestDetail.required')}</Pill>
           </div>
           <textarea
             id="dialog-reason"
@@ -426,7 +423,7 @@ function RequestDetail() {
               disabled={isSubmitting}
               onClick={() => setDialog(null)}
             >
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <button
               type="button"
@@ -434,7 +431,7 @@ function RequestDetail() {
               onClick={confirmReject}
               className="rounded-xl bg-danger px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-danger/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 disabled:opacity-50"
             >
-              {isSubmitting ? 'Rechazando...' : 'Rechazar solicitud'}
+              {isSubmitting ? t('requestDetail.rejecting') : t('requestDetail.reject')}
             </button>
           </div>
         </Dialog>
@@ -457,10 +454,10 @@ function RequestDetail() {
               rel="noreferrer"
               className="rounded-xl border border-mist px-4 py-2 text-xs font-semibold text-brand hover:bg-canvas"
             >
-              Abrir en pestaña nueva
+              {t('requestDoc.openNewTab')}
             </a>
             <Button variant="outline" onClick={() => setPreviewDoc(null)}>
-              Cerrar
+              {t('common.close')}
             </Button>
           </div>
         </Dialog>

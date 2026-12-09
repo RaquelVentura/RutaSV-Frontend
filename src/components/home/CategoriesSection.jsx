@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { categories } from '../../data/home.js'
 import { getPublicExperiences } from '../../lib/catalogApi.js'
 import { categorySlug } from '../../lib/categorySlug.js'
@@ -13,6 +14,7 @@ function countMatches(experiences, slugs) {
 }
 
 function CategoriesSection() {
+  const { t } = useTranslation()
   const [experiences, setExperiences] = useState(null)
 
   useEffect(() => {
@@ -30,12 +32,12 @@ function CategoriesSection() {
 
   return (
     <Container className="pt-16">
-      <SectionHeading eyebrow="Encuentra tu forma de viajar" title="¿Qué te mueve hoy?" />
+      <SectionHeading eyebrow={t('home.categories.eyebrow')} title={t('home.categories.title')} />
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {categories.map(({ id, title, image, slugs }) => (
+        {categories.map(({ id, image, slugs }) => (
           <CategoryCard
             key={id}
-            title={title}
+            title={t(`home.categories.items.${id}`)}
             image={image}
             count={experiences ? countMatches(experiences, slugs) : null}
             to={`/experiencias?categoria=${slugs.join(',')}`}

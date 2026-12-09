@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import Dialog from '../../components/ui/Dialog.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
@@ -27,17 +28,14 @@ import {
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
-const filterOptions = [
-  { value: '', label: 'Estado: todas' },
-  { value: 'PENDIENTE', label: 'Pendientes' },
-  { value: 'CONFIRMADA', label: 'Confirmadas' },
-  { value: 'PENDIENTE_DECISION', label: 'Pendiente de decisión' },
-  { value: 'COMPLETADA', label: 'Completadas' },
-  { value: 'CANCELADA', label: 'Canceladas' },
-  { value: 'RECHAZADA', label: 'Rechazadas' },
-]
+const filterValues = ['', 'PENDIENTE', 'CONFIRMADA', 'PENDIENTE_DECISION', 'COMPLETADA', 'CANCELADA', 'RECHAZADA']
 
 function OperatorReservations() {
+  const { t } = useTranslation()
+  const filterOptions = filterValues.map((value) => ({
+    value,
+    label: t(value ? `operatorReservations.filter${value}` : 'operatorReservations.filterAll'),
+  }))
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = useState('')
   const [order, setOrder] = useState('antiguas')
@@ -82,7 +80,7 @@ function OperatorReservations() {
         }
       } catch (error) {
         if (!cancelled) {
-          setErrorBanner(extractApiError(error, 'No se pudieron cargar las reservas.').message)
+          setErrorBanner(extractApiError(error, t('operatorReservations.loadError')).message)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -92,6 +90,7 @@ function OperatorReservations() {
     return () => {
       cancelled = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, search, reloadKey])
 
   // Orden por fecha de registro: así se sigue la secuencia en la que fueron llegando.
@@ -128,7 +127,7 @@ function OperatorReservations() {
   async function handleCreateInPerson(event) {
     event.preventDefault()
     if (!inPersonForm.experienceId || !inPersonForm.availabilityId || !inPersonForm.contactName.trim() || !inPersonForm.contactPhone.trim()) {
-      notify.error('Completa experiencia, sesión, nombre y teléfono del visitante.')
+      notify.error(t('operatorReservations.inPersonRequired'))
       return
     }
     setSubmittingInPerson(true)
@@ -142,7 +141,7 @@ function OperatorReservations() {
         contactEmail: inPersonForm.contactEmail.trim() || null,
         specialNotes: inPersonForm.specialNotes.trim() || null,
       })
-      notify.success(`Reserva presencial ${created.reservationCode} registrada.`)
+      notify.success(t('operatorReservations.inPersonCreated', { code: created.reservationCode }))
       setShowInPersonModal(false)
       setInPersonForm({
         experienceId: '',
@@ -165,7 +164,7 @@ function OperatorReservations() {
     setBusyId(res.id)
     try {
       await confirmReservation(res.id)
-      notify.success(`Reserva ${res.reservationCode} confirmada.`)
+      notify.success(t('operatorReservations.confirmed', { code: res.reservationCode }))
       await loadReservations()
     } catch (error) {
       notify.error(extractApiError(error).message)
@@ -176,15 +175,15 @@ function OperatorReservations() {
 
   async function handleReject(res) {
     const reason = window.prompt(
-      `Motivo para rechazar la reserva ${res.reservationCode} (generará reembolso automático del 100 %):`,
-      'Sin guía disponible para este horario',
+      t('operatorReservations.rejectPrompt', { code: res.reservationCode }),
+      t('operatorReservations.rejectDefault'),
     )
     if (!reason || !reason.trim()) return
     setBusyId(res.id)
     try {
       const updated = await rejectReservation(res.id, reason.trim())
       notify.success(
-        `Reserva rechazada. Ticket de reembolso 100 %: ${updated.refund?.refundCode ?? ''}`,
+        t('operatorReservations.rejected', { code: updated.refund?.refundCode ?? '' }),
       )
       await loadReservations()
     } catch (error) {
@@ -198,7 +197,7 @@ function OperatorReservations() {
     setBusyId(res.id)
     try {
       await completeReservation(res.id)
-      notify.success(`Reserva ${res.reservationCode} marcada como completada.`)
+      notify.success(t('operatorReservations.completed', { code: res.reservationCode }))
       await loadReservations()
     } catch (error) {
       notify.error(extractApiError(error).message)
@@ -209,15 +208,15 @@ function OperatorReservations() {
 
   async function handleOperatorCancel(res) {
     const reason = window.prompt(
-      `Motivo para cancelar la reserva ${res.reservationCode} (reembolso del 100 % al visitante):`,
-      'Cancelación operativa',
+      t('operatorReservations.cancelPrompt', { code: res.reservationCode }),
+      t('operatorReservations.cancelDefault'),
     )
     if (reason === null) return
     setBusyId(res.id)
     try {
       const updated = await cancelReservation(res.id, reason)
       notify.success(
-        `Reserva cancelada. Ticket de reembolso: ${updated.refund?.refundCode ?? ''}`,
+        t('operatorReservations.cancelledMsg', { code: updated.refund?.refundCode ?? '' }),
       )
       await loadReservations()
     } catch (error) {
@@ -233,23 +232,24 @@ function OperatorReservations() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink">Historial de Reservas</h1>
+          <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('operatorReservations.title')}</h1>
           <p className="mt-2 text-sm leading-6 text-muted">
-            Consulta las reservas y los detalles de tus viajeros. Confirma, rechaza, completa o cancela con control de cupos.
+            {t('operatorReservations.subtitle')}
           </p>
         </div>
         <button
           type="button"
           onClick={openInPersonModal}
-          className="rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-dark"
+          className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-ink shadow-sm hover:bg-accent-dark"
         >
-          + Reserva presencial
+          {t('operatorReservations.inPerson')}
         </button>
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FilterSelect
-          label="Filtrar reservas por estado"
+          label={t('operatorReservations.filterLabel')}
           options={filterOptions}
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value)}
@@ -257,10 +257,10 @@ function OperatorReservations() {
         />
 
         <FilterSelect
-          label="Orden de las reservas"
+          label={t('operatorReservations.orderLabel')}
           options={[
-            { value: 'antiguas', label: 'Orden: más antiguas primero' },
-            { value: 'recientes', label: 'Orden: más recientes primero' },
+            { value: 'antiguas', label: t('operatorReservations.orderOld') },
+            { value: 'recientes', label: t('operatorReservations.orderNew') },
           ]}
           value={order}
           onChange={(event) => setOrder(event.target.value)}
@@ -271,8 +271,8 @@ function OperatorReservations() {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar código, visitante o experiencia..."
-          aria-label="Buscar reservas"
+          placeholder={t('operatorReservations.searchPlaceholder')}
+          aria-label={t('operatorReservations.searchLabel')}
           className="w-full rounded-xl border border-mist bg-surface px-3.5 py-2 text-sm text-ink sm:w-72"
         />
       </div>
@@ -284,23 +284,23 @@ function OperatorReservations() {
       )}
 
       {loading ? (
-        <LoadingIndicator label="Cargando reservas…" />
+        <LoadingIndicator label={t('operatorReservations.loading')} />
       ) : reservations.length === 0 ? (
-        <EmptyState description="No se encontraron reservas con los criterios actuales." />
+        <EmptyState description={t('operatorReservations.empty')} />
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-mist bg-surface">
-          <table className="w-full min-w-[960px] text-left text-sm" aria-label="Reservas">
+          <table className="w-full min-w-[960px] text-left text-sm" aria-label={t('operatorReservations.tableLabel')}>
             <thead className="border-b border-mist bg-canvas text-xs uppercase text-muted">
               <tr>
                 <th scope="col" className="px-4 py-3">#</th>
-                <th scope="col" className="px-4 py-3">Reserva</th>
-                <th scope="col" className="px-4 py-3">Viajero</th>
-                <th scope="col" className="px-4 py-3">Experiencia</th>
-                <th scope="col" className="px-4 py-3">Actividad</th>
-                <th scope="col" className="px-4 py-3">Personas</th>
-                <th scope="col" className="px-4 py-3">Total</th>
-                <th scope="col" className="px-4 py-3">Estado</th>
-                <th scope="col" className="px-4 py-3">Acciones</th>
+                <th scope="col" className="px-4 py-3">{t('operatorReservations.colReservation')}</th>
+                <th scope="col" className="px-4 py-3">{t('operatorReservations.colTraveler')}</th>
+                <th scope="col" className="px-4 py-3">{t('operatorReservations.colExperience')}</th>
+                <th scope="col" className="px-4 py-3">{t('operatorReservations.colActivity')}</th>
+                <th scope="col" className="px-4 py-3">{t('operatorReservations.colPeople')}</th>
+                <th scope="col" className="px-4 py-3">{t('operatorReservations.colTotal')}</th>
+                <th scope="col" className="px-4 py-3">{t('operatorReservations.colStatus')}</th>
+                <th scope="col" className="px-4 py-3">{t('operatorReservations.colActions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-mist">
@@ -315,7 +315,7 @@ function OperatorReservations() {
                     <td className="px-4 py-3">
                       <p className="font-mono text-xs font-bold text-brand">{res.reservationCode}</p>
                       <p className="mt-1 text-xs text-muted">
-                        Registrada {formatDateTimeReadable(res.createdAt)}
+                        {t('operatorReservations.registered', { date: formatDateTimeReadable(res.createdAt) })}
                       </p>
                       <span className="mt-1 inline-block rounded-full bg-canvas px-2 py-0.5 text-[11px] font-semibold text-muted">
                         {res.source}
@@ -326,7 +326,7 @@ function OperatorReservations() {
                       <p className="mt-1 text-xs text-muted">
                         {[res.contactEmail, res.contactPhone].filter(Boolean).join(' · ')}
                       </p>
-                      {res.specialNotes && <p className="mt-1 text-xs italic text-muted">Nota: {res.specialNotes}</p>}
+                      {res.specialNotes && <p className="mt-1 text-xs italic text-muted">{t('operatorReservations.note', { note: res.specialNotes })}</p>}
                     </td>
                     <td className="px-4 py-3 font-medium text-ink">{res.experienceTitle}</td>
                     <td className="px-4 py-3 text-muted">
@@ -352,17 +352,17 @@ function OperatorReservations() {
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleConfirm(res)}
-                              className="rounded-full bg-brand px-3.5 py-1.5 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-50"
+                              className="rounded-xl bg-brand px-3.5 py-1.5 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-50"
                             >
-                              Confirmar
+                              {t('operatorReservations.confirm')}
                             </button>
                             <button
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleReject(res)}
-                              className="rounded-full border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
+                              className="rounded-xl border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
                             >
-                              Rechazar
+                              {t('operatorReservations.reject')}
                             </button>
                           </>
                         )}
@@ -374,24 +374,24 @@ function OperatorReservations() {
                               onClick={() => handleComplete(res)}
                               className="rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                             >
-                              Completar
+                              {t('operatorReservations.complete')}
                             </button>
                             <button
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleOperatorCancel(res)}
-                              className="rounded-full border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
+                              className="rounded-xl border border-danger/40 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
                             >
-                              Cancelar (100 %)
+                              {t('operatorReservations.cancel100')}
                             </button>
                           </>
                         )}
                         {res.refund && (
                           <Link
                             to={`/operador/reservas/reembolso/${res.refund.refundCode}`}
-                            className="rounded-full border border-brand px-3 py-1.5 text-xs font-bold text-brand hover:bg-brand hover:text-white"
+                            className="rounded-xl border border-brand px-3 py-1.5 text-xs font-bold text-brand hover:bg-brand hover:text-white"
                           >
-                            Ticket {res.refund.refundCode}
+                            {t('operatorReservations.ticket', { code: res.refund.refundCode })}
                           </Link>
                         )}
                       </div>
@@ -406,15 +406,15 @@ function OperatorReservations() {
 
       {/* Modal reserva presencial */}
       {showInPersonModal && (
-        <Dialog title="Nueva reserva presencial (RF-O12)" size="lg" onClose={() => setShowInPersonModal(false)}>
+        <Dialog title={t('operatorReservations.modalTitle')} size="lg" onClose={() => setShowInPersonModal(false)}>
           <form onSubmit={handleCreateInPerson} className="mt-4 space-y-4">
             <p className="text-xs text-muted">
-              Descuenta cupos en tiempo real y queda confirmada de inmediato.
+              {t('operatorReservations.modalText')}
             </p>
 
             <div>
               <label htmlFor="ip-exp" className="mb-1 block text-xs font-semibold text-muted">
-                Experiencia *
+                {t('operatorReservations.experience')}
               </label>
               <Select size="sm"
                 id="ip-exp"
@@ -427,7 +427,7 @@ function OperatorReservations() {
                 }}
                
               >
-                <option value="">Selecciona una experiencia</option>
+                <option value="">{t('operatorReservations.chooseExperience')}</option>
                 {experiences.map((exp) => (
                   <option key={exp.id} value={exp.id}>
                     {exp.title}
@@ -438,7 +438,7 @@ function OperatorReservations() {
 
             <div>
               <label htmlFor="ip-slot" className="mb-1 block text-xs font-semibold text-muted">
-                Sesión disponible *
+                {t('operatorReservations.session')}
               </label>
               <Select size="sm"
                 id="ip-slot"
@@ -447,10 +447,15 @@ function OperatorReservations() {
                 onChange={(e) => setInPersonForm((prev) => ({ ...prev, availabilityId: e.target.value }))}
                
               >
-                <option value="">Selecciona fecha y hora</option>
+                <option value="">{t('operatorReservations.chooseSession')}</option>
                 {matchingSlots.map((slot) => (
                   <option key={slot.id} value={slot.id}>
-                    {slot.date} · {slot.startTime} ({slot.availableSpots} cupos · ${slot.effectivePrice})
+                    {t('operatorReservations.slotOption', {
+                      date: slot.date,
+                      time: slot.startTime,
+                      spots: slot.availableSpots,
+                      price: slot.effectivePrice,
+                    })}
                   </option>
                 ))}
               </Select>
@@ -459,7 +464,7 @@ function OperatorReservations() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="ip-name" className="mb-1 block text-xs font-semibold text-muted">
-                  Nombre del visitante *
+                  {t('operatorReservations.visitorName')}
                 </label>
                 <Input size="sm"
                   id="ip-name"
@@ -472,7 +477,7 @@ function OperatorReservations() {
               </div>
               <div>
                 <label htmlFor="ip-phone" className="mb-1 block text-xs font-semibold text-muted">
-                  Teléfono *
+                  {t('operatorReservations.phone')}
                 </label>
                 <Input size="sm"
                   id="ip-phone"
@@ -488,7 +493,7 @@ function OperatorReservations() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="ip-people" className="mb-1 block text-xs font-semibold text-muted">
-                  Personas *
+                  {t('operatorReservations.people')}
                 </label>
                 <Input size="sm"
                   id="ip-people"
@@ -502,7 +507,7 @@ function OperatorReservations() {
               </div>
               <div>
                 <label htmlFor="ip-email" className="mb-1 block text-xs font-semibold text-muted">
-                  Correo (opcional)
+                  {t('operatorReservations.email')}
                 </label>
                 <Input size="sm"
                   id="ip-email"
@@ -518,16 +523,16 @@ function OperatorReservations() {
               <button
                 type="button"
                 onClick={() => setShowInPersonModal(false)}
-                className="rounded-full border border-mist px-4 py-2 text-sm font-semibold text-ink"
+                className="rounded-xl border border-mist px-4 py-2 text-sm font-semibold text-ink"
               >
-                Cancelar
+                {t('common.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={submittingInPerson}
-                className="rounded-full bg-brand px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
+                className="rounded-xl bg-brand px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
               >
-                {submittingInPerson ? 'Registrando...' : 'Registrar reserva'}
+                {submittingInPerson ? t('operatorReservations.registering') : t('operatorReservations.register')}
               </button>
             </div>
           </form>

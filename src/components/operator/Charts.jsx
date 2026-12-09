@@ -5,7 +5,7 @@ const track = '#dfe8eb'
 
 export function ChartCard({ title, subtitle, badge, children }) {
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6">
+    <article className="flex h-full flex-col rounded-2xl border border-mist bg-surface p-5 shadow-sm sm:p-6">
       <header className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-bold text-ink">{title}</h3>
@@ -37,7 +37,7 @@ export function BarChart({ data, label, format = String }) {
               className="w-full max-w-9 rounded-t-md"
               style={{
                 height: item.value > 0 ? `${Math.max((item.value / max) * 100, 6)}%` : '2px',
-                backgroundColor: item.value > 0 ? brand : track,
+                backgroundColor: item.value > 0 ? (index === data.length - 1 ? '#ffb547' : brand) : track,
               }}
             />
           </div>

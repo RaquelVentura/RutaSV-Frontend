@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import ExperienceCard from '../../components/cards/ExperienceCard.jsx'
@@ -8,8 +9,10 @@ import { extractApiError } from '../../lib/catalogApi.js'
 import { formatDuration } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import i18n from '../../i18n/index.js'
 
 function ActivityFavorites() {
+  const { t } = useTranslation()
   const [favorites, setFavorites] = useState([])
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
@@ -25,7 +28,7 @@ function ActivityFavorites() {
         }
       } catch (error) {
         if (!cancelled) {
-          setErrorMessage(extractApiError(error, 'No se pudieron cargar tus favoritos.').message)
+          setErrorMessage(extractApiError(error, i18n.t('favorites.loadError')).message)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -41,7 +44,7 @@ function ActivityFavorites() {
     try {
       await removeFavorite(experienceId)
       setFavorites((prev) => prev.filter((item) => item.experienceId !== experienceId))
-      notify.success('Experiencia quitada de favoritos.')
+      notify.success(t('detail.favoriteRemoved'))
     } catch (error) {
       notify.error(extractApiError(error).message)
     }
@@ -50,7 +53,7 @@ function ActivityFavorites() {
   return (
     <MiActividadShell>
       <p className="text-base font-bold text-ink">
-        {favorites.length} {favorites.length === 1 ? 'experiencia guardada' : 'experiencias guardadas'}
+        {t('favorites.saved', { count: favorites.length })}
       </p>
 
       {errorMessage && (
@@ -60,12 +63,12 @@ function ActivityFavorites() {
       )}
 
       {loading ? (
-        <LoadingIndicator label="Cargando favoritos…" />
+        <LoadingIndicator label={t('favorites.loading')} />
       ) : favorites.length === 0 ? (
         <EmptyState
-          title="Todavía no has guardado favoritos"
-          description="Toca el ícono de corazón en cualquier experiencia para tenerla siempre a mano."
-          action={{ to: '/experiencias', label: 'Explorar experiencias' }}
+          title={t('favorites.emptyTitle')}
+          description={t('favorites.emptyText')}
+          action={{ to: '/experiencias', label: t('favorites.explore') }}
         />
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
@@ -79,7 +82,7 @@ function ActivityFavorites() {
               title={experience.title}
               details={`${formatDuration(experience.durationMinutes)} · ${experience.shortDescription}`}
               price={experience.price}
-              spots={experience.hasLimitedCapacity ? experience.maxPeople : 'Abierto'}
+              spots={experience.hasLimitedCapacity ? experience.maxPeople : t('card.open')}
               isFavorite
               onToggleFavorite={() => handleRemove(experienceId)}
             />
