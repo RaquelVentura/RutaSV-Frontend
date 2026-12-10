@@ -34,12 +34,17 @@
     "search": "¿Qué vas a gestionar?",
     "summary": "Resumen",
     "requests": "Solicitudes",
-    "users": "Usuarios",
     "operators": "Operadores",
     "experiences": "Experiencias",
     "viewSite": "Ver sitio"
   },
+  "panelSearch": {
+    "goTo": "Ir a {{section}}",
+    "searchIn": "Buscar «{{term}}» en {{section}}",
+    "suggestions": "Sugerencias de búsqueda"
+  },
   "operatorNav": {
+    "search": "Buscar experiencias, reservas…",
     "panelTitle": "Panel del operador",
     "label": "Navegación del operador",
     "summary": "Resumen",
@@ -786,13 +791,9 @@
     "date": "Fecha *",
     "start": "Inicio *",
     "end": "Fin",
-    "capacity": "Cupo total *",
-    "specialPrice": "Precio especial USD (opcional)",
-    "specialPlaceholder": "Usa precio base si vacío",
     "saving": "Guardando...",
     "createSession": "+ Crear sesión",
     "templates": "Plantillas semanales y generación masiva",
-    "spotsPlaceholder": "Cupos",
     "addTemplate": "+ Plantilla",
     "templateSpots": "({{count}} cupos)",
     "delete": "Eliminar",
@@ -808,7 +809,12 @@
     "colRate": "Tarifa",
     "colStatus": "Estado",
     "colActions": "Acciones",
-    "free": "{{reserved}} / {{total}} ({{available}} libres)"
+    "free": "{{reserved}} / {{total}} ({{available}} libres)",
+    "fromExperience": "Cupo y precio según la experiencia: {{spots}} · {{price}} por persona.",
+    "unlimitedSpots": "sin límite de cupos",
+    "templateDay": "Día de la plantilla",
+    "templateStart": "Hora de inicio de la plantilla",
+    "templateEnd": "Hora de fin de la plantilla"
   },
   "operatorReservations": {
     "filterAll": "Estado: todas",
@@ -1252,60 +1258,6 @@
     "OPERADOR": "Operador",
     "ADMIN": "Admin"
   },
-  "roleDescriptions": {
-    "VISITANTE": "Explora, reserva y califica experiencias.",
-    "OPERADOR": "Publica y gestiona sus experiencias y reservas.",
-    "ADMIN": "Gestiona usuarios, solicitudes y moderación."
-  },
-  "usersList": {
-    "allRoles": "Rol: todos",
-    "allStatus": "Estado: todos",
-    "status": {
-      "active": "Activo",
-      "suspended": "Suspendido",
-      "unverified": "Sin verificar"
-    },
-    "newest": "Registro: más recientes",
-    "oldest": "Registro: más antiguos",
-    "loadError": "No se pudo cargar la lista de usuarios.",
-    "title": "Usuarios",
-    "subtitle": "Busca y consulta las cuentas de la plataforma.",
-    "create": "+ Crear usuario",
-    "search": "Buscar usuarios",
-    "searchPlaceholder": "Buscar por nombre o correo",
-    "role": "Rol",
-    "statusLabel": "Estado",
-    "signup": "Registro",
-    "loading": "Cargando usuarios…",
-    "none": "Aún no hay usuarios para mostrar",
-    "noMatch": "Ningún usuario coincide con tu búsqueda",
-    "unavailable": "El servidor aún no ofrece el listado de cuentas. Mientras tanto puedes crear usuarios.",
-    "colUser": "Usuario",
-    "showing": "Mostrando {{from}}–{{to}} de {{total}} usuarios"
-  },
-  "createUser": {
-    "passwordRules": "Mínimo 8 caracteres, con mayúscula, minúscula y número.",
-    "pwLength": "La contraseña debe tener al menos 8 caracteres.",
-    "pwUpper": "La contraseña debe contener al menos una letra mayúscula.",
-    "pwLower": "La contraseña debe contener al menos una letra minúscula.",
-    "pwNumber": "La contraseña debe contener al menos un número.",
-    "created": "Usuario creado: {{name}}. Se envió un correo de verificación a {{email}}.",
-    "serverError": "El servidor respondió con un error. Es posible que la cuenta sí se haya creado (por ejemplo, si falló el envío del correo). Revisa la lista de usuarios antes de intentarlo de nuevo.",
-    "createError": "No se pudo crear el usuario. Inténtalo de nuevo.",
-    "back": "← Usuarios",
-    "title": "Crear usuario",
-    "intro": "Crea una cuenta directamente. La persona recibirá un correo para verificarla.",
-    "firstName": "Nombre",
-    "lastName": "Apellido",
-    "emailPlaceholder": "nombre@correo.com",
-    "visitorOnly": "Las cuentas creadas desde aquí son de Visitante.",
-    "tempPassword": "Contraseña temporal",
-    "passwordPlaceholder": "Escribe una contraseña segura",
-    "verifyNote": "Se enviará un correo de verificación a la dirección indicada.",
-    "creating": "Creando...",
-    "rolesTitle": "¿Qué puede hacer cada rol?",
-    "rolesNote": "Los operadores llegan por solicitud. El rol Admin se asigna directamente en la base de datos hasta que el backend lo permita."
-  },
   "requestDetail": {
     "loading": "Cargando detalle de la solicitud...",
     "notFound": "Solicitud no encontrada",
@@ -1623,5 +1575,15 @@
     "noAlternatives": "No hay sesiones alternativas disponibles al mismo precio en este momento. Puedes solicitar tu reembolso del 100 %.",
     "askRefund": "Pedir reembolso 100 %",
     "reschedule": "Reagendar selección"
+  },
+  "todayActivities": {
+    "title": "Actividades de hoy",
+    "loading": "Cargando actividades de hoy…",
+    "empty": "No tienes salidas programadas para hoy.",
+    "loadError": "No se pudieron cargar las actividades de hoy.",
+    "schedule": "Programar cupos",
+    "summary_one": "{{count}} salida · {{travelers}} viajeros",
+    "summary_other": "{{count}} salidas · {{travelers}} viajeros",
+    "spots": "{{reserved}} / {{total}} cupos reservados"
   }
 }

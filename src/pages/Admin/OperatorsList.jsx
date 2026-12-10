@@ -9,7 +9,7 @@ import Pagination from '../../components/ui/Pagination.jsx'
 import Pill from '../../components/ui/Pill.jsx'
 import SearchInput from '../../components/ui/SearchInput.jsx'
 import { extractBackendErrorMessage, getOperatorRequests, OperatorRequestStatus } from '../../lib/operatorRequests.js'
-import useAdminSearch from '../../lib/useAdminSearch.js'
+import usePanelSearch from '../../lib/usePanelSearch.js'
 import i18n, { currentLocale } from '../../i18n/index.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
@@ -21,7 +21,7 @@ const neutralAction = `${actionClass} border-brand text-brand hover:bg-info-soft
 function OperatorsList() {
   const { t } = useTranslation()
   const location = useLocation()
-  const [query, setQuery] = useAdminSearch()
+  const [query, setQuery] = usePanelSearch()
   const [operators, setOperators] = useState([])
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')

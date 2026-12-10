@@ -1,22 +1,21 @@
 import { useTranslation } from 'react-i18next'
-import AdminSearch from './AdminSearch.jsx'
+import PanelSearch from './PanelSearch.jsx'
 import PanelShell from './PanelShell.jsx'
 import { Roles } from '../../lib/roles.js'
 
 const adminItems = [
   { key: 'summary', to: '/admin', icon: 'chart', end: true },
-  { key: 'requests', to: '/admin/solicitudes', icon: 'inbox' },
-  { key: 'users', to: '/admin/usuarios', icon: 'users' },
-  { key: 'operators', to: '/admin/operadores', icon: 'briefcase' },
-  { key: 'experiences', to: '/admin/experiencias', icon: 'grid' },
+  { key: 'requests', to: '/admin/solicitudes', icon: 'inbox', searchable: true },
+  { key: 'operators', to: '/admin/operadores', icon: 'briefcase', searchable: true },
+  { key: 'experiences', to: '/admin/experiencias', icon: 'grid', searchable: true },
   { key: 'viewSite', to: '/', icon: 'external', end: true },
 ]
 
 const operatorItems = [
   { key: 'summary', to: '/operador', icon: 'chart', end: true },
-  { key: 'experiences', to: '/operador/experiencias', icon: 'grid' },
+  { key: 'experiences', to: '/operador/experiencias', icon: 'grid', searchable: true },
   { key: 'slots', to: '/operador/cupos', icon: 'calendar' },
-  { key: 'reservations', to: '/operador/reservas', icon: 'ticket' },
+  { key: 'reservations', to: '/operador/reservas', icon: 'ticket', searchable: true },
   { key: 'reviews', to: '/operador/resenas', icon: 'star' },
   { key: 'settings', to: '/operador/configuracion', icon: 'settings' },
   { key: 'viewSite', to: '/', icon: 'external', end: true },
@@ -38,7 +37,12 @@ function StaffShell({ role, banner = null, contentClassName, children }) {
       navId={isAdmin ? 'admin-menu' : 'operator-menu'}
       roleLabel={t(`${ns}.panelTitle`)}
       items={items}
-      search={isAdmin ? <AdminSearch /> : null}
+      search={
+        <PanelSearch
+          label={t(`${ns}.search`)}
+          sections={items.filter((item) => item.key !== 'viewSite')}
+        />
+      }
       banner={banner}
       contentClassName={contentClassName}
     >

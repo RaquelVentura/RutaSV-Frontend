@@ -8,11 +8,9 @@ import { Roles } from './lib/roles.js'
 import AdminDashboard from './pages/Admin/AdminDashboard.jsx'
 import AdminExperienceDetail from './pages/Admin/AdminExperienceDetail.jsx'
 import AdminExperiences from './pages/Admin/AdminExperiences.jsx'
-import CreateUser from './pages/Admin/CreateUser.jsx'
 import OperatorsList from './pages/Admin/OperatorsList.jsx'
 import RequestDetail from './pages/Admin/RequestDetail.jsx'
 import RequestsQueue from './pages/Admin/RequestsQueue.jsx'
-import UsersList from './pages/Admin/UsersList.jsx'
 import EmailVerification from './pages/Auth/EmailVerification.jsx'
 import Login from './pages/Auth/Login.jsx'
 import Registration from './pages/Auth/Registration.jsx'
@@ -63,8 +61,6 @@ function AppRoutes() {
       <Route element={<ProtectedRoute roles={[Roles.ADMIN]} />}>
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
-          <Route path="usuarios" element={<UsersList />} />
-          <Route path="usuarios/nuevo" element={<CreateUser />} />
           <Route path="solicitudes" element={<RequestsQueue />} />
           <Route path="operadores" element={<OperatorsList />} />
           <Route path="experiencias" element={<AdminExperiences />} />

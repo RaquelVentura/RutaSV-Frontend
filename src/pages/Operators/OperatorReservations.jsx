@@ -27,6 +27,7 @@ import {
 } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import usePanelSearch from '../../lib/usePanelSearch.js'
 
 const filterValues = ['', 'PENDIENTE', 'CONFIRMADA', 'PENDIENTE_DECISION', 'COMPLETADA', 'CANCELADA', 'RECHAZADA']
 
@@ -37,7 +38,7 @@ function OperatorReservations() {
     label: t(value ? `operatorReservations.filter${value}` : 'operatorReservations.filterAll'),
   }))
   const [statusFilter, setStatusFilter] = useState('')
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = usePanelSearch()
   const [order, setOrder] = useState('antiguas')
   const [reservations, setReservations] = useState([])
   const [loading, setLoading] = useState(true)

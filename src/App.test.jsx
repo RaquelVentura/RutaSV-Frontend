@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.jsx'
@@ -206,6 +206,84 @@ describe('App — Integración end-to-end (rutas, turista, operador y admin)', (
     cleanup()
     renderApp('/operador/configuracion')
     expect(await screen.findByDisplayValue('Olas de El Tunco')).toBeInTheDocument()
+  })
+
+  it('el resumen del operador muestra las actividades de hoy y el calendario se despliega a pedido', async () => {
+    const now = new Date()
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    const fallback = api.get.getMockImplementation()
+    api.get.mockImplementation((url, config) => {
+      if (url === '/availabilities/my') {
+        return Promise.resolve({
+          data: [
+            { id: 'av-1', experienceTitle: 'Surf al atardecer en El Tunco', date: today, startTime: '16:00:00', endTime: '18:00:00', totalCapacity: 8, reservedCapacity: 3, status: 'ABIERTA' },
+            { id: 'av-2', experienceTitle: 'Tour cancelado', date: today, startTime: '09:00:00', totalCapacity: 8, reservedCapacity: 0, status: 'CANCELADA' },
+          ],
+        })
+      }
+      return fallback(url, config)
+    })
+    setSession('OPERADOR')
+    renderApp('/operador')
+
+    const todayCard = await screen.findByRole('region', { name: 'Actividades de hoy' })
+    expect(await within(todayCard).findByText('Surf al atardecer en El Tunco')).toBeInTheDocument()
+    expect(within(todayCard).getByText('16:00 – 18:00')).toBeInTheDocument()
+    expect(within(todayCard).getByText('3 / 8 cupos reservados')).toBeInTheDocument()
+    expect(within(todayCard).queryByText('Tour cancelado')).not.toBeInTheDocument()
+
+    const toggle = screen.getByRole('button', { name: 'Disponibilidad' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(document.getElementById('operator-calendar')).not.toBeVisible()
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(document.getElementById('operator-calendar')).toBeVisible()
+  })
+
+  it('los cupos toman el cupo y el precio de la experiencia y la plantilla pide hora de fin', async () => {
+    api.post.mockResolvedValue({ data: {} })
+    setSession('OPERADOR')
+    renderApp('/operador/cupos')
+
+    expect(await screen.findByText(/Cupo y precio según la experiencia: 6 cupos/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/cupo total/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/precio especial/i)).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Fecha *'), { target: { value: '2026-12-20' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Crear sesión' }))
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith('/experiences/exp-1/availabilities', {
+        date: '2026-12-20',
+        startTime: '09:00',
+        endTime: '12:00',
+        totalCapacity: 6,
+      }),
+    )
+
+    fireEvent.change(screen.getByLabelText('Hora de fin de la plantilla'), { target: { value: '15:30' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Plantilla' }))
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith('/experiences/exp-1/schedules', {
+        dayOfWeek: 6,
+        startTime: '09:00',
+        endTime: '15:30',
+        defaultCapacity: 6,
+      }),
+    )
+  })
+
+  it('el buscador del operador sugiere secciones y filtra sus experiencias', async () => {
+    setSession('OPERADOR')
+    renderApp('/operador')
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar experiencias, reservas…' }), {
+      target: { value: 'cup' },
+    })
+    const options = screen.getAllByRole('option')
+    expect(options[0]).toHaveTextContent('Ir a Cupos')
+
+    fireEvent.mouseDown(screen.getByRole('option', { name: 'Buscar «cup» en Mis experiencias' }))
+    expect(await screen.findByRole('searchbox', { name: 'Buscar mis experiencias' })).toHaveValue('cup')
   })
 
   it('permite al admin listar y acceder a la moderación de experiencias', async () => {

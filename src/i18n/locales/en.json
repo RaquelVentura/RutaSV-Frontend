@@ -34,12 +34,17 @@
     "search": "What do you want to manage?",
     "summary": "Overview",
     "requests": "Requests",
-    "users": "Users",
     "operators": "Operators",
     "experiences": "Experiences",
     "viewSite": "View site"
   },
+  "panelSearch": {
+    "goTo": "Go to {{section}}",
+    "searchIn": "Search “{{term}}” in {{section}}",
+    "suggestions": "Search suggestions"
+  },
   "operatorNav": {
+    "search": "Search experiences, bookings…",
     "panelTitle": "Operator panel",
     "label": "Operator navigation",
     "summary": "Overview",
@@ -786,13 +791,9 @@
     "date": "Date *",
     "start": "Start *",
     "end": "End",
-    "capacity": "Total spots *",
-    "specialPrice": "Special price USD (optional)",
-    "specialPlaceholder": "Base price if empty",
     "saving": "Saving...",
     "createSession": "+ Create session",
     "templates": "Weekly templates and bulk generation",
-    "spotsPlaceholder": "Spots",
     "addTemplate": "+ Template",
     "templateSpots": "({{count}} spots)",
     "delete": "Delete",
@@ -808,7 +809,12 @@
     "colRate": "Rate",
     "colStatus": "Status",
     "colActions": "Actions",
-    "free": "{{reserved}} / {{total}} ({{available}} free)"
+    "free": "{{reserved}} / {{total}} ({{available}} free)",
+    "fromExperience": "Spots and price come from the experience: {{spots}} · {{price}} per person.",
+    "unlimitedSpots": "no spot limit",
+    "templateDay": "Template day",
+    "templateStart": "Template start time",
+    "templateEnd": "Template end time"
   },
   "operatorReservations": {
     "filterAll": "Status: all",
@@ -1252,60 +1258,6 @@
     "OPERADOR": "Operator",
     "ADMIN": "Admin"
   },
-  "roleDescriptions": {
-    "VISITANTE": "Explores, books and rates experiences.",
-    "OPERADOR": "Publishes and manages their experiences and bookings.",
-    "ADMIN": "Manages users, requests and moderation."
-  },
-  "usersList": {
-    "allRoles": "Role: all",
-    "allStatus": "Status: all",
-    "status": {
-      "active": "Active",
-      "suspended": "Suspended",
-      "unverified": "Unverified"
-    },
-    "newest": "Sign-up: newest first",
-    "oldest": "Sign-up: oldest first",
-    "loadError": "The user list could not be loaded.",
-    "title": "Users",
-    "subtitle": "Search and browse the platform accounts.",
-    "create": "+ Create user",
-    "search": "Search users",
-    "searchPlaceholder": "Search by name or email",
-    "role": "Role",
-    "statusLabel": "Status",
-    "signup": "Sign-up",
-    "loading": "Loading users…",
-    "none": "There are no users to show yet",
-    "noMatch": "No user matches your search",
-    "unavailable": "The server doesn't offer the account list yet. Meanwhile you can create users.",
-    "colUser": "User",
-    "showing": "Showing {{from}}–{{to}} of {{total}} users"
-  },
-  "createUser": {
-    "passwordRules": "At least 8 characters, with an uppercase letter, a lowercase letter and a number.",
-    "pwLength": "The password must have at least 8 characters.",
-    "pwUpper": "The password must contain at least one uppercase letter.",
-    "pwLower": "The password must contain at least one lowercase letter.",
-    "pwNumber": "The password must contain at least one number.",
-    "created": "User created: {{name}}. A verification email was sent to {{email}}.",
-    "serverError": "The server returned an error. The account may have been created anyway (for example, if sending the email failed). Check the user list before trying again.",
-    "createError": "The user could not be created. Please try again.",
-    "back": "← Users",
-    "title": "Create user",
-    "intro": "Create an account directly. The person will get an email to verify it.",
-    "firstName": "First name",
-    "lastName": "Last name",
-    "emailPlaceholder": "name@email.com",
-    "visitorOnly": "Accounts created here are Visitor accounts.",
-    "tempPassword": "Temporary password",
-    "passwordPlaceholder": "Type a strong password",
-    "verifyNote": "A verification email will be sent to this address.",
-    "creating": "Creating...",
-    "rolesTitle": "What can each role do?",
-    "rolesNote": "Operators come in through requests. The Admin role is set directly in the database until the backend supports it."
-  },
   "requestDetail": {
     "loading": "Loading request details...",
     "notFound": "Request not found",
@@ -1623,5 +1575,15 @@
     "noAlternatives": "There are no alternative sessions at the same price right now. You can request your 100% refund.",
     "askRefund": "Request 100% refund",
     "reschedule": "Reschedule to selection"
+  },
+  "todayActivities": {
+    "title": "Today's activities",
+    "loading": "Loading today's activities…",
+    "empty": "You have no departures scheduled for today.",
+    "loadError": "Today's activities could not be loaded.",
+    "schedule": "Schedule slots",
+    "summary_one": "{{count}} departure · {{travelers}} travelers",
+    "summary_other": "{{count}} departures · {{travelers}} travelers",
+    "spots": "{{reserved}} / {{total}} spots booked"
   }
 }

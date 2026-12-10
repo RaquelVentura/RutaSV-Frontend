@@ -11,7 +11,7 @@ import SearchInput from '../../components/ui/SearchInput.jsx'
 import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { experienceStatusMeta, formatCurrency } from '../../lib/formatters.js'
-import useAdminSearch from '../../lib/useAdminSearch.js'
+import usePanelSearch from '../../lib/usePanelSearch.js'
 import i18n from '../../i18n/index.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
@@ -23,7 +23,7 @@ function AdminExperiences() {
     { value: '', label: t('adminExperiences.all') },
     ...statusValues.map((value) => ({ value, label: t(`adminExperiences.${value}`) })),
   ]
-  const [query, setQuery] = useAdminSearch()
+  const [query, setQuery] = usePanelSearch()
   const [statusFilter, setStatusFilter] = useState('')
   const [experiences, setExperiences] = useState([])
   const [loading, setLoading] = useState(true)

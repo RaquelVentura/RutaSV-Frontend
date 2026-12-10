@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import { BarChart, ChartCard, DonutChart, LineChart } from '../../components/operator/Charts.jsx'
 import CuposCalendar from '../../components/operator/CuposCalendar.jsx'
+import TodayActivities from '../../components/operator/TodayActivities.jsx'
 import Icon from '../../components/ui/Icon.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
@@ -33,6 +34,7 @@ function OperatorDashboard() {
   const { user } = useAuth()
   const [showStatistics, setShowStatistics] = useState(true)
   const [calendarDate, setCalendarDate] = useState('')
+  const [showCalendar, setShowCalendar] = useState(false)
   const [experiences, setExperiences] = useState([])
   const [reviewKpis, setReviewKpis] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
@@ -109,6 +111,8 @@ function OperatorDashboard() {
         </FloatingNotice>
       )}
 
+      <TodayActivities />
+
       <section
         id="operator-statistics"
         aria-label={t('operatorDashboard.statsLabel')}
@@ -127,21 +131,41 @@ function OperatorDashboard() {
         ))}
       </section>
 
-      <section aria-labelledby="operator-calendar-title" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section aria-labelledby="operator-calendar-title" className="rounded-2xl border border-mist bg-surface shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:px-6">
           <h2 id="operator-calendar-title" className="text-lg font-bold text-ink">
-            {t('operatorDashboard.availability')}
+            <button
+              type="button"
+              aria-expanded={showCalendar}
+              aria-controls="operator-calendar"
+              onClick={() => setShowCalendar((visible) => !visible)}
+              className="flex items-center gap-2 rounded-lg text-left transition hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              <svg
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+                className={`h-5 w-5 text-muted transition-transform ${showCalendar ? 'rotate-90' : ''}`}
+              >
+                <path fillRule="evenodd" d="M7.2 4.2a.75.75 0 0 1 1.06 0l5.25 5.25a.75.75 0 0 1 0 1.06L8.26 15.8a.75.75 0 1 1-1.06-1.06L11.94 10 7.2 5.26a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" />
+              </svg>
+              {t('operatorDashboard.availability')}
+            </button>
           </h2>
           <Link to="/operador/cupos" className="text-sm font-semibold text-brand hover:text-brand-dark">
             {t('operatorDashboard.editSlots')}
           </Link>
         </div>
-        <CuposCalendar
-          rows={noAvailability}
-          selectedDate={calendarDate}
-          onSelect={setCalendarDate}
-          initialMonth={calendarMonth}
-        />
+        <div id="operator-calendar" hidden={!showCalendar} className="border-t border-mist p-5 sm:p-6">
+          {showCalendar && (
+            <CuposCalendar
+              rows={noAvailability}
+              selectedDate={calendarDate}
+              onSelect={setCalendarDate}
+              initialMonth={calendarMonth}
+            />
+          )}
+        </div>
       </section>
 
       <section aria-labelledby="operator-charts-title" className="space-y-4">

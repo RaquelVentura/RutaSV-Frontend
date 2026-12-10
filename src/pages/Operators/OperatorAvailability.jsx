@@ -27,6 +27,14 @@ import {
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 
+// Cupo de cada sesión: el máximo de personas de la experiencia, o el máximo que acepta el
+// servidor (500) si la experiencia no limita el cupo.
+const unlimitedCapacity = 500
+function experienceSpots(experience) {
+  if (experience?.hasLimitedCapacity && Number(experience.maxPeople) > 0) return Number(experience.maxPeople)
+  return unlimitedCapacity
+}
+
 function OperatorAvailability() {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
@@ -43,18 +51,20 @@ function OperatorAvailability() {
   const [date, setDate] = useState('')
   const [startTime, setStartTime] = useState('09:00')
   const [endTime, setEndTime] = useState('12:00')
-  const [totalCapacity, setTotalCapacity] = useState('10')
-  const [specialPrice, setSpecialPrice] = useState('')
   const [savingSlot, setSavingSlot] = useState(false)
 
   // Plantilla semanal y generador
   const [schedDay, setSchedDay] = useState('6')
   const [schedStart, setSchedStart] = useState('09:00')
-  const [schedCap, setSchedCap] = useState('10')
+  const [schedEnd, setSchedEnd] = useState('12:00')
   const [genFrom, setGenFrom] = useState('')
   const [genTo, setGenTo] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const [selectedDate, setSelectedDate] = useState('')
+
+  // El cupo y el precio ya se definen en la experiencia: cada sesión usa esos valores.
+  const selectedExperience = experiences.find((item) => item.id === selectedExpId)
+  const experienceCapacity = experienceSpots(selectedExperience)
 
   function loadData() {
     setReloadKey((k) => k + 1)
@@ -111,11 +121,9 @@ function OperatorAvailability() {
         date,
         startTime,
         endTime: endTime || null,
-        totalCapacity: Number(totalCapacity || 10),
-        specialPrice: specialPrice !== '' ? Number(specialPrice) : null,
+        totalCapacity: experienceCapacity,
       })
       notify.success(t('availabilityPage.created'))
-      setSpecialPrice('')
       await loadData()
     } catch (error) {
       notify.error(extractApiError(error).message)
@@ -164,8 +172,8 @@ function OperatorAvailability() {
       await createExperienceSchedule(selectedExpId, {
         dayOfWeek: Number(schedDay),
         startTime: schedStart,
-        endTime: null,
-        defaultCapacity: Number(schedCap || 10),
+        endTime: schedEnd || null,
+        defaultCapacity: experienceCapacity,
       })
       notify.success(t('availabilityPage.scheduleAdded'))
       await loadData()
@@ -362,37 +370,16 @@ function OperatorAvailability() {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="slot-cap" className="mb-1 block text-xs font-semibold text-muted">
-                {t('availabilityPage.capacity')}
-              </label>
-              <Input size="sm"
-                id="slot-cap"
-                type="number"
-                min="1"
-                required
-                value={totalCapacity}
-                onChange={(e) => setTotalCapacity(e.target.value)}
-               
-              />
-            </div>
-            <div>
-              <label htmlFor="slot-price" className="mb-1 block text-xs font-semibold text-muted">
-                {t('availabilityPage.specialPrice')}
-              </label>
-              <Input size="sm"
-                id="slot-price"
-                type="number"
-                min="0"
-                step="0.01"
-                value={specialPrice}
-                onChange={(e) => setSpecialPrice(e.target.value)}
-                placeholder={t('availabilityPage.specialPlaceholder')}
-               
-              />
-            </div>
-          </div>
+          {selectedExperience && (
+            <p className="rounded-xl bg-canvas px-4 py-3 text-xs leading-5 text-muted">
+              {t('availabilityPage.fromExperience', {
+                spots: selectedExperience.hasLimitedCapacity && selectedExperience.maxPeople
+                  ? t('common.spots', { count: experienceCapacity })
+                  : t('availabilityPage.unlimitedSpots'),
+                price: formatCurrency(selectedExperience.price, selectedExperience.currency),
+              })}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -409,6 +396,7 @@ function OperatorAvailability() {
 
           <form onSubmit={handleAddSchedule} className="grid gap-2 sm:grid-cols-4">
             <Select size="xs"
+              aria-label={t('availabilityPage.templateDay')}
               value={schedDay}
               onChange={(e) => setSchedDay(e.target.value)}
              
@@ -421,17 +409,17 @@ function OperatorAvailability() {
             </Select>
             <Input size="xs"
               type="time"
+              required
+              aria-label={t('availabilityPage.templateStart')}
               value={schedStart}
               onChange={(e) => setSchedStart(e.target.value)}
-             
             />
             <Input size="xs"
-              type="number"
-              min="1"
-              value={schedCap}
-              onChange={(e) => setSchedCap(e.target.value)}
-              placeholder={t('availabilityPage.spotsPlaceholder')}
-             
+              type="time"
+              required
+              aria-label={t('availabilityPage.templateEnd')}
+              value={schedEnd}
+              onChange={(e) => setSchedEnd(e.target.value)}
             />
             <button
               type="submit"
@@ -447,7 +435,7 @@ function OperatorAvailability() {
               {schedules.map((s) => (
                 <li key={s.id} className="flex items-center justify-between rounded-lg bg-canvas px-3 py-2">
                   <span>
-                    <strong>{dayOfWeekLabels[s.dayOfWeek]}</strong> · {s.startTime} {t('availabilityPage.templateSpots', { count: s.defaultCapacity })}
+                    <strong>{dayOfWeekLabels[s.dayOfWeek]}</strong> · {s.startTime}{s.endTime ? ` – ${s.endTime}` : ''} {t('availabilityPage.templateSpots', { count: s.defaultCapacity })}
                   </span>
                   <button
                     type="button"
