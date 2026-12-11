@@ -17,6 +17,7 @@ import Textarea from '../../components/forms/Textarea.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import Field from '../../components/forms/Field.jsx'
 
 function OperatorSettings() {
   const { t } = useTranslation()
@@ -200,108 +201,76 @@ function OperatorSettings() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="comp-trade" className="mb-1 block text-xs font-semibold text-muted">
-              {t('settings.tradeName')}
-            </label>
+          <Field id="comp-trade" label={t('settings.tradeName')}>
             <Input
               id="comp-trade"
               type="text"
               required
               value={form.tradeName}
               onChange={(e) => setForm((p) => ({ ...p, tradeName: e.target.value }))}
-             
             />
-          </div>
-          <div>
-            <label htmlFor="comp-legal" className="mb-1 block text-xs font-semibold text-muted">
-              {t('settings.legalName')}
-            </label>
+          </Field>
+          <Field id="comp-legal" label={t('settings.legalName')}>
             <Input
               id="comp-legal"
               type="text"
               value={form.legalName}
               onChange={(e) => setForm((p) => ({ ...p, legalName: e.target.value }))}
-             
             />
-          </div>
+          </Field>
         </div>
 
-        <div>
-          <label htmlFor="comp-desc" className="mb-1 block text-xs font-semibold text-muted">
-            {t('settings.description')}
-          </label>
+        <Field id="comp-desc" label={t('settings.description')}>
           <Textarea size="sm"
             id="comp-desc"
             rows={3}
             value={form.description}
             onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-           
           />
-        </div>
+        </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="comp-email" className="mb-1 block text-xs font-semibold text-muted">
-              {t('settings.contactEmail')}
-            </label>
+          <Field id="comp-email" label={t('settings.contactEmail')}>
             <Input
               id="comp-email"
               type="email"
               value={form.contactEmail}
               onChange={(e) => setForm((p) => ({ ...p, contactEmail: e.target.value }))}
-             
             />
-          </div>
-          <div>
-            <label htmlFor="comp-phone" className="mb-1 block text-xs font-semibold text-muted">
-              {t('settings.phone')}
-            </label>
+          </Field>
+          <Field id="comp-phone" label={t('settings.phone')}>
             <Input
               id="comp-phone"
               type="tel"
               value={form.contactPhone}
               onChange={(e) => setForm((p) => ({ ...p, contactPhone: e.target.value }))}
-             
             />
-          </div>
-          <div>
-            <label htmlFor="comp-wa" className="mb-1 block text-xs font-semibold text-muted">
-              WhatsApp
-            </label>
+          </Field>
+          <Field id="comp-wa" label="WhatsApp">
             <Input
               id="comp-wa"
               type="tel"
               value={form.whatsapp}
               onChange={(e) => setForm((p) => ({ ...p, whatsapp: e.target.value }))}
-             
             />
-          </div>
-          <div>
-            <label htmlFor="comp-web" className="mb-1 block text-xs font-semibold text-muted">
-              {t('settings.website')}
-            </label>
+          </Field>
+          <Field id="comp-web" label={t('settings.website')}>
             <Input
               id="comp-web"
               type="url"
               value={form.website}
               onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))}
               placeholder="https://..."
-             
             />
-          </div>
+          </Field>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="comp-dept" className="mb-1 block text-xs font-semibold text-muted">
-              {t('settings.department')}
-            </label>
+          <Field id="comp-dept" label={t('settings.department')}>
             <Select
               id="comp-dept"
               value={departmentId}
               onChange={(e) => handleDepartmentChange(e.target.value)}
-             
             >
               <option value="">{t('settings.chooseDepartment')}</option>
               {departments.map((d) => (
@@ -310,16 +279,12 @@ function OperatorSettings() {
                 </option>
               ))}
             </Select>
-          </div>
-          <div>
-            <label htmlFor="comp-muni" className="mb-1 block text-xs font-semibold text-muted">
-              {t('settings.municipality')}
-            </label>
+          </Field>
+          <Field id="comp-muni" label={t('settings.municipality')}>
             <Select
               id="comp-muni"
               value={form.municipalityId}
               onChange={(e) => setForm((p) => ({ ...p, municipalityId: e.target.value }))}
-             
             >
               <option value="">{t('settings.chooseMunicipality')}</option>
               {municipalities.map((m) => (
@@ -328,21 +293,17 @@ function OperatorSettings() {
                 </option>
               ))}
             </Select>
-          </div>
+          </Field>
         </div>
 
-        <div>
-          <label htmlFor="comp-address" className="mb-1 block text-xs font-semibold text-muted">
-            {t('settings.address')}
-          </label>
+        <Field id="comp-address" label={t('settings.address')}>
           <Input
             id="comp-address"
             type="text"
             value={form.address}
             onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
-           
           />
-        </div>
+        </Field>
 
         <div className="flex justify-end pt-2">
           <button

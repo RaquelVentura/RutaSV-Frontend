@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
-import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
+import PageHeader from '../../components/ui/PageHeader.jsx'
 import FilterSelect from '../../components/ui/FilterSelect.jsx'
 import Pill from '../../components/ui/Pill.jsx'
 import SearchInput from '../../components/ui/SearchInput.jsx'
@@ -66,7 +66,9 @@ function AdminExperiences() {
 
   return (
     <div className="space-y-7">
-      <AdminPageHeader
+      <PageHeader
+        eyebrow={t('admin.eyebrow')}
+        align="start"
         title={t('adminExperiences.title')}
         subtitle={t('adminExperiences.subtitle')}
       />

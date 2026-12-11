@@ -1,26 +1,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Dialog from '../ui/Dialog.jsx'
+import StarIcon from '../ui/StarIcon.jsx'
 import Input from '../forms/Input.jsx'
 import Textarea from '../forms/Textarea.jsx'
 import { extractApiError } from '../../lib/catalogApi.js'
 import { formatDateReadable } from '../../lib/formatters.js'
 import { createReservationReview } from '../../lib/reviewsApi.js'
-
-function StarSvg({ filled, className = 'h-7 w-7' }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      aria-hidden="true"
-      className={className}
-      fill={filled ? 'currentColor' : 'none'}
-      stroke="currentColor"
-      strokeWidth={filled ? '0' : '1.4'}
-    >
-      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 0 0 .95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.368 2.448a1 1 0 0 0-.364 1.118l1.287 3.957c.3.921-.755 1.688-1.54 1.118l-3.368-2.448a1 1 0 0 0-1.175 0l-3.368 2.448c-.784.57-1.838-.197-1.539-1.118l1.287-3.957a1 1 0 0 0-.364-1.118L2.063 9.384c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 0 0 .95-.69l1.286-3.957Z" />
-    </svg>
-  )
-}
+import Field from '../forms/Field.jsx'
 
 function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
   const { t } = useTranslation()
@@ -110,7 +97,7 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
                     isFilled ? 'text-amber-500 scale-105' : 'text-mist hover:text-amber-400'
                   }`}
                 >
-                  <StarSvg filled={isFilled} />
+                  <StarIcon filled={isFilled} className="h-7 w-7" strokeWidth="1.4" />
                 </button>
               )
             })}
@@ -123,10 +110,7 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
           </div>
         </fieldset>
 
-        <div>
-          <label htmlFor="review-title" className="mb-1 block text-xs font-semibold text-muted">
-            {t('reviewModal.reviewTitle')}
-          </label>
+        <Field id="review-title" label={t('reviewModal.reviewTitle')}>
           <Input
             id="review-title"
             size="sm"
@@ -136,7 +120,7 @@ function ReviewReservationModal({ reservation, onClose, onSubmitted }) {
             placeholder={t('reviewModal.titlePlaceholder')}
             className="bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
           />
-        </div>
+        </Field>
 
         <div>
           <div className="mb-1 flex items-center justify-between">

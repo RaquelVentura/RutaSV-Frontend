@@ -1,6 +1,5 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { currentLocale } from '../../i18n/index.js'
+import useMonthView from '../../lib/useMonthView.js'
 import { getMonthDays, startOfDay, toIsoDate } from '../../lib/availability.js'
 
 // Calendario mensual con los días que tienen sesiones abiertas (cupos reales de la API).
@@ -8,19 +7,11 @@ import { getMonthDays, startOfDay, toIsoDate } from '../../lib/availability.js'
 function SlotCalendar({ spotsByDate, selectedDate, onSelect, today = new Date() }) {
   const { t } = useTranslation()
   const weekdays = t('calendar.weekdays').split(',')
-  const monthFormatter = new Intl.DateTimeFormat(currentLocale(), { month: 'long', year: 'numeric' })
   const base = selectedDate ? new Date(`${selectedDate}T00:00:00`) : today
-  const [view, setView] = useState({ year: base.getFullYear(), month: base.getMonth() })
+  const { view, monthLabel, move } = useMonthView({ year: base.getFullYear(), month: base.getMonth() })
   const cells = getMonthDays(view.year, view.month)
   const current = startOfDay(today)
-  const rawMonth = monthFormatter.format(new Date(view.year, view.month, 1))
-  const monthLabel = rawMonth.charAt(0).toUpperCase() + rawMonth.slice(1)
   const isCurrentMonth = view.year === current.getFullYear() && view.month === current.getMonth()
-
-  function move(delta) {
-    const next = new Date(view.year, view.month + delta, 1)
-    setView({ year: next.getFullYear(), month: next.getMonth() })
-  }
 
   return (
     <div>

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
-import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
+import PageHeader from '../../components/ui/PageHeader.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
 import Pagination from '../../components/ui/Pagination.jsx'
 import Pill from '../../components/ui/Pill.jsx'
@@ -57,7 +57,9 @@ function OperatorsList() {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
+      <PageHeader
+        eyebrow={t('admin.eyebrow')}
+        align="start"
         title={t('operatorsList.title')}
         subtitle={t('operatorsList.subtitle')}
       />

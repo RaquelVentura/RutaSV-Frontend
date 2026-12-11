@@ -23,6 +23,7 @@ import {
 } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import PageHeader from '../../components/ui/PageHeader.jsx'
 
 const statusFilterValues = ['', 'PUBLICADA', 'BORRADOR', 'PAUSADA', 'RETIRADA']
 
@@ -134,22 +135,20 @@ function OperatorExperiences() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('operatorExperiences.title')}</h1>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            {t('operatorExperiences.subtitle')}
-          </p>
-        </div>
-        <Link
-          to="/operador/experiencias/nueva"
-          className={buttonClass('accent', 'shrink-0 gap-2 shadow-sm')}
-        >
-          <Icon name="plus" className="h-4 w-4" />
-          {t('operatorExperiences.add')}
-        </Link>
-      </header>
+      <PageHeader
+        eyebrow={t('operatorNav.panelTitle')}
+        title={t('operatorExperiences.title')}
+        subtitle={t('operatorExperiences.subtitle')}
+        action={
+          <Link
+            to="/operador/experiencias/nueva"
+            className={buttonClass('accent', 'shrink-0 gap-2 shadow-sm')}
+          >
+            <Icon name="plus" className="h-4 w-4" />
+            {t('operatorExperiences.add')}
+          </Link>
+        }
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FilterSelect

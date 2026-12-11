@@ -6,6 +6,7 @@ import Icon from '../ui/Icon.jsx'
 import { currentLocale } from '../../i18n/index.js'
 import { getMyAvailabilities } from '../../lib/bookingApi.js'
 import { toIsoDate } from '../../lib/availability.js'
+import { capitalize } from '../../lib/formatters.js'
 
 const byTime = (a, b) => String(a.startTime).localeCompare(String(b.startTime))
 const shortTime = (value) => String(value ?? '').slice(0, 5)
@@ -17,10 +18,9 @@ function TodayActivities() {
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const today = toIsoDate(new Date())
-  const rawDate = new Intl.DateTimeFormat(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(
-    new Date(),
+  const dateLabel = capitalize(
+    new Intl.DateTimeFormat(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()),
   )
-  const dateLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1)
 
   useEffect(() => {
     let cancelled = false

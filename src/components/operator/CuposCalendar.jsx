@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n, { currentLocale } from '../../i18n/index.js'
 import { getMonthDays, toIsoDate } from '../../lib/availability.js'
+import useMonthView from '../../lib/useMonthView.js'
 
 const statusStyle = {
   available: 'bg-success-soft text-success',
@@ -31,9 +32,8 @@ function summarizeDay(sessions) {
 function CuposCalendar({ rows, selectedDate, onSelect, initialMonth }) {
   const { t } = useTranslation()
   const weekdays = t('slotCalendar.weekdays').split(',')
-  const monthFormatter = new Intl.DateTimeFormat(currentLocale(), { month: 'long', year: 'numeric' })
   const dayFormatter = new Intl.DateTimeFormat(currentLocale(), { day: 'numeric', month: 'long' })
-  const [view, setView] = useState(initialMonth)
+  const { view, monthLabel, move, goToday } = useMonthView(initialMonth)
   const byDate = useMemo(() => {
     const map = new Map()
     for (const row of rows) map.set(row.date, [...(map.get(row.date) ?? []), row])
@@ -41,18 +41,6 @@ function CuposCalendar({ rows, selectedDate, onSelect, initialMonth }) {
   }, [rows])
 
   const cells = getMonthDays(view.year, view.month)
-  const rawMonth = monthFormatter.format(new Date(view.year, view.month, 1))
-  const monthLabel = rawMonth.charAt(0).toUpperCase() + rawMonth.slice(1)
-
-  function move(delta) {
-    const next = new Date(view.year, view.month + delta, 1)
-    setView({ year: next.getFullYear(), month: next.getMonth() })
-  }
-
-  function goToday() {
-    const today = new Date()
-    setView({ year: today.getFullYear(), month: today.getMonth() })
-  }
 
   const buttonClass =
     'rounded-lg border border-mist bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-brand'
