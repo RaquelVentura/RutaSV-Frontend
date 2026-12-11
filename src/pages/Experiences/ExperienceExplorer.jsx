@@ -22,6 +22,7 @@ import useFavoriteIds from '../../lib/useFavoriteIds.js'
 import useApiData from '../../lib/useApiData.js'
 
 const pageSize = 6
+const shortTripMinutes = 180
 
 const sortValues = ['recent', 'price_asc', 'price_desc', 'rating']
 const peopleCounts = [1, 2, 3, 4, 5, 6, 8, 10]
@@ -67,9 +68,14 @@ function ExperienceExplorer() {
   // Las tarjetas del inicio enlazan con ?categoria=surf,playa
   const categoryParam = searchParams.get('categoria') ?? ''
 
-  const [draft, setDraft] = useState({ ...emptyFilters })
-  const [applied, setApplied] = useState({ ...emptyFilters })
-  const [sort, setSort] = useState('recent')
+  // Los destinos del inicio enlazan con ?departamento=<id> y «Escapadas cortas» con ?duracion=corta.
+  const initialFilters = { ...emptyFilters, zone: searchParams.get('departamento') ?? '' }
+  const [draft, setDraft] = useState(initialFilters)
+  const [applied, setApplied] = useState(initialFilters)
+  const [shortOnly, setShortOnly] = useState(searchParams.get('duracion') === 'corta')
+  // Las filas del inicio enlazan con ?orden=rating (o recent, price_asc…).
+  const sortParam = searchParams.get('orden')
+  const [sort, setSort] = useState(sortValues.includes(sortParam) ? sortParam : 'recent')
   const [view, setView] = useState('lista')
   const [page, setPage] = useState(1)
   const [selectedMapExp, setSelectedMapExp] = useState(null)
@@ -109,9 +115,10 @@ function ExperienceExplorer() {
         minPrice: applied.priceMin !== '' ? Number(applied.priceMin) : undefined,
         maxPrice: applied.priceMax !== '' ? Number(applied.priceMax) : undefined,
         difficulty: applied.difficulty || undefined,
+        maxDurationMinutes: shortOnly ? shortTripMinutes : undefined,
         sortBy: sort,
       }).then((response) => response?.data ?? []),
-    [query, applied.priceMin, applied.priceMax, applied.difficulty, sort],
+    [query, applied.priceMin, applied.priceMax, applied.difficulty, shortOnly, sort],
     { initialData: [] },
   )
   const errorMessage = error ? extractApiError(error, t('explorer.loadError')).message : ''
@@ -284,6 +291,16 @@ function ExperienceExplorer() {
                 {loading ? t('explorer.loadingCatalog') : t('explorer.count', { count: results.length })}
               </h2>
               <p className="text-xs text-muted">{summary}</p>
+              {shortOnly && (
+                <button
+                  type="button"
+                  onClick={() => setShortOnly(false)}
+                  aria-label={t('explorer.removeFilter', { name: t('explorer.shortOnly') })}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-info-soft px-3 py-1 text-xs font-semibold text-brand hover:bg-brand hover:text-white"
+                >
+                  {t('explorer.shortOnly')} <span aria-hidden="true">✕</span>
+                </button>
+              )}
             </div>
             <div className="flex items-center gap-3">
               <div className="flex rounded-xl border border-mist bg-surface p-1">

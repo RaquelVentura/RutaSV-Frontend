@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { rememberViewed } from '../../lib/recentlyViewed.js'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import PhotoGallery from '../../components/experience/PhotoGallery.jsx'
 import SlotCalendar from '../../components/experience/SlotCalendar.jsx'
@@ -64,6 +65,7 @@ function ExperienceDetail() {
         const exp = await getExperienceBySlugOrId(slug)
         if (cancelled) return
         setExperience(exp)
+        rememberViewed(exp)
         setPeopleCount(Math.max(1, Number(exp.minPeople ?? 1)))
 
         const slots = await getExperienceAvailabilities(exp.id)

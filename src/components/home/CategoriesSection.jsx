@@ -1,11 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { categories } from '../../data/home.js'
-import { getPublicExperiences } from '../../lib/catalogApi.js'
 import { categorySlug } from '../../lib/categorySlug.js'
 import CategoryCard from '../cards/CategoryCard.jsx'
 import Container from '../ui/Container.jsx'
 import SectionHeading from '../ui/SectionHeading.jsx'
-import useApiData from '../../lib/useApiData.js'
 
 function countMatches(experiences, slugs) {
   return experiences.filter((experience) =>
@@ -13,14 +11,10 @@ function countMatches(experiences, slugs) {
   ).length
 }
 
-function CategoriesSection() {
+// experiences: catálogo publicado que carga el inicio (null mientras carga).
+// Sin catálogo, las tarjetas se muestran sin número.
+function CategoriesSection({ experiences = null }) {
   const { t } = useTranslation()
-
-  // Sin catálogo, las tarjetas se muestran sin número.
-  const { data: experiences } = useApiData(
-    () => getPublicExperiences({ pageNumber: 1, pageSize: 100 }).then((response) => response?.data ?? []),
-    [],
-  )
 
   return (
     <Container className="pt-16">

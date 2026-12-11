@@ -136,10 +136,6 @@
       }
     },
     "featured": {
-      "eyebrow": "Live catalog",
-      "title": "Featured experiences",
-      "text": "Activities published by verified local operators in El Salvador.",
-      "all": "See the full catalog →",
       "loading": "Loading experiences…",
       "emptyTitle": "There are no published experiences right now.",
       "emptyText": "Browse the catalog or apply to become an operator to publish the first experience.",
@@ -148,11 +144,8 @@
     "destinations": {
       "eyebrow": "Close to you, far from routine",
       "title": "One country, a thousand ways to feel it",
-      "items": {
-        "la-libertad": "Waves, sunsets and coastal life",
-        "ruta-de-las-flores": "Towns, coffee and green roads",
-        "santa-ana": "Adventure among volcanoes and lakes"
-      }
+      "count_one": "{{count}} experience",
+      "count_other": "{{count}} experiences"
     },
     "editorial": {
       "alt": "Coffee grower picking beans on a coffee farm",
@@ -183,22 +176,9 @@
     "testimonials": {
       "eyebrow": "The best part of a trip is sharing it",
       "title": "Hear it from those who went",
-      "stars": "5 stars",
       "verified": "Verified trip",
-      "items": {
-        "mariana": {
-          "quote": "I had never touched a board. The guide was so patient and we ended up watching an amazing sunset.",
-          "trip": "Surfing in El Tunco"
-        },
-        "carlos": {
-          "quote": "Understanding everything behind a cup changed the way I drink coffee. A very personal experience.",
-          "trip": "Coffee in Apaneca"
-        },
-        "lucia": {
-          "quote": "They showed us places that aren't in the guidebooks. I'd go back just for the people's stories.",
-          "trip": "A walk through Ataco"
-        }
-      }
+      "stars_one": "{{count}} star",
+      "stars_other": "{{count}} stars"
     },
     "operatorCta": {
       "eyebrow": "Your knowledge has a place here",
@@ -215,6 +195,84 @@
       "cta": "Inspire me",
       "thanks": "Thanks for your interest. Subscriptions will be available very soon.",
       "required": "Enter your email."
+    },
+    "rows": {
+      "seeMore": "See more →",
+      "previous": "Previous in {{title}}",
+      "next": "Next in {{title}}",
+      "rated": {
+        "eyebrow": "Crowd favorites",
+        "title": "Top rated",
+        "text": "The experiences with the best reviews from travelers."
+      },
+      "recent": {
+        "eyebrow": "Just arrived",
+        "title": "New on RutaSV",
+        "text": "The latest from local operators."
+      },
+      "affordable": {
+        "eyebrow": "For every budget",
+        "title": "Affordable plans",
+        "text": "Getaways that don't ask for a big budget."
+      },
+      "recentlyViewed": {
+        "eyebrow": "Pick up where you left off",
+        "title": "Recently viewed",
+        "text": "Experiences you looked at on this device."
+      },
+      "upcoming": {
+        "eyebrow": "This week",
+        "title": "Upcoming departures",
+        "text": "Experiences with spots in the next 7 days."
+      },
+      "lastSpots": {
+        "eyebrow": "Hurry up",
+        "title": "Last spots",
+        "text": "Upcoming departures with only a few places left."
+      },
+      "becauseLiked": {
+        "eyebrow": "For you",
+        "title": "Because you liked “{{title}}”",
+        "text": "More experiences like your favorites."
+      },
+      "nearby": {
+        "eyebrow": "Just a few kilometers away",
+        "title": "Near you",
+        "text": "Experiences sorted by distance from where you are.",
+        "ask": "Share your location to see the experiences closest to you. It is only used on this device.",
+        "denied": "We couldn't get your location. Check your browser permission and try again.",
+        "button": "Use my location",
+        "locating": "Locating…"
+      },
+      "short": {
+        "eyebrow": "Little time, big plans",
+        "title": "Short getaways",
+        "text": "Experiences of 3 hours or less, for a morning or an afternoon."
+      },
+      "families": {
+        "eyebrow": "With family or friends",
+        "title": "Great for families",
+        "text": "Kid-friendly, not too demanding and with room for your group."
+      },
+      "category": {
+        "eyebrow": "By category",
+        "text": "The best of {{name}}."
+      },
+      "comingSoon": {
+        "eyebrow": "Coming soon",
+        "title": "Coming up soon",
+        "text": "Experiences starting in the next few weeks. Book before they fill up!"
+      }
+    },
+    "badges": {
+      "spotsLeft_one": "Only {{count}} spot left!",
+      "spotsLeft_other": "Only {{count}} spots left!",
+      "distance": "{{km}} km away",
+      "fromAge_one": "Ages {{count}}+",
+      "fromAge_other": "Ages {{count}}+",
+      "allAges": "All ages",
+      "startsIn_one": "{{date}} · {{count}} day to go",
+      "startsIn_other": "{{date}} · {{count}} days to go"
     }
   },
   "common": {
@@ -303,7 +361,9 @@
     "pagination": "Pagination",
     "previous": "← Previous",
     "page": "Page {{number}}",
-    "next": "Next →"
+    "next": "Next →",
+    "shortOnly": "3 hours or less",
+    "removeFilter": "Remove filter {{name}}"
   },
   "mobileFilters": {
     "wholeCountry": "Whole country",
@@ -592,9 +652,8 @@
     "travelerReviews_other": "{{count}} traveler reviews",
     "noReviews": "No reviews recorded for your business",
     "reservations": "Recorded bookings",
-    "reservationsDetail": "0 confirmed · 0 pending · 0 cancelled",
+    "reservationsDetail": "{{confirmed}} confirmed · {{pending}} pending · {{canceled}} canceled",
     "revenue": "Confirmed revenue",
-    "revenueDetail": "0 travelers confirmed or served",
     "occupancy": "Occupancy",
     "occupancyDetail": "{{assigned}} of {{total}} spots assigned",
     "rating": "Rating",
@@ -607,7 +666,6 @@
     "editSlots": "Edit spots →",
     "charts": "Charts · {{month}}",
     "perDay": "Bookings per day",
-    "perDayText": "0 bookings in the last 7 days",
     "revenuePerDay": "Revenue per day",
     "weeklyTotal": "Weekly total: {{amount}}",
     "occupancyCaption": "occupancy",
@@ -623,15 +681,22 @@
     "cancelledItem": "Cancelled",
     "keptItem": "Completed or active",
     "upcoming": "Upcoming bookings",
-    "upcomingText": "Recorded activity from your travelers.",
+    "upcomingText": "Your travelers' next booked visits.",
     "viewHistory": "View history",
-    "noReservations": "You don't have any bookings yet.",
+    "noReservations": "You have no upcoming bookings yet.",
     "myExperiences": "My experiences",
     "myExperiencesText": "Manage your published activities.",
     "viewAll": "View all",
     "perPerson": "{{price}} per person",
     "noExperiences": "You haven't created any experiences yet.",
-    "addExperience": "+ Add experience"
+    "addExperience": "+ Add experience",
+    "revenueDetail_one": "{{count}} traveler confirmed or served",
+    "revenueDetail_other": "{{count}} travelers confirmed or served",
+    "perDayText_one": "{{count}} booking in the last 7 days",
+    "perDayText_other": "{{count}} bookings in the last 7 days",
+    "loadActivityError": "Your bookings and slots could not be loaded.",
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people"
   },
   "slotCalendar": {
     "weekdays": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
@@ -702,7 +767,7 @@
     "per_month": "month",
     "loadError": "The attendance data could not be loaded.",
     "title": "Attendance and busiest dates",
-    "subtitle": "Your booking trends and visitor volume by experience.",
+    "subtitle": "Bookings and visitors by visit date (past days of the period and visits already booked).",
     "groupBy": "Group chart by",
     "filterPeriod": "Filter by period",
     "loading": "Loading attendance metrics...",
@@ -725,7 +790,9 @@
     "volumeTitle": "Volume by experience or venue",
     "volumeText": "Comparison of visitors and bookings received",
     "experiences": "{{count}} experiences",
-    "volumeRow": "{{visitors}} visitors · {{reservations}} bookings"
+    "volumeRow": "{{visitors}} visitors · {{reservations}} bookings",
+    "weekOf": "Wk {{date}}",
+    "busiestWeekday": "Busiest day of the week: {{day}}"
   },
   "operatorExperiences": {
     "filterAll": "Status: all",
