@@ -69,6 +69,11 @@ for (let day = 0; day < 7; day += 1) {
   })
 }
 
+// Primera letra en mayúscula (los nombres de meses y días de Intl vienen en minúscula).
+export function capitalize(text) {
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text
+}
+
 export function formatCurrency(amount, currency = 'USD') {
   const num = Number(amount ?? 0)
   return `${currency === 'USD' ? '$' : `${currency} `}${num.toFixed(2)}`

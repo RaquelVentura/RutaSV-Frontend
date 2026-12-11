@@ -35,14 +35,3 @@ export function getMonthDays(year, month) {
   return cells
 }
 
-const longFormatter = new Intl.DateTimeFormat('es-SV', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-})
-
-export function formatLongDate(date) {
-  const text = longFormatter.format(date)
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}

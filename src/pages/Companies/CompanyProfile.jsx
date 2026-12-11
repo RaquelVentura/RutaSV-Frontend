@@ -11,6 +11,7 @@ import { categoryLabel } from '../../lib/categorySlug.js'
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { formatDuration } from '../../lib/formatters.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import useApiData from '../../lib/useApiData.js'
 
 const outlineButton =
   'rounded-xl border border-mist bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-brand'
@@ -24,33 +25,12 @@ function CompanyProfile() {
   const { hash } = useLocation()
   const { user } = useAuth()
   const [shareNotice, setShareNotice] = useState('')
-  const [company, setCompany] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [errorMessage, setErrorMessage] = useState('')
 
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      setLoading(true)
-      setErrorMessage('')
-      try {
-        const data = await getCompanyProfile(slug)
-        if (!cancelled) setCompany(data)
-      } catch (error) {
-        if (!cancelled) {
-          setErrorMessage(extractApiError(error, t('company.loadError')).message)
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    load()
-    return () => {
-      cancelled = true
-    }
-    // Cambiar de idioma no debe volver a cargar el perfil.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug])
+  // Cambiar de idioma no debe volver a cargar el perfil.
+  const { data: company, error, loading } = useApiData(() => getCompanyProfile(slug), [slug], {
+    resetOnChange: true,
+  })
+  const errorMessage = error ? extractApiError(error, t('company.loadError')).message : ''
 
   // Al llegar con #experiencias (por ejemplo desde el panel del admin) baja a esa sección.
   useEffect(() => {

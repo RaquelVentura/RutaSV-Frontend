@@ -8,8 +8,6 @@ import MobileFilters from '../../components/experience/MobileFilters.jsx'
 import Icon from '../../components/ui/Icon.jsx'
 import LeafletMap from '../../components/map/LeafletMap.jsx'
 import PriceRange from '../../components/ui/PriceRange.jsx'
-import { useAuth } from '../../context/AuthContext.jsx'
-import { addFavorite, getMyFavoriteIds, removeFavorite } from '../../lib/bookingApi.js'
 import {
   extractApiError,
   getCategories,
@@ -18,9 +16,10 @@ import {
 } from '../../lib/catalogApi.js'
 import { categoryLabel, categorySlug } from '../../lib/categorySlug.js'
 import { difficultyLabels, formatDuration } from '../../lib/formatters.js'
-import { notify } from '../../lib/notify.js'
 import useIsDesktop from '../../lib/useIsDesktop.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import useFavoriteIds from '../../lib/useFavoriteIds.js'
+import useApiData from '../../lib/useApiData.js'
 
 const pageSize = 6
 
@@ -62,7 +61,6 @@ function CheckGroup({ title, options, selected, onToggle }) {
 // mapa y paginación. El precio y el orden los resuelve la API; el resto se filtra aquí.
 function ExperienceExplorer() {
   const { t } = useTranslation()
-  const { isAuthenticated } = useAuth()
   const isDesktop = useIsDesktop()
   const [searchParams] = useSearchParams()
   const query = searchParams.get('q')?.trim() ?? ''
@@ -78,10 +76,6 @@ function ExperienceExplorer() {
 
   const [categories, setCategories] = useState([])
   const [departments, setDepartments] = useState([])
-  const [experiences, setExperiences] = useState([])
-  const [favoriteIds, setFavoriteIds] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [errorMessage, setErrorMessage] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -104,45 +98,23 @@ function ExperienceExplorer() {
     }
   }, [categoryParam])
 
-  useEffect(() => {
-    if (!isAuthenticated) return undefined
-    let cancelled = false
-    getMyFavoriteIds()
-      .then((ids) => {
-        if (!cancelled) setFavoriteIds(ids)
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [isAuthenticated])
+  const { favoriteIds, toggleFavorite } = useFavoriteIds('explorer')
 
-  useEffect(() => {
-    let cancelled = false
-    getPublicExperiences({
-      pageNumber: 1,
-      pageSize: 100,
-      search: query || undefined,
-      minPrice: applied.priceMin !== '' ? Number(applied.priceMin) : undefined,
-      maxPrice: applied.priceMax !== '' ? Number(applied.priceMax) : undefined,
-      difficulty: applied.difficulty || undefined,
-      sortBy: sort,
-    })
-      .then((response) => {
-        if (cancelled) return
-        setErrorMessage('')
-        setExperiences(response?.data ?? [])
-      })
-      .catch((error) => {
-        if (!cancelled) setErrorMessage(extractApiError(error, t('explorer.loadError')).message)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [query, applied.priceMin, applied.priceMax, applied.difficulty, sort, t])
+  const { data: experiences, error, loading } = useApiData(
+    () =>
+      getPublicExperiences({
+        pageNumber: 1,
+        pageSize: 100,
+        search: query || undefined,
+        minPrice: applied.priceMin !== '' ? Number(applied.priceMin) : undefined,
+        maxPrice: applied.priceMax !== '' ? Number(applied.priceMax) : undefined,
+        difficulty: applied.difficulty || undefined,
+        sortBy: sort,
+      }).then((response) => response?.data ?? []),
+    [query, applied.priceMin, applied.priceMax, applied.difficulty, sort],
+    { initialData: [] },
+  )
+  const errorMessage = error ? extractApiError(error, t('explorer.loadError')).message : ''
 
   const results = useMemo(() => {
     const zoneId = applied.zone ? Number(applied.zone) : null
@@ -162,7 +134,6 @@ function ExperienceExplorer() {
   const totalPages = Math.max(1, Math.ceil(results.length / pageSize))
   const currentPage = Math.min(page, totalPages)
   const visible = results.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-  const activeFavoriteIds = isAuthenticated ? favoriteIds : []
 
   const update = (field) => (event) => setDraft((current) => ({ ...current, [field]: event.target.value }))
   const toggle = (field) => (value) =>
@@ -191,26 +162,6 @@ function ExperienceExplorer() {
     setPage(1)
   }
 
-  async function handleToggleFavorite(experienceId) {
-    if (!isAuthenticated) {
-      notify.error(t('explorer.loginForFavorites'))
-      return
-    }
-    const isFav = activeFavoriteIds.includes(experienceId)
-    try {
-      if (isFav) {
-        await removeFavorite(experienceId)
-        setFavoriteIds((prev) => prev.filter((id) => id !== experienceId))
-        notify.success(t('explorer.favoriteRemoved'))
-      } else {
-        await addFavorite(experienceId)
-        setFavoriteIds((prev) => [...prev, experienceId])
-        notify.success(t('explorer.favoriteAdded'))
-      }
-    } catch (error) {
-      notify.error(extractApiError(error).message)
-    }
-  }
 
   const zoneName = departments.find((department) => String(department.id) === String(applied.zone))?.name
   const summary = [zoneName ?? t('explorer.allCountry'), t('common.people', { count: Number(applied.people) })].join(' · ')
@@ -434,8 +385,8 @@ function ExperienceExplorer() {
                     details={`${formatDuration(experience.durationMinutes)} · ${experience.shortDescription}`}
                     price={experience.price}
                     spots={experience.hasLimitedCapacity ? experience.maxPeople : t('card.open')}
-                    isFavorite={activeFavoriteIds.includes(experience.id)}
-                    onToggleFavorite={() => handleToggleFavorite(experience.id)}
+                    isFavorite={favoriteIds.includes(experience.id)}
+                    onToggleFavorite={() => toggleFavorite(experience.id)}
                   />
                 </li>
               ))}

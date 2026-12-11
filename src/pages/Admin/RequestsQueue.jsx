@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
-import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
+import PageHeader from '../../components/ui/PageHeader.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
 import FilterSelect from '../../components/ui/FilterSelect.jsx'
 import Pagination from '../../components/ui/Pagination.jsx'
@@ -128,7 +128,9 @@ function RequestsQueue() {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
+      <PageHeader
+        eyebrow={t('admin.eyebrow')}
+        align="start"
         title={t('requestsQueue.title')}
         subtitle={t('requestsQueue.subtitle')}
       />

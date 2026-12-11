@@ -1,7 +1,7 @@
 //PANEL DE RESUMEN OPERADOR
 import OperatorAttendanceCharts from '../../components/operator/OperatorAttendanceCharts.jsx'
 import OperatorReviewKpis from '../../components/operator/OperatorReviewKpis.jsx'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
@@ -22,6 +22,8 @@ import {
   reservationsByDay,
 } from '../../lib/operatorMetrics.js'
 import { getDisplayName } from '../../lib/userMenu.js'
+import PageHeader from '../../components/ui/PageHeader.jsx'
+import useApiData from '../../lib/useApiData.js'
 
 // Las estadísticas, los gráficos, el calendario y las próximas reservas se muestran en cero:
 // los datos procesados (API de reportes) los conecta otra persona del equipo. Aquí solo se
@@ -35,28 +37,18 @@ function OperatorDashboard() {
   const [showStatistics, setShowStatistics] = useState(true)
   const [calendarDate, setCalendarDate] = useState('')
   const [showCalendar, setShowCalendar] = useState(false)
-  const [experiences, setExperiences] = useState([])
   const [reviewKpis, setReviewKpis] = useState(null)
-  const [errorMessage, setErrorMessage] = useState('')
 
   const handleReviewKpisLoaded = useCallback((loaded) => {
     setReviewKpis(loaded)
   }, [])
 
-  useEffect(() => {
-    let cancelled = false
-    getMyExperiences({ pageNumber: 1, pageSize: 100 })
-      .then((response) => {
-        if (!cancelled) setExperiences(response?.data ?? [])
-      })
-      .catch((error) => {
-        if (!cancelled) setErrorMessage(extractApiError(error, t('operatorDashboard.loadError')).message)
-      })
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const { data: experiences, error } = useApiData(
+    () => getMyExperiences({ pageNumber: 1, pageSize: 100 }).then((response) => response?.data ?? []),
+    [],
+    { initialData: [] },
+  )
+  const errorMessage = error ? extractApiError(error, t('operatorDashboard.loadError')).message : ''
 
   const week = lastDays(7)
   const dailyReservations = reservationsByDay(noReservations, week)
@@ -86,24 +78,22 @@ function OperatorDashboard() {
 
   return (
     <div className="space-y-7 lg:space-y-9">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('operatorDashboard.title')}</h1>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            {t('operatorDashboard.greeting', { name: getDisplayName(user) })}
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-expanded={showStatistics}
-          aria-controls="operator-statistics"
-          onClick={() => setShowStatistics((visible) => !visible)}
-          className="rounded-xl border border-mist bg-surface px-4 py-2.5 text-sm font-bold text-brand transition hover:border-brand hover:bg-info-soft"
-        >
-          {showStatistics ? t('operatorDashboard.hideStats') : t('operatorDashboard.showStats')}
-        </button>
-      </header>
+      <PageHeader
+        eyebrow={t('operatorNav.panelTitle')}
+        title={t('operatorDashboard.title')}
+        subtitle={t('operatorDashboard.greeting', { name: getDisplayName(user) })}
+        action={
+          <button
+            type="button"
+            aria-expanded={showStatistics}
+            aria-controls="operator-statistics"
+            onClick={() => setShowStatistics((visible) => !visible)}
+            className="rounded-xl border border-mist bg-surface px-4 py-2.5 text-sm font-bold text-brand transition hover:border-brand hover:bg-info-soft"
+          >
+            {showStatistics ? t('operatorDashboard.hideStats') : t('operatorDashboard.showStats')}
+          </button>
+        }
+      />
 
       {errorMessage && (
         <FloatingNotice key={errorMessage} tone="error">

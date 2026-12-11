@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
@@ -10,35 +9,18 @@ import { formatDuration } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 import i18n from '../../i18n/index.js'
+import useApiData from '../../lib/useApiData.js'
 
 function ActivityFavorites() {
   const { t } = useTranslation()
-  const [favorites, setFavorites] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [errorMessage, setErrorMessage] = useState('')
 
-  useEffect(() => {
-    let cancelled = false
-    async function fetchFavorites() {
-      try {
-        const items = await getMyFavorites()
-        if (!cancelled) {
-          setErrorMessage('')
-          setFavorites(items)
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setErrorMessage(extractApiError(error, i18n.t('favorites.loadError')).message)
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    fetchFavorites()
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const {
+    data: favorites,
+    setData: setFavorites,
+    error,
+    loading,
+  } = useApiData(() => getMyFavorites(), [], { initialData: [] })
+  const errorMessage = error ? extractApiError(error, i18n.t('favorites.loadError')).message : ''
 
   async function handleRemove(experienceId) {
     try {

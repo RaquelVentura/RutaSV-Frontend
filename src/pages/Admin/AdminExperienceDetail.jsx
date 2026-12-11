@@ -1,5 +1,5 @@
 // Detalle de una experiencia para el admin: galería, datos y mapa, con las acciones de moderación.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import Dialog from '../../components/ui/Dialog.jsx'
@@ -17,34 +17,23 @@ import { experienceStatusMeta, formatCurrency, formatDuration } from '../../lib/
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 import i18n from '../../i18n/index.js'
+import useApiData from '../../lib/useApiData.js'
 
 function AdminExperienceDetail() {
   const { t } = useTranslation()
   const { id } = useParams()
-  const [experience, setExperience] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [errorMessage, setErrorMessage] = useState('')
   const [action, setAction] = useState(null)
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    let cancelled = false
-    getExperienceBySlugOrId(id)
-      .then((data) => {
-        if (!cancelled) setExperience(data)
-      })
-      .catch((error) => {
-        if (!cancelled) setErrorMessage(extractApiError(error, i18n.t('adminExperienceDetail.notFoundDot')).message)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [id])
+  const {
+    data: experience,
+    setData: setExperience,
+    error,
+    loading,
+  } = useApiData(() => getExperienceBySlugOrId(id), [id])
+  const errorMessage = error ? extractApiError(error, i18n.t('adminExperienceDetail.notFoundDot')).message : ''
 
   function openAction(type, extra = {}) {
     setAction({ type, ...extra })

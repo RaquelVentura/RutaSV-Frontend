@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import useEscapeKey from '../../lib/useEscapeKey.js'
 import useModalLock from '../../lib/useModalLock.js'
 
 // Galería de la ficha, como la de Google: tocar una foto la amplía; el ícono de la
@@ -119,14 +120,7 @@ function GridView({ photos, title, onOpen, onClose }) {
   const { t } = useTranslation()
   const dialogRef = useRef(null)
   useModalLock(dialogRef)
-
-  useEffect(() => {
-    function handleKey(event) {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handleKey)
-    return () => document.removeEventListener('keydown', handleKey)
-  }, [onClose])
+  useEscapeKey(onClose)
 
   return createPortal(
     <div
