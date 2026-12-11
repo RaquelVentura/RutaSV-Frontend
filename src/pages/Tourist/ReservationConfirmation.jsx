@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import PageMessage from '../../components/ui/PageMessage.jsx'
@@ -8,6 +7,7 @@ import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { formatCurrency, formatDateReadable, reservationStatusMeta } from '../../lib/formatters.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 import i18n from '../../i18n/index.js'
+import useApiData from '../../lib/useApiData.js'
 
 function ReservationConfirmation() {
   const { t } = useTranslation()
@@ -16,27 +16,13 @@ function ReservationConfirmation() {
   const stateReservation = location.state?.reservation || null
   const reservationId = searchParams.get('id') || stateReservation?.id || ''
 
-  const [reservation, setReservation] = useState(stateReservation)
-  const [loading, setLoading] = useState(!stateReservation && Boolean(reservationId))
-  const [errorMessage, setErrorMessage] = useState('')
 
-  useEffect(() => {
-    if (stateReservation || !reservationId) return
-    let cancelled = false
-    getReservationById(reservationId)
-      .then((data) => {
-        if (!cancelled) setReservation(data)
-      })
-      .catch((err) => {
-        if (!cancelled) setErrorMessage(extractApiError(err, i18n.t('confirmation.loadError')).message)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reservationId, stateReservation])
+  const { data: reservation, error, loading } = useApiData(
+    () => getReservationById(reservationId),
+    [reservationId],
+    { initialData: stateReservation, enabled: !stateReservation && Boolean(reservationId) },
+  )
+  const errorMessage = error ? extractApiError(error, i18n.t('confirmation.loadError')).message : ''
 
   if (loading) {
     return (

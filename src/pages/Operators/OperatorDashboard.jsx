@@ -1,7 +1,7 @@
 //PANEL DE RESUMEN OPERADOR
 import OperatorAttendanceCharts from '../../components/operator/OperatorAttendanceCharts.jsx'
 import OperatorReviewKpis from '../../components/operator/OperatorReviewKpis.jsx'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
@@ -23,6 +23,7 @@ import {
 } from '../../lib/operatorMetrics.js'
 import { getDisplayName } from '../../lib/userMenu.js'
 import PageHeader from '../../components/ui/PageHeader.jsx'
+import useApiData from '../../lib/useApiData.js'
 
 // Las estadísticas, los gráficos, el calendario y las próximas reservas se muestran en cero:
 // los datos procesados (API de reportes) los conecta otra persona del equipo. Aquí solo se
@@ -36,28 +37,18 @@ function OperatorDashboard() {
   const [showStatistics, setShowStatistics] = useState(true)
   const [calendarDate, setCalendarDate] = useState('')
   const [showCalendar, setShowCalendar] = useState(false)
-  const [experiences, setExperiences] = useState([])
   const [reviewKpis, setReviewKpis] = useState(null)
-  const [errorMessage, setErrorMessage] = useState('')
 
   const handleReviewKpisLoaded = useCallback((loaded) => {
     setReviewKpis(loaded)
   }, [])
 
-  useEffect(() => {
-    let cancelled = false
-    getMyExperiences({ pageNumber: 1, pageSize: 100 })
-      .then((response) => {
-        if (!cancelled) setExperiences(response?.data ?? [])
-      })
-      .catch((error) => {
-        if (!cancelled) setErrorMessage(extractApiError(error, t('operatorDashboard.loadError')).message)
-      })
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const { data: experiences, error } = useApiData(
+    () => getMyExperiences({ pageNumber: 1, pageSize: 100 }).then((response) => response?.data ?? []),
+    [],
+    { initialData: [] },
+  )
+  const errorMessage = error ? extractApiError(error, t('operatorDashboard.loadError')).message : ''
 
   const week = lastDays(7)
   const dailyReservations = reservationsByDay(noReservations, week)

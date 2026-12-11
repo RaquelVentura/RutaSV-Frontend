@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import LoadingIndicator from '../feedback/LoadingIndicator.jsx'
@@ -7,6 +6,7 @@ import { currentLocale } from '../../i18n/index.js'
 import { getMyAvailabilities } from '../../lib/bookingApi.js'
 import { toIsoDate } from '../../lib/availability.js'
 import { capitalize } from '../../lib/formatters.js'
+import useApiData from '../../lib/useApiData.js'
 
 const byTime = (a, b) => String(a.startTime).localeCompare(String(b.startTime))
 const shortTime = (value) => String(value ?? '').slice(0, 5)
@@ -14,31 +14,20 @@ const shortTime = (value) => String(value ?? '').slice(0, 5)
 // Resumen de las salidas programadas para hoy (cupos del operador que no están cancelados).
 function TodayActivities() {
   const { t } = useTranslation()
-  const [sessions, setSessions] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
   const today = toIsoDate(new Date())
   const dateLabel = capitalize(
     new Intl.DateTimeFormat(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()),
   )
 
-  useEffect(() => {
-    let cancelled = false
-    getMyAvailabilities({ fromDate: today, toDate: today })
-      .then((items) => {
-        if (cancelled) return
-        setSessions(items.filter((item) => item.date === today && item.status !== 'CANCELADA').sort(byTime))
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [today])
+  const { data: sessions, error, loading } = useApiData(
+    () =>
+      getMyAvailabilities({ fromDate: today, toDate: today }).then((items) =>
+        items.filter((item) => item.date === today && item.status !== 'CANCELADA').sort(byTime),
+      ),
+    [today],
+    { initialData: [] },
+  )
+  const failed = Boolean(error)
 
   const travelers = sessions.reduce((sum, item) => sum + Number(item.reservedCapacity ?? 0), 0)
 

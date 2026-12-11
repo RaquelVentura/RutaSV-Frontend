@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import Dialog from '../../components/ui/Dialog.jsx'
@@ -30,6 +30,7 @@ import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 import usePanelSearch from '../../lib/usePanelSearch.js'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import Field from '../../components/forms/Field.jsx'
+import useApiData from '../../lib/useApiData.js'
 
 const filterValues = ['', 'PENDIENTE', 'CONFIRMADA', 'PENDIENTE_DECISION', 'COMPLETADA', 'CANCELADA', 'RECHAZADA']
 
@@ -42,9 +43,6 @@ function OperatorReservations() {
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = usePanelSearch()
   const [order, setOrder] = useState('antiguas')
-  const [reservations, setReservations] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [errorBanner, setErrorBanner] = useState('')
   const [busyId, setBusyId] = useState('')
 
   // Modal reserva presencial (RF-O12 / RN-19)
@@ -61,40 +59,24 @@ function OperatorReservations() {
     specialNotes: '',
   })
   const [submittingInPerson, setSubmittingInPerson] = useState(false)
-  const [reloadKey, setReloadKey] = useState(0)
 
-  function loadReservations() {
-    setReloadKey((k) => k + 1)
-  }
-
-  useEffect(() => {
-    let cancelled = false
-    async function fetchItems() {
-      try {
-        const response = await getOperatorReservations({
-          pageNumber: 1,
-          pageSize: 100,
-          status: statusFilter || undefined,
-          search: search.trim() || undefined,
-        })
-        if (!cancelled) {
-          setErrorBanner('')
-          setReservations(response?.data ?? [])
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setErrorBanner(extractApiError(error, t('operatorReservations.loadError')).message)
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    fetchItems()
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, search, reloadKey])
+  const {
+    data: reservations,
+    error,
+    loading,
+    reload: loadReservations,
+  } = useApiData(
+    () =>
+      getOperatorReservations({
+        pageNumber: 1,
+        pageSize: 100,
+        status: statusFilter || undefined,
+        search: search.trim() || undefined,
+      }).then((response) => response?.data ?? []),
+    [statusFilter, search],
+    { initialData: [] },
+  )
+  const errorBanner = error ? extractApiError(error, t('operatorReservations.loadError')).message : ''
 
   // Orden por fecha de registro: así se sigue la secuencia en la que fueron llegando.
   const ordered = useMemo(() => {

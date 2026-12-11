@@ -1,5 +1,5 @@
 // Panel del admin: todas las experiencias del catálogo, con búsqueda y filtro de estado.
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import EmptyState from '../../components/ui/EmptyState.jsx'
@@ -14,6 +14,7 @@ import { experienceStatusMeta, formatCurrency } from '../../lib/formatters.js'
 import usePanelSearch from '../../lib/usePanelSearch.js'
 import i18n from '../../i18n/index.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import useApiData from '../../lib/useApiData.js'
 
 const statusValues = ['PUBLICADA', 'BORRADOR', 'PAUSADA', 'RETIRADA']
 
@@ -25,36 +26,16 @@ function AdminExperiences() {
   ]
   const [query, setQuery] = usePanelSearch()
   const [statusFilter, setStatusFilter] = useState('')
-  const [experiences, setExperiences] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [errorBanner, setErrorBanner] = useState('')
 
-  useEffect(() => {
-    let cancelled = false
-    async function fetchItems() {
-      try {
-        const response = await getMyExperiences({
-          pageNumber: 1,
-          pageSize: 100,
-          status: statusFilter || undefined,
-        })
-        if (!cancelled) {
-          setErrorBanner('')
-          setExperiences(response?.data ?? [])
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setErrorBanner(extractApiError(error, i18n.t('adminExperiences.loadError')).message)
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    fetchItems()
-    return () => {
-      cancelled = true
-    }
-  }, [statusFilter])
+  const { data: experiences, error, loading } = useApiData(
+    () =>
+      getMyExperiences({ pageNumber: 1, pageSize: 100, status: statusFilter || undefined }).then(
+        (response) => response?.data ?? [],
+      ),
+    [statusFilter],
+    { initialData: [] },
+  )
+  const errorBanner = error ? extractApiError(error, i18n.t('adminExperiences.loadError')).message : ''
 
   const visible = useMemo(() => {
     const term = query.trim().toLocaleLowerCase()
