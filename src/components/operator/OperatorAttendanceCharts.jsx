@@ -213,11 +213,11 @@ export default function OperatorAttendanceCharts({
                     const isPeak = report.peakDates.includes(item.label)
                     const reservationHeight = Math.max(
                       8,
-                      Math.round((item.reservations / maxChartValue) * 130),
+                      Math.round((item.reservations / maxChartValue) * 110),
                     )
                     const visitorHeight = Math.max(
                       8,
-                      Math.round((item.visitors / maxChartValue) * 130),
+                      Math.round((item.visitors / maxChartValue) * 110),
                     )
 
                     return (
@@ -229,12 +229,12 @@ export default function OperatorAttendanceCharts({
                         }`}
                       >
                         {isPeak && (
-                          <span className="mb-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                          <span className="mb-1.5 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
                             {t('attendance.busiest')}
                           </span>
                         )}
 
-                        <div className="flex h-32 items-end gap-1.5">
+                        <div className="flex h-36 items-end gap-1.5">
                           <div className="flex flex-col items-center">
                             <span className="mb-1 text-[11px] font-semibold text-ink">
                               {item.reservations}
