@@ -177,8 +177,13 @@ export default function OperatorAttendanceCharts({
             <div className="rounded-xl border border-mist bg-info-soft p-4">
               <p className="text-xs font-semibold text-brand">{t('attendance.peakDates')}</p>
               <p className="mt-1 text-sm font-bold text-ink">
-                {report.peakDates.length > 0 ? report.peakDates.join(', ') : '—'}
+                {report.busiestDates.length > 0 ? report.busiestDates.join(', ') : '—'}
               </p>
+              {report.busiestWeekday && (
+                <p className="mt-1 text-xs text-muted">
+                  {t('attendance.busiestWeekday', { day: report.busiestWeekday })}
+                </p>
+              )}
             </div>
           </div>
 

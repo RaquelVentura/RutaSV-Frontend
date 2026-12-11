@@ -163,9 +163,8 @@ describe('App — Integración end-to-end (rutas, turista, operador y admin)', (
     setSession('OPERADOR')
     renderApp('/operador')
     expect(await screen.findByRole('heading', { name: 'Resumen', level: 1 })).toBeInTheDocument()
-    // El resumen muestra las estadísticas en cero hasta que se conecte la API de reportes.
-    expect(await screen.findByText('Aún no tienes reservas registradas.')).toBeInTheDocument()
-    expect(screen.getByText('0 confirmadas · 0 pendientes · 0 canceladas')).toBeInTheDocument()
+    expect(await screen.findByText('1 confirmadas · 0 pendientes · 0 canceladas')).toBeInTheDocument()
+    expect(screen.getByText(/Ana Rivera · 2 personas/)).toBeInTheDocument()
   })
 
   it('redirige /turista/explorar al explorador unificado bajo MainLayout', async () => {
@@ -238,6 +237,43 @@ describe('App — Integración end-to-end (rutas, turista, operador y admin)', (
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(document.getElementById('operator-calendar')).toBeVisible()
+  })
+
+  it('el resumen del operador muestra las reservas reales de sus visitantes', async () => {
+    const now = new Date()
+    const iso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    const tomorrow = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+    const fallback = api.get.getMockImplementation()
+    api.get.mockImplementation((url, config) => {
+      if (url === '/reservations/operator') {
+        return Promise.resolve({
+          data: {
+            data: [
+              { id: 'r-1', experienceId: 'exp-1', experienceTitle: 'Café en Apaneca', contactName: 'Ana López', activityDate: tomorrow, startTime: '09:00:00', peopleCount: 3, total: 60, status: 'CONFIRMADA', createdAt: now.toISOString() },
+              { id: 'r-2', experienceId: 'exp-1', experienceTitle: 'Café en Apaneca', contactName: 'Luis Pérez', activityDate: tomorrow, startTime: '09:00:00', peopleCount: 2, total: 40, status: 'PENDIENTE', createdAt: now.toISOString() },
+              { id: 'r-3', experienceId: 'exp-1', experienceTitle: 'Café en Apaneca', contactName: 'Eva Ruiz', activityDate: tomorrow, startTime: '09:00:00', peopleCount: 1, total: 20, status: 'CANCELADA', createdAt: now.toISOString() },
+            ],
+            totalPages: 1,
+          },
+        })
+      }
+      if (url === '/availabilities/my') {
+        return Promise.resolve({
+          data: [{ id: 'av-1', experienceId: 'exp-1', date: tomorrow, startTime: '09:00:00', totalCapacity: 10, availableSpots: 5, status: 'ABIERTA' }],
+        })
+      }
+      return fallback(url, config)
+    })
+    setSession('OPERADOR')
+    renderApp('/operador')
+
+    expect(await screen.findByText('1 confirmadas · 1 pendientes · 1 canceladas')).toBeInTheDocument()
+    expect(screen.getByText('$60.00')).toBeInTheDocument()
+    expect(screen.getAllByText('50%').length).toBeGreaterThan(0)
+    expect(screen.getByText('2 reservas en los últimos 7 días')).toBeInTheDocument()
+    expect(screen.getByText(/Ana López · 3 personas/)).toBeInTheDocument()
+    expect(screen.getByText(/Luis Pérez · 2 personas/)).toBeInTheDocument()
+    expect(screen.queryByText(/Eva Ruiz/)).not.toBeInTheDocument()
   })
 
   it('los cupos toman el cupo y el precio de la experiencia y la plantilla pide hora de fin', async () => {

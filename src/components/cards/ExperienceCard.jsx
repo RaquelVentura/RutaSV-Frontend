@@ -16,6 +16,7 @@ function ExperienceCard({
   spots,
   isFavorite = false,
   onToggleFavorite,
+  badge,
 }) {
   const { t } = useTranslation()
   const imageSrc = resolveMediaUrl(image) || placeholderImage
@@ -43,6 +44,11 @@ function ExperienceCard({
         {location && (
           <span className="absolute left-3 top-3 max-w-[60%] truncate rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-bold text-ink shadow-sm">
             {location}
+          </span>
+        )}
+        {badge && (
+          <span className="absolute bottom-3 left-3 max-w-[85%] truncate rounded-full bg-brand px-3 py-1 text-xs font-bold text-white shadow-sm">
+            {badge}
           </span>
         )}
         {typeof onToggleFavorite === 'function' && (

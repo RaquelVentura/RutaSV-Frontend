@@ -72,4 +72,21 @@ describe('OperatorAttendanceCharts (HU-22)', () => {
       screen.getByText(/Sin datos de afluencia en este período/i),
     ).toBeInTheDocument()
   })
+
+  it('interpreta el reporte del backend: etiquetas por semana, fechas y día más concurridos', () => {
+    const report = normalizeAttendanceReport(
+      {
+        byDate: [{ date: '2026-12-07', reservations: 2, visitors: 6 }],
+        topDates: [{ date: '2026-12-12', reservations: 2, visitors: 6 }],
+        byWeekday: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ dayOfWeek: day, reservations: 0, visitors: day === 6 ? 6 : 0 })),
+        byExperience: [{ id: 'exp-1', name: 'Café', reservations: 2, visitors: 6 }],
+      },
+      'week',
+    )
+
+    expect(report.byDate[0].label).toMatch(/^Sem\. 7/)
+    expect(report.busiestDates[0]).toMatch(/12/)
+    expect(report.busiestWeekday).toBe('sábado')
+    expect(report.totalVisitors).toBe(6)
+  })
 })
