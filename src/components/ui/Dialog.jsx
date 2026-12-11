@@ -1,4 +1,5 @@
-import { useEffect, useId } from 'react'
+import { useId } from 'react'
+import useEscapeKey from '../../lib/useEscapeKey.js'
 
 const sizes = { md: 'max-w-md', lg: 'max-w-lg' }
 
@@ -6,13 +7,7 @@ const sizes = { md: 'max-w-md', lg: 'max-w-lg' }
 function Dialog({ title, onClose, size = 'md', children }) {
   const titleId = useId()
 
-  useEffect(() => {
-    function handleKey(event) {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handleKey)
-    return () => document.removeEventListener('keydown', handleKey)
-  }, [onClose])
+  useEscapeKey(onClose)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4">

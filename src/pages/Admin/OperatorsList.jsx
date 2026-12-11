@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
-import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
+import PageHeader from '../../components/ui/PageHeader.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
 import Pagination from '../../components/ui/Pagination.jsx'
 import Pill from '../../components/ui/Pill.jsx'
@@ -12,6 +12,7 @@ import { extractBackendErrorMessage, getOperatorRequests, OperatorRequestStatus 
 import usePanelSearch from '../../lib/usePanelSearch.js'
 import i18n, { currentLocale } from '../../i18n/index.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import useApiData from '../../lib/useApiData.js'
 
 const actionClass =
   'rounded-lg border px-3 py-1 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40'
@@ -22,26 +23,16 @@ function OperatorsList() {
   const { t } = useTranslation()
   const location = useLocation()
   const [query, setQuery] = usePanelSearch()
-  const [operators, setOperators] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [errorMessage, setErrorMessage] = useState('')
 
-  useEffect(() => {
-    let cancelled = false
-    getOperatorRequests({ pageNumber: 1, pageSize: 100, status: OperatorRequestStatus.APROBADA })
-      .then((response) => {
-        if (!cancelled) setOperators(response.data)
-      })
-      .catch((error) => {
-        if (!cancelled) setErrorMessage(extractBackendErrorMessage(error, i18n.t('operatorsList.loadError')))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const { data: operators, error, loading } = useApiData(
+    () =>
+      getOperatorRequests({ pageNumber: 1, pageSize: 100, status: OperatorRequestStatus.APROBADA }).then(
+        (response) => response.data,
+      ),
+    [],
+    { initialData: [] },
+  )
+  const errorMessage = error ? extractBackendErrorMessage(error, i18n.t('operatorsList.loadError')) : ''
 
   const term = query.trim().toLowerCase()
   const visible = useMemo(
@@ -57,7 +48,9 @@ function OperatorsList() {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
+      <PageHeader
+        eyebrow={t('admin.eyebrow')}
+        align="start"
         title={t('operatorsList.title')}
         subtitle={t('operatorsList.subtitle')}
       />

@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { categories } from '../../data/home.js'
-import { getPublicExperiences } from '../../lib/catalogApi.js'
 import { categorySlug } from '../../lib/categorySlug.js'
 import CategoryCard from '../cards/CategoryCard.jsx'
 import Container from '../ui/Container.jsx'
@@ -13,22 +11,10 @@ function countMatches(experiences, slugs) {
   ).length
 }
 
-function CategoriesSection() {
+// experiences: catálogo publicado que carga el inicio (null mientras carga).
+// Sin catálogo, las tarjetas se muestran sin número.
+function CategoriesSection({ experiences = null }) {
   const { t } = useTranslation()
-  const [experiences, setExperiences] = useState(null)
-
-  useEffect(() => {
-    let cancelled = false
-    getPublicExperiences({ pageNumber: 1, pageSize: 100 })
-      .then((response) => {
-        if (!cancelled) setExperiences(response?.data ?? [])
-      })
-      // Sin catálogo, las tarjetas se muestran sin número.
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   return (
     <Container className="pt-16">

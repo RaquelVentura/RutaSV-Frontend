@@ -8,8 +8,6 @@ import MobileFilters from '../../components/experience/MobileFilters.jsx'
 import Icon from '../../components/ui/Icon.jsx'
 import LeafletMap from '../../components/map/LeafletMap.jsx'
 import PriceRange from '../../components/ui/PriceRange.jsx'
-import { useAuth } from '../../context/AuthContext.jsx'
-import { addFavorite, getMyFavoriteIds, removeFavorite } from '../../lib/bookingApi.js'
 import {
   extractApiError,
   getCategories,
@@ -18,11 +16,13 @@ import {
 } from '../../lib/catalogApi.js'
 import { categoryLabel, categorySlug } from '../../lib/categorySlug.js'
 import { difficultyLabels, formatDuration } from '../../lib/formatters.js'
-import { notify } from '../../lib/notify.js'
 import useIsDesktop from '../../lib/useIsDesktop.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import useFavoriteIds from '../../lib/useFavoriteIds.js'
+import useApiData from '../../lib/useApiData.js'
 
 const pageSize = 6
+const shortTripMinutes = 180
 
 const sortValues = ['recent', 'price_asc', 'price_desc', 'rating']
 const peopleCounts = [1, 2, 3, 4, 5, 6, 8, 10]
@@ -62,26 +62,26 @@ function CheckGroup({ title, options, selected, onToggle }) {
 // mapa y paginación. El precio y el orden los resuelve la API; el resto se filtra aquí.
 function ExperienceExplorer() {
   const { t } = useTranslation()
-  const { isAuthenticated } = useAuth()
   const isDesktop = useIsDesktop()
   const [searchParams] = useSearchParams()
   const query = searchParams.get('q')?.trim() ?? ''
   // Las tarjetas del inicio enlazan con ?categoria=surf,playa
   const categoryParam = searchParams.get('categoria') ?? ''
 
-  const [draft, setDraft] = useState({ ...emptyFilters })
-  const [applied, setApplied] = useState({ ...emptyFilters })
-  const [sort, setSort] = useState('recent')
+  // Los destinos del inicio enlazan con ?departamento=<id> y «Escapadas cortas» con ?duracion=corta.
+  const initialFilters = { ...emptyFilters, zone: searchParams.get('departamento') ?? '' }
+  const [draft, setDraft] = useState(initialFilters)
+  const [applied, setApplied] = useState(initialFilters)
+  const [shortOnly, setShortOnly] = useState(searchParams.get('duracion') === 'corta')
+  // Las filas del inicio enlazan con ?orden=rating (o recent, price_asc…).
+  const sortParam = searchParams.get('orden')
+  const [sort, setSort] = useState(sortValues.includes(sortParam) ? sortParam : 'recent')
   const [view, setView] = useState('lista')
   const [page, setPage] = useState(1)
   const [selectedMapExp, setSelectedMapExp] = useState(null)
 
   const [categories, setCategories] = useState([])
   const [departments, setDepartments] = useState([])
-  const [experiences, setExperiences] = useState([])
-  const [favoriteIds, setFavoriteIds] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [errorMessage, setErrorMessage] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -104,45 +104,24 @@ function ExperienceExplorer() {
     }
   }, [categoryParam])
 
-  useEffect(() => {
-    if (!isAuthenticated) return undefined
-    let cancelled = false
-    getMyFavoriteIds()
-      .then((ids) => {
-        if (!cancelled) setFavoriteIds(ids)
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [isAuthenticated])
+  const { favoriteIds, toggleFavorite } = useFavoriteIds('explorer')
 
-  useEffect(() => {
-    let cancelled = false
-    getPublicExperiences({
-      pageNumber: 1,
-      pageSize: 100,
-      search: query || undefined,
-      minPrice: applied.priceMin !== '' ? Number(applied.priceMin) : undefined,
-      maxPrice: applied.priceMax !== '' ? Number(applied.priceMax) : undefined,
-      difficulty: applied.difficulty || undefined,
-      sortBy: sort,
-    })
-      .then((response) => {
-        if (cancelled) return
-        setErrorMessage('')
-        setExperiences(response?.data ?? [])
-      })
-      .catch((error) => {
-        if (!cancelled) setErrorMessage(extractApiError(error, t('explorer.loadError')).message)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [query, applied.priceMin, applied.priceMax, applied.difficulty, sort, t])
+  const { data: experiences, error, loading } = useApiData(
+    () =>
+      getPublicExperiences({
+        pageNumber: 1,
+        pageSize: 100,
+        search: query || undefined,
+        minPrice: applied.priceMin !== '' ? Number(applied.priceMin) : undefined,
+        maxPrice: applied.priceMax !== '' ? Number(applied.priceMax) : undefined,
+        difficulty: applied.difficulty || undefined,
+        maxDurationMinutes: shortOnly ? shortTripMinutes : undefined,
+        sortBy: sort,
+      }).then((response) => response?.data ?? []),
+    [query, applied.priceMin, applied.priceMax, applied.difficulty, shortOnly, sort],
+    { initialData: [] },
+  )
+  const errorMessage = error ? extractApiError(error, t('explorer.loadError')).message : ''
 
   const results = useMemo(() => {
     const zoneId = applied.zone ? Number(applied.zone) : null
@@ -162,7 +141,6 @@ function ExperienceExplorer() {
   const totalPages = Math.max(1, Math.ceil(results.length / pageSize))
   const currentPage = Math.min(page, totalPages)
   const visible = results.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-  const activeFavoriteIds = isAuthenticated ? favoriteIds : []
 
   const update = (field) => (event) => setDraft((current) => ({ ...current, [field]: event.target.value }))
   const toggle = (field) => (value) =>
@@ -191,26 +169,6 @@ function ExperienceExplorer() {
     setPage(1)
   }
 
-  async function handleToggleFavorite(experienceId) {
-    if (!isAuthenticated) {
-      notify.error(t('explorer.loginForFavorites'))
-      return
-    }
-    const isFav = activeFavoriteIds.includes(experienceId)
-    try {
-      if (isFav) {
-        await removeFavorite(experienceId)
-        setFavoriteIds((prev) => prev.filter((id) => id !== experienceId))
-        notify.success(t('explorer.favoriteRemoved'))
-      } else {
-        await addFavorite(experienceId)
-        setFavoriteIds((prev) => [...prev, experienceId])
-        notify.success(t('explorer.favoriteAdded'))
-      }
-    } catch (error) {
-      notify.error(extractApiError(error).message)
-    }
-  }
 
   const zoneName = departments.find((department) => String(department.id) === String(applied.zone))?.name
   const summary = [zoneName ?? t('explorer.allCountry'), t('common.people', { count: Number(applied.people) })].join(' · ')
@@ -333,6 +291,16 @@ function ExperienceExplorer() {
                 {loading ? t('explorer.loadingCatalog') : t('explorer.count', { count: results.length })}
               </h2>
               <p className="text-xs text-muted">{summary}</p>
+              {shortOnly && (
+                <button
+                  type="button"
+                  onClick={() => setShortOnly(false)}
+                  aria-label={t('explorer.removeFilter', { name: t('explorer.shortOnly') })}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-info-soft px-3 py-1 text-xs font-semibold text-brand hover:bg-brand hover:text-white"
+                >
+                  {t('explorer.shortOnly')} <span aria-hidden="true">✕</span>
+                </button>
+              )}
             </div>
             <div className="flex items-center gap-3">
               <div className="flex rounded-xl border border-mist bg-surface p-1">
@@ -434,8 +402,8 @@ function ExperienceExplorer() {
                     details={`${formatDuration(experience.durationMinutes)} · ${experience.shortDescription}`}
                     price={experience.price}
                     spots={experience.hasLimitedCapacity ? experience.maxPeople : t('card.open')}
-                    isFavorite={activeFavoriteIds.includes(experience.id)}
-                    onToggleFavorite={() => handleToggleFavorite(experience.id)}
+                    isFavorite={favoriteIds.includes(experience.id)}
+                    onToggleFavorite={() => toggleFavorite(experience.id)}
                   />
                 </li>
               ))}

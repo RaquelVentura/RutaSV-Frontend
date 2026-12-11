@@ -8,6 +8,7 @@ import {
   getOperatorReviews,
   replyToOperatorReview,
 } from '../../lib/reviewsApi.js'
+import PageHeader from '../../components/ui/PageHeader.jsx'
 
 const ratingFilters = [
   { value: '', label: '' },
@@ -152,13 +153,7 @@ function OperatorReviews() {
 
   return (
     <div className="space-y-7 lg:space-y-9">
-      <header>
-        <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('operatorReviews.title')}</h1>
-        <p className="mt-2 text-sm leading-6 text-muted">
-          {t('operatorReviews.subtitle')}
-        </p>
-      </header>
+      <PageHeader eyebrow={t('operatorNav.panelTitle')} title={t('operatorReviews.title')} subtitle={t('operatorReviews.subtitle')} />
 
       <OperatorReviewKpis
         key={kpiRefreshKey}

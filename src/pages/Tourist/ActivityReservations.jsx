@@ -30,6 +30,7 @@ import {
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 import i18n from '../../i18n/index.js'
+import Field from '../../components/forms/Field.jsx'
 
 const filterValues = ['PENDIENTE', 'CONFIRMADA', 'PENDIENTE_DECISION', 'COMPLETADA', 'CANCELADA']
 
@@ -428,19 +429,15 @@ function ActivityReservations() {
                   </p>
                 </div>
 
-                <div>
-                  <label htmlFor="cancel-reason" className="mb-1 block text-xs font-semibold text-muted">
-                    {t('myBookings.cancelReason')}
-                  </label>
+                <Field id="cancel-reason" label={t('myBookings.cancelReason')}>
                   <Textarea size="sm"
                     id="cancel-reason"
                     rows={3}
                     value={cancelReason}
                     onChange={(e) => setCancelReason(e.target.value)}
                     placeholder={t('myBookings.cancelPlaceholder')}
-                   
                   />
-                </div>
+                </Field>
 
                 <div className="flex justify-end gap-3 pt-2">
                   <button

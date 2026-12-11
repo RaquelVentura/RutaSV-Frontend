@@ -1,7 +1,7 @@
 //PANEL DE RESUMEN OPERADOR
 import OperatorAttendanceCharts from '../../components/operator/OperatorAttendanceCharts.jsx'
 import OperatorReviewKpis from '../../components/operator/OperatorReviewKpis.jsx'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
@@ -11,7 +11,23 @@ import TodayActivities from '../../components/operator/TodayActivities.jsx'
 import Icon from '../../components/ui/Icon.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
-import { formatCurrency, formatDuration } from '../../lib/formatters.js'
+import {
+  capitalize,
+  formatCurrency,
+  formatDuration,
+  formatShortDate,
+  formatTime,
+  reservationStatusMeta,
+} from '../../lib/formatters.js'
+import {
+  availabilityRows,
+  loadOperatorDashboard,
+  reservationSummary,
+  revenueByCreatedDay,
+  toMetricReservations,
+  upcomingReservations,
+} from '../../lib/operatorDashboardData.js'
+import Pill from '../../components/ui/Pill.jsx'
 import { currentLocale } from '../../i18n/index.js'
 import {
   cancellationShare,
@@ -22,12 +38,10 @@ import {
   reservationsByDay,
 } from '../../lib/operatorMetrics.js'
 import { getDisplayName } from '../../lib/userMenu.js'
+import PageHeader from '../../components/ui/PageHeader.jsx'
+import useApiData from '../../lib/useApiData.js'
 
-// Las estadísticas, los gráficos, el calendario y las próximas reservas se muestran en cero:
-// los datos procesados (API de reportes) los conecta otra persona del equipo. Aquí solo se
-// listan las experiencias del operador.
-const noReservations = []
-const noAvailability = []
+const emptyDashboard = { reservations: [], availabilities: [] }
 
 function OperatorDashboard() {
   const { t } = useTranslation()
@@ -35,35 +49,41 @@ function OperatorDashboard() {
   const [showStatistics, setShowStatistics] = useState(true)
   const [calendarDate, setCalendarDate] = useState('')
   const [showCalendar, setShowCalendar] = useState(false)
-  const [experiences, setExperiences] = useState([])
   const [reviewKpis, setReviewKpis] = useState(null)
-  const [errorMessage, setErrorMessage] = useState('')
 
   const handleReviewKpisLoaded = useCallback((loaded) => {
     setReviewKpis(loaded)
   }, [])
 
-  useEffect(() => {
-    let cancelled = false
-    getMyExperiences({ pageNumber: 1, pageSize: 100 })
-      .then((response) => {
-        if (!cancelled) setExperiences(response?.data ?? [])
-      })
-      .catch((error) => {
-        if (!cancelled) setErrorMessage(extractApiError(error, t('operatorDashboard.loadError')).message)
-      })
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const { data: experiences, error } = useApiData(
+    () => getMyExperiences({ pageNumber: 1, pageSize: 100 }).then((response) => response?.data ?? []),
+    [],
+    { initialData: [] },
+  )
+  // Reservas y cupos reales del operador para estadísticas, gráficos y calendario.
+  const { data: dashboard, error: dashboardError } = useApiData(loadOperatorDashboard, [], {
+    initialData: emptyDashboard,
+  })
+  const errorMessage = error
+    ? extractApiError(error, t('operatorDashboard.loadError')).message
+    : dashboardError
+      ? extractApiError(dashboardError, t('operatorDashboard.loadActivityError')).message
+      : ''
+
+  const { reservations, availabilities } = dashboard
+  const metricReservations = toMetricReservations(reservations)
+  const summary = reservationSummary(reservations)
+  const slots = availabilityRows(availabilities)
+  const upcoming = upcomingReservations(reservations)
 
   const week = lastDays(7)
-  const dailyReservations = reservationsByDay(noReservations, week)
-  const dailyRevenue = week.map((day) => ({ label: day.label, value: 0 }))
-  const occupancyData = computeOccupancy(noAvailability)
-  const cancellations = cancellationShare(noReservations)
-  const evolution = monthlyCumulative(noReservations, 6)
+  const dailyReservations = reservationsByDay(metricReservations, week)
+  const weekReservations = dailyReservations.reduce((sum, day) => sum + day.value, 0)
+  const dailyRevenue = revenueByCreatedDay(reservations, week)
+  const weekRevenue = dailyRevenue.reduce((sum, day) => sum + day.value, 0)
+  const occupancyData = computeOccupancy(slots)
+  const cancellations = cancellationShare(metricReservations)
+  const evolution = monthlyCumulative(metricReservations, 6)
   const monthName = new Intl.DateTimeFormat(currentLocale(), { month: 'long', year: 'numeric' }).format(new Date())
 
   const ratingValue =
@@ -76,34 +96,45 @@ function OperatorDashboard() {
     : t('operatorDashboard.noReviews')
 
   const stats = [
-    { label: t('operatorDashboard.reservations'), value: '0', detail: t('operatorDashboard.reservationsDetail') },
-    { label: t('operatorDashboard.revenue'), value: formatCurrency(0), detail: t('operatorDashboard.revenueDetail') },
-    { label: t('operatorDashboard.occupancy'), value: '0%', detail: t('operatorDashboard.occupancyDetail', { assigned: 0, total: 0 }) },
+    {
+      label: t('operatorDashboard.reservations'),
+      value: String(summary.total),
+      detail: t('operatorDashboard.reservationsDetail', summary),
+    },
+    {
+      label: t('operatorDashboard.revenue'),
+      value: formatCurrency(summary.revenue),
+      detail: t('operatorDashboard.revenueDetail', { count: summary.travelers }),
+    },
+    {
+      label: t('operatorDashboard.occupancy'),
+      value: `${occupancyData.percent}%`,
+      detail: t('operatorDashboard.occupancyDetail', { assigned: occupancyData.assigned, total: occupancyData.total }),
+    },
     { label: t('operatorDashboard.rating'), value: ratingValue, detail: ratingDetail },
   ]
 
   const calendarMonth = { year: new Date().getFullYear(), month: new Date().getMonth() }
+  const priceSubtitle = t('operatorDashboard.weeklyTotal', { amount: formatCurrency(weekRevenue) })
 
   return (
     <div className="space-y-7 lg:space-y-9">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('operatorDashboard.title')}</h1>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            {t('operatorDashboard.greeting', { name: getDisplayName(user) })}
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-expanded={showStatistics}
-          aria-controls="operator-statistics"
-          onClick={() => setShowStatistics((visible) => !visible)}
-          className="rounded-xl border border-mist bg-surface px-4 py-2.5 text-sm font-bold text-brand transition hover:border-brand hover:bg-info-soft"
-        >
-          {showStatistics ? t('operatorDashboard.hideStats') : t('operatorDashboard.showStats')}
-        </button>
-      </header>
+      <PageHeader
+        eyebrow={t('operatorNav.panelTitle')}
+        title={t('operatorDashboard.title')}
+        subtitle={t('operatorDashboard.greeting', { name: getDisplayName(user) })}
+        action={
+          <button
+            type="button"
+            aria-expanded={showStatistics}
+            aria-controls="operator-statistics"
+            onClick={() => setShowStatistics((visible) => !visible)}
+            className="rounded-xl border border-mist bg-surface px-4 py-2.5 text-sm font-bold text-brand transition hover:border-brand hover:bg-info-soft"
+          >
+            {showStatistics ? t('operatorDashboard.hideStats') : t('operatorDashboard.showStats')}
+          </button>
+        }
+      />
 
       {errorMessage && (
         <FloatingNotice key={errorMessage} tone="error">
@@ -159,7 +190,7 @@ function OperatorDashboard() {
         <div id="operator-calendar" hidden={!showCalendar} className="border-t border-mist p-5 sm:p-6">
           {showCalendar && (
             <CuposCalendar
-              rows={noAvailability}
+              rows={slots}
               selectedDate={calendarDate}
               onSelect={setCalendarDate}
               initialMonth={calendarMonth}
@@ -175,14 +206,14 @@ function OperatorDashboard() {
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           <ChartCard
             title={t('operatorDashboard.perDay')}
-            subtitle={t('operatorDashboard.perDayText')}
+            subtitle={t('operatorDashboard.perDayText', { count: weekReservations })}
             badge={dayRangeLabel(week)}
           >
             <BarChart data={dailyReservations} label={t('operatorDashboard.perDay')} />
           </ChartCard>
           <ChartCard
             title={t('operatorDashboard.revenuePerDay')}
-            subtitle={t('operatorDashboard.weeklyTotal', { amount: formatCurrency(0) })}
+            subtitle={priceSubtitle}
             badge="USD"
           >
             <BarChart data={dailyRevenue} label={t('operatorDashboard.revenuePerDay')} format={(value) => `$${value}`} />
@@ -244,9 +275,30 @@ function OperatorDashboard() {
               {t('operatorDashboard.viewHistory')}
             </Link>
           </div>
-          <p className="mt-5 rounded-xl border border-dashed border-mist p-5 text-sm text-muted">
-            {t('operatorDashboard.noReservations')}
-          </p>
+          {upcoming.length > 0 ? (
+            <ul className="mt-5 space-y-3">
+              {upcoming.map((reservation) => {
+                const meta = reservationStatusMeta[reservation.status]
+                return (
+                  <li key={reservation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-mist bg-canvas p-4">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-ink">{reservation.experienceTitle}</p>
+                      <p className="mt-1 text-xs text-muted">
+                        {capitalize(formatShortDate(reservation.activityDate))} · {formatTime(reservation.startTime)} ·{' '}
+                        {reservation.contactName} ·{' '}
+                        {t('operatorDashboard.people', { count: Number(reservation.peopleCount ?? 0) })}
+                      </p>
+                    </div>
+                    {meta && <Pill tone={meta.tone}>{meta.label}</Pill>}
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="mt-5 rounded-xl border border-dashed border-mist p-5 text-sm text-muted">
+              {t('operatorDashboard.noReservations')}
+            </p>
+          )}
         </section>
 
         <section className="rounded-2xl border border-mist bg-surface p-5 shadow-sm sm:p-6">

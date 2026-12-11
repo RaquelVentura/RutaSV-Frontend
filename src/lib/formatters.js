@@ -69,6 +69,11 @@ for (let day = 0; day < 7; day += 1) {
   })
 }
 
+// Primera letra en mayúscula (los nombres de meses y días de Intl vienen en minúscula).
+export function capitalize(text) {
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text
+}
+
 export function formatCurrency(amount, currency = 'USD') {
   const num = Number(amount ?? 0)
   return `${currency === 'USD' ? '$' : `${currency} `}${num.toFixed(2)}`
@@ -108,4 +113,22 @@ export function formatDateTimeReadable(isoDateTime) {
     hour: '2-digit',
     minute: '2-digit',
   })
+}
+
+// "2026-12-12" → "sáb, 12 dic"
+export function formatShortDate(isoDate) {
+  if (!isoDate) return ''
+  const [year, month, day] = String(isoDate).slice(0, 10).split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+  if (Number.isNaN(date.getTime())) return isoDate
+  return date.toLocaleDateString(currentLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
+}
+
+// "09:00:00" → "9:00 a. m."
+export function formatTime(time) {
+  if (!time) return ''
+  const [hours, minutes] = String(time).split(':').map(Number)
+  const date = new Date(2000, 0, 1, hours, minutes || 0)
+  if (Number.isNaN(date.getTime())) return time
+  return date.toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' })
 }

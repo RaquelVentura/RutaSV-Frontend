@@ -7,6 +7,7 @@ import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { buttonClass } from '../ui/buttonStyles.js'
 import Container from '../ui/Container.jsx'
 import Icon from '../ui/Icon.jsx'
+import useApiData from '../../lib/useApiData.js'
 
 const autoplayMs = 5500
 const imageClass =
@@ -18,7 +19,6 @@ const arrowClass =
 // Si el catálogo no responde o aún no hay fotos, queda la imagen fija.
 function HeroSection() {
   const { t } = useTranslation()
-  const [slides, setSlides] = useState([])
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const [query, setQuery] = useState('')
@@ -30,19 +30,14 @@ function HeroSection() {
     navigate(term ? `/experiencias?q=${encodeURIComponent(term)}` : '/experiencias')
   }
 
-  useEffect(() => {
-    let cancelled = false
-    getPublicExperiences({ pageNumber: 1, pageSize: 5, sortBy: 'rating' })
-      .then((response) => {
-        if (!cancelled) {
-          setSlides((response?.data ?? []).filter((experience) => experience.coverImageUrl).slice(0, 5))
-        }
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const { data: slides } = useApiData(
+    () =>
+      getPublicExperiences({ pageNumber: 1, pageSize: 5, sortBy: 'rating' }).then((response) =>
+        (response?.data ?? []).filter((experience) => experience.coverImageUrl).slice(0, 5),
+      ),
+    [],
+    { initialData: [] },
+  )
 
   const total = slides.length
   const current = slides[index]

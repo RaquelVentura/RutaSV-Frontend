@@ -23,6 +23,7 @@ import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import { isInsideElSalvador } from '../../lib/geoBounds.js'
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import Field from '../../components/forms/Field.jsx'
 
 const maxPhotos = 8
 const maxPhotoBytes = 5 * 1024 * 1024
@@ -359,10 +360,7 @@ function OperatorExperienceForm() {
           {/* Información general */}
           <section className="space-y-4 rounded-2xl border border-mist bg-surface p-6">
             <h2 className="text-lg font-bold text-ink">{t('experienceForm.section1')}</h2>
-            <div>
-              <label htmlFor="exp-title" className="mb-1 block text-xs font-semibold text-muted">
-                {t('experienceForm.title')}
-              </label>
+            <Field id="exp-title" label={t('experienceForm.title')}>
               <Input
                 id="exp-title"
                 type="text"
@@ -370,14 +368,10 @@ function OperatorExperienceForm() {
                 value={form.title}
                 onChange={(e) => handleFieldChange('title', e.target.value)}
                 placeholder={t('experienceForm.titlePlaceholder')}
-               
               />
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="exp-short" className="mb-1 block text-xs font-semibold text-muted">
-                {t('experienceForm.short')}
-              </label>
+            <Field id="exp-short" label={t('experienceForm.short')}>
               <Input
                 id="exp-short"
                 type="text"
@@ -385,14 +379,10 @@ function OperatorExperienceForm() {
                 value={form.shortDescription}
                 onChange={(e) => handleFieldChange('shortDescription', e.target.value)}
                 placeholder={t('experienceForm.shortPlaceholder')}
-               
               />
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="exp-desc" className="mb-1 block text-xs font-semibold text-muted">
-                {t('experienceForm.description')}
-              </label>
+            <Field id="exp-desc" label={t('experienceForm.description')}>
               <textarea
                 id="exp-desc"
                 rows={4}
@@ -401,7 +391,7 @@ function OperatorExperienceForm() {
                 placeholder={t('experienceForm.descriptionPlaceholder')}
                 className="w-full rounded-xl border border-mist bg-canvas p-3.5 text-sm text-ink"
               />
-            </div>
+            </Field>
 
             <div>
               <p className="mb-2 text-xs font-semibold text-muted">{t('experienceForm.categories')}</p>
@@ -427,45 +417,33 @@ function OperatorExperienceForm() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label htmlFor="exp-includes" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('experienceForm.includes')}
-                </label>
+              <Field id="exp-includes" label={t('experienceForm.includes')}>
                 <Textarea size="xs"
                   id="exp-includes"
                   rows={3}
                   value={form.includes}
                   onChange={(e) => handleFieldChange('includes', e.target.value)}
                   placeholder={t('experienceForm.perLine')}
-                 
                 />
-              </div>
-              <div>
-                <label htmlFor="exp-excludes" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('experienceForm.excludes')}
-                </label>
+              </Field>
+              <Field id="exp-excludes" label={t('experienceForm.excludes')}>
                 <Textarea size="xs"
                   id="exp-excludes"
                   rows={3}
                   value={form.excludes}
                   onChange={(e) => handleFieldChange('excludes', e.target.value)}
                   placeholder={t('experienceForm.perLine')}
-                 
                 />
-              </div>
-              <div>
-                <label htmlFor="exp-bring" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('experienceForm.bring')}
-                </label>
+              </Field>
+              <Field id="exp-bring" label={t('experienceForm.bring')}>
                 <Textarea size="xs"
                   id="exp-bring"
                   rows={3}
                   value={form.whatToBring}
                   onChange={(e) => handleFieldChange('whatToBring', e.target.value)}
                   placeholder={t('experienceForm.bringPlaceholder')}
-                 
                 />
-              </div>
+              </Field>
             </div>
           </section>
 
@@ -473,10 +451,7 @@ function OperatorExperienceForm() {
           <section className="space-y-4 rounded-2xl border border-mist bg-surface p-6">
             <h2 className="text-lg font-bold text-ink">{t('experienceForm.section2')}</h2>
             <div className="grid gap-4 sm:grid-cols-4">
-              <div>
-                <label htmlFor="exp-price" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('experienceForm.price')}
-                </label>
+              <Field id="exp-price" label={t('experienceForm.price')}>
                 <Input size="sm"
                   id="exp-price"
                   type="number"
@@ -484,70 +459,50 @@ function OperatorExperienceForm() {
                   step="0.01"
                   value={form.price}
                   onChange={(e) => handleFieldChange('price', e.target.value)}
-                 
                 />
-              </div>
-              <div>
-                <label htmlFor="exp-duration" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('experienceForm.duration')}
-                </label>
+              </Field>
+              <Field id="exp-duration" label={t('experienceForm.duration')}>
                 <Input size="sm"
                   id="exp-duration"
                   type="number"
                   min="15"
                   value={form.durationMinutes}
                   onChange={(e) => handleFieldChange('durationMinutes', e.target.value)}
-                 
                 />
-              </div>
-              <div>
-                <label htmlFor="exp-difficulty" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('experienceForm.difficulty')}
-                </label>
+              </Field>
+              <Field id="exp-difficulty" label={t('experienceForm.difficulty')}>
                 <Select size="sm"
                   id="exp-difficulty"
                   value={form.difficulty}
                   onChange={(e) => handleFieldChange('difficulty', e.target.value)}
-                 
                 >
                   <option value="">{t('experienceForm.notApplicable')}</option>
                   <option value="FACIL">{t('difficulty.FACIL')}</option>
                   <option value="MODERADA">{t('difficulty.MODERADA')}</option>
                   <option value="DIFICIL">{t('difficulty.DIFICIL')}</option>
                 </Select>
-              </div>
-              <div>
-                <label htmlFor="exp-lang" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('experienceForm.language')}
-                </label>
+              </Field>
+              <Field id="exp-lang" label={t('experienceForm.language')}>
                 <Input size="sm"
                   id="exp-lang"
                   type="text"
                   value={form.serviceLanguage}
                   onChange={(e) => handleFieldChange('serviceLanguage', e.target.value)}
-                 
                 />
-              </div>
+              </Field>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label htmlFor="exp-min" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('experienceForm.minPeople')}
-                </label>
+              <Field id="exp-min" label={t('experienceForm.minPeople')}>
                 <Input size="sm"
                   id="exp-min"
                   type="number"
                   min="1"
                   value={form.minPeople}
                   onChange={(e) => handleFieldChange('minPeople', e.target.value)}
-                 
                 />
-              </div>
-              <div>
-                <label htmlFor="exp-max" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('experienceForm.maxPeople')}
-                </label>
+              </Field>
+              <Field id="exp-max" label={t('experienceForm.maxPeople')}>
                 <input
                   id="exp-max"
                   type="number"
@@ -557,11 +512,8 @@ function OperatorExperienceForm() {
                   onChange={(e) => handleFieldChange('maxPeople', e.target.value)}
                   className="w-full rounded-xl border border-mist bg-canvas px-3 py-2 text-sm text-ink disabled:opacity-40"
                 />
-              </div>
-              <div>
-                <label htmlFor="exp-age" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('experienceForm.minAge')}
-                </label>
+              </Field>
+              <Field id="exp-age" label={t('experienceForm.minAge')}>
                 <Input size="sm"
                   id="exp-age"
                   type="number"
@@ -569,9 +521,8 @@ function OperatorExperienceForm() {
                   value={form.minAge}
                   onChange={(e) => handleFieldChange('minAge', e.target.value)}
                   placeholder={t('experienceForm.optional')}
-                 
                 />
-              </div>
+              </Field>
             </div>
 
             <div className="flex flex-wrap gap-6 pt-1 text-sm">
@@ -598,15 +549,11 @@ function OperatorExperienceForm() {
           <section className="space-y-4 rounded-2xl border border-mist bg-surface p-6">
             <h2 className="text-lg font-bold text-ink">{t('experienceForm.section3')}</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="exp-dept" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('experienceForm.department')}
-                </label>
+              <Field id="exp-dept" label={t('experienceForm.department')}>
                 <Select
                   id="exp-dept"
                   value={form.departmentId}
                   onChange={(e) => handleDepartmentChange(e.target.value)}
-                 
                 >
                   <option value="">{t('experienceForm.chooseDepartment')}</option>
                   {departments.map((d) => (
@@ -615,11 +562,8 @@ function OperatorExperienceForm() {
                     </option>
                   ))}
                 </Select>
-              </div>
-              <div>
-                <label htmlFor="exp-muni" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('experienceForm.municipality')}
-                </label>
+              </Field>
+              <Field id="exp-muni" label={t('experienceForm.municipality')}>
                 <select
                   id="exp-muni"
                   value={form.municipalityId}
@@ -634,13 +578,10 @@ function OperatorExperienceForm() {
                     </option>
                   ))}
                 </select>
-              </div>
+              </Field>
             </div>
 
-            <div>
-              <label htmlFor="exp-address" className="mb-1 block text-xs font-semibold text-muted">
-                {t('experienceForm.address')}
-              </label>
+            <Field id="exp-address" label={t('experienceForm.address')}>
               <Input
                 id="exp-address"
                 type="text"
@@ -648,9 +589,8 @@ function OperatorExperienceForm() {
                 value={form.referenceAddress}
                 onChange={(e) => handleFieldChange('referenceAddress', e.target.value)}
                 placeholder={t('experienceForm.addressPlaceholder')}
-               
               />
-            </div>
+            </Field>
 
             <div className="space-y-2">
               <p className="text-xs text-muted">

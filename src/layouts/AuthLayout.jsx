@@ -6,6 +6,7 @@ import NavBar from '../components/layout/NavBar.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { logoSlide, toExperienceSlides } from '../data/authSlides.js'
 import { getPublicExperiences } from '../lib/catalogApi.js'
+import useApiData from '../lib/useApiData.js'
 
 const introKey = 'rutasv-auth-intro-visto'
 const introMs = 5600
@@ -37,20 +38,17 @@ function AuthLayout() {
   const { user, logout, refreshSession } = useAuth()
   const [intro, setIntro] = useState(shouldPlayIntro)
   const [slide, setSlide] = useState(0)
-  const [slides, setSlides] = useState([logoSlide])
 
   // Si el catálogo no responde, el carrusel se queda solo con el logotipo.
-  useEffect(() => {
-    let cancelled = false
-    getPublicExperiences({ pageNumber: 1, pageSize: 5, sortBy: 'recent' })
-      .then((response) => {
-        if (!cancelled) setSlides([logoSlide, ...toExperienceSlides(response?.data ?? [])])
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const { data: slides } = useApiData(
+    () =>
+      getPublicExperiences({ pageNumber: 1, pageSize: 5, sortBy: 'recent' }).then((response) => [
+        logoSlide,
+        ...toExperienceSlides(response?.data ?? []),
+      ]),
+    [],
+    { initialData: [logoSlide] },
+  )
 
   useEffect(() => {
     if (!intro) return undefined

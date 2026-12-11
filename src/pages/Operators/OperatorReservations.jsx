@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import Dialog from '../../components/ui/Dialog.jsx'
@@ -28,6 +28,9 @@ import {
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
 import usePanelSearch from '../../lib/usePanelSearch.js'
+import PageHeader from '../../components/ui/PageHeader.jsx'
+import Field from '../../components/forms/Field.jsx'
+import useApiData from '../../lib/useApiData.js'
 
 const filterValues = ['', 'PENDIENTE', 'CONFIRMADA', 'PENDIENTE_DECISION', 'COMPLETADA', 'CANCELADA', 'RECHAZADA']
 
@@ -40,9 +43,6 @@ function OperatorReservations() {
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = usePanelSearch()
   const [order, setOrder] = useState('antiguas')
-  const [reservations, setReservations] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [errorBanner, setErrorBanner] = useState('')
   const [busyId, setBusyId] = useState('')
 
   // Modal reserva presencial (RF-O12 / RN-19)
@@ -59,40 +59,24 @@ function OperatorReservations() {
     specialNotes: '',
   })
   const [submittingInPerson, setSubmittingInPerson] = useState(false)
-  const [reloadKey, setReloadKey] = useState(0)
 
-  function loadReservations() {
-    setReloadKey((k) => k + 1)
-  }
-
-  useEffect(() => {
-    let cancelled = false
-    async function fetchItems() {
-      try {
-        const response = await getOperatorReservations({
-          pageNumber: 1,
-          pageSize: 100,
-          status: statusFilter || undefined,
-          search: search.trim() || undefined,
-        })
-        if (!cancelled) {
-          setErrorBanner('')
-          setReservations(response?.data ?? [])
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setErrorBanner(extractApiError(error, t('operatorReservations.loadError')).message)
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    fetchItems()
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, search, reloadKey])
+  const {
+    data: reservations,
+    error,
+    loading,
+    reload: loadReservations,
+  } = useApiData(
+    () =>
+      getOperatorReservations({
+        pageNumber: 1,
+        pageSize: 100,
+        status: statusFilter || undefined,
+        search: search.trim() || undefined,
+      }).then((response) => response?.data ?? []),
+    [statusFilter, search],
+    { initialData: [] },
+  )
+  const errorBanner = error ? extractApiError(error, t('operatorReservations.loadError')).message : ''
 
   // Orden por fecha de registro: así se sigue la secuencia en la que fueron llegando.
   const ordered = useMemo(() => {
@@ -231,22 +215,20 @@ function OperatorReservations() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('operatorReservations.title')}</h1>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            {t('operatorReservations.subtitle')}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openInPersonModal}
-          className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-ink shadow-sm hover:bg-accent-dark"
-        >
-          {t('operatorReservations.inPerson')}
-        </button>
-      </header>
+      <PageHeader
+        eyebrow={t('operatorNav.panelTitle')}
+        title={t('operatorReservations.title')}
+        subtitle={t('operatorReservations.subtitle')}
+        action={
+          <button
+            type="button"
+            onClick={openInPersonModal}
+            className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-ink shadow-sm hover:bg-accent-dark"
+          >
+            {t('operatorReservations.inPerson')}
+          </button>
+        }
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FilterSelect
@@ -413,10 +395,7 @@ function OperatorReservations() {
               {t('operatorReservations.modalText')}
             </p>
 
-            <div>
-              <label htmlFor="ip-exp" className="mb-1 block text-xs font-semibold text-muted">
-                {t('operatorReservations.experience')}
-              </label>
+            <Field id="ip-exp" label={t('operatorReservations.experience')}>
               <Select size="sm"
                 id="ip-exp"
                 required
@@ -426,7 +405,6 @@ function OperatorReservations() {
                   const firstSlot = availabilities.find((s) => s.experienceId === expId)?.id ?? ''
                   setInPersonForm((prev) => ({ ...prev, experienceId: expId, availabilityId: firstSlot }))
                 }}
-               
               >
                 <option value="">{t('operatorReservations.chooseExperience')}</option>
                 {experiences.map((exp) => (
@@ -435,18 +413,14 @@ function OperatorReservations() {
                   </option>
                 ))}
               </Select>
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="ip-slot" className="mb-1 block text-xs font-semibold text-muted">
-                {t('operatorReservations.session')}
-              </label>
+            <Field id="ip-slot" label={t('operatorReservations.session')}>
               <Select size="sm"
                 id="ip-slot"
                 required
                 value={inPersonForm.availabilityId}
                 onChange={(e) => setInPersonForm((prev) => ({ ...prev, availabilityId: e.target.value }))}
-               
               >
                 <option value="">{t('operatorReservations.chooseSession')}</option>
                 {matchingSlots.map((slot) => (
@@ -460,42 +434,31 @@ function OperatorReservations() {
                   </option>
                 ))}
               </Select>
-            </div>
+            </Field>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="ip-name" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('operatorReservations.visitorName')}
-                </label>
+              <Field id="ip-name" label={t('operatorReservations.visitorName')}>
                 <Input size="sm"
                   id="ip-name"
                   type="text"
                   required
                   value={inPersonForm.contactName}
                   onChange={(e) => setInPersonForm((prev) => ({ ...prev, contactName: e.target.value }))}
-                 
                 />
-              </div>
-              <div>
-                <label htmlFor="ip-phone" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('operatorReservations.phone')}
-                </label>
+              </Field>
+              <Field id="ip-phone" label={t('operatorReservations.phone')}>
                 <Input size="sm"
                   id="ip-phone"
                   type="tel"
                   required
                   value={inPersonForm.contactPhone}
                   onChange={(e) => setInPersonForm((prev) => ({ ...prev, contactPhone: e.target.value }))}
-                 
                 />
-              </div>
+              </Field>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="ip-people" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('operatorReservations.people')}
-                </label>
+              <Field id="ip-people" label={t('operatorReservations.people')}>
                 <Input size="sm"
                   id="ip-people"
                   type="number"
@@ -503,21 +466,16 @@ function OperatorReservations() {
                   required
                   value={inPersonForm.peopleCount}
                   onChange={(e) => setInPersonForm((prev) => ({ ...prev, peopleCount: e.target.value }))}
-                 
                 />
-              </div>
-              <div>
-                <label htmlFor="ip-email" className="mb-1 block text-xs font-semibold text-muted">
-                  {t('operatorReservations.email')}
-                </label>
+              </Field>
+              <Field id="ip-email" label={t('operatorReservations.email')}>
                 <Input size="sm"
                   id="ip-email"
                   type="email"
                   value={inPersonForm.contactEmail}
                   onChange={(e) => setInPersonForm((prev) => ({ ...prev, contactEmail: e.target.value }))}
-                 
                 />
-              </div>
+              </Field>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

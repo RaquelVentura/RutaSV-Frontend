@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import AdminCard from '../../components/admin/AdminCard.jsx'
-import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx'
+import PageHeader from '../../components/ui/PageHeader.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
 import Pill from '../../components/ui/Pill.jsx'
 import LinkButton from '../../components/ui/LinkButton.jsx'
@@ -55,7 +55,9 @@ function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
+      <PageHeader
+        eyebrow={t('admin.eyebrow')}
+        align="start"
         title={t('adminDashboard.title')}
         subtitle={t('adminDashboard.subtitle')}
         action={

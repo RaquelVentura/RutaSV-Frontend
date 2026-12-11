@@ -1,11 +1,17 @@
 import { useTranslation } from 'react-i18next'
-import { destinations } from '../../data/home.js'
+import { destinationFallbackImage } from '../../data/home.js'
+import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
 import Container from '../ui/Container.jsx'
 import DestinationCard from '../cards/DestinationCard.jsx'
 import SectionHeading from '../ui/SectionHeading.jsx'
+import { destinationsFrom } from './homeRows.js'
 
-function DestinationsSection() {
+// Destinos reales: los departamentos con más experiencias publicadas.
+function DestinationsSection({ experiences = [] }) {
   const { t } = useTranslation()
+  const destinations = destinationsFrom(experiences)
+
+  if (destinations.length === 0) return null
 
   return (
     <Container className="pt-16">
@@ -14,9 +20,10 @@ function DestinationsSection() {
         {destinations.map((destination) => (
           <DestinationCard
             key={destination.id}
-            title={destination.title}
-            image={destination.image}
-            description={t(`home.destinations.items.${destination.id}`)}
+            title={destination.name}
+            image={resolveMediaUrl(destination.image) || destinationFallbackImage}
+            description={t('home.destinations.count', { count: destination.count })}
+            to={`/experiencias?departamento=${destination.id}`}
           />
         ))}
       </div>

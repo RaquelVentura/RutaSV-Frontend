@@ -26,6 +26,8 @@ import {
 } from '../../lib/formatters.js'
 import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import PageHeader from '../../components/ui/PageHeader.jsx'
+import Field from '../../components/forms/Field.jsx'
 
 // Cupo de cada sesión: el máximo de personas de la experiencia, o el máximo que acepta el
 // servidor (500) si la experiencia no limita el cupo.
@@ -227,29 +229,26 @@ function OperatorAvailability() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand">{t('operatorNav.panelTitle')}</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t('availabilityPage.title')}</h1>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            {t('availabilityPage.subtitle')}
-          </p>
-        </div>
-
-        <select
-          aria-label={t('availabilityPage.filter')}
-          value={selectedExpId}
-          onChange={(e) => setSelectedExpId(e.target.value)}
-          className="rounded-xl border border-mist bg-surface px-4 py-2.5 text-sm font-semibold text-ink"
-        >
-          <option value="">{t('availabilityPage.allMine')}</option>
-          {experiences.map((exp) => (
-            <option key={exp.id} value={exp.id}>
-              {exp.title}
-            </option>
-          ))}
-        </select>
-      </header>
+      <PageHeader
+        eyebrow={t('operatorNav.panelTitle')}
+        title={t('availabilityPage.title')}
+        subtitle={t('availabilityPage.subtitle')}
+        action={
+          <select
+            aria-label={t('availabilityPage.filter')}
+            value={selectedExpId}
+            onChange={(e) => setSelectedExpId(e.target.value)}
+            className="rounded-xl border border-mist bg-surface px-4 py-2.5 text-sm font-semibold text-ink"
+          >
+            <option value="">{t('availabilityPage.allMine')}</option>
+            {experiences.map((exp) => (
+              <option key={exp.id} value={exp.id}>
+                {exp.title}
+              </option>
+            ))}
+          </select>
+        }
+      />
 
       {errorBanner && (
         <FloatingNotice key={errorBanner} tone="error">
@@ -330,44 +329,32 @@ function OperatorAvailability() {
         >
           <h2 className="text-lg font-bold text-ink">{t('availabilityPage.addSession')}</h2>
           <div className="grid gap-3 sm:grid-cols-3">
-            <div>
-              <label htmlFor="slot-date" className="mb-1 block text-xs font-semibold text-muted">
-                {t('availabilityPage.date')}
-              </label>
+            <Field id="slot-date" label={t('availabilityPage.date')}>
               <Input size="sm"
                 id="slot-date"
                 type="date"
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-               
               />
-            </div>
-            <div>
-              <label htmlFor="slot-start" className="mb-1 block text-xs font-semibold text-muted">
-                {t('availabilityPage.start')}
-              </label>
+            </Field>
+            <Field id="slot-start" label={t('availabilityPage.start')}>
               <Input size="sm"
                 id="slot-start"
                 type="time"
                 required
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-               
               />
-            </div>
-            <div>
-              <label htmlFor="slot-end" className="mb-1 block text-xs font-semibold text-muted">
-                {t('availabilityPage.end')}
-              </label>
+            </Field>
+            <Field id="slot-end" label={t('availabilityPage.end')}>
               <Input size="sm"
                 id="slot-end"
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-               
               />
-            </div>
+            </Field>
           </div>
 
           {selectedExperience && (
@@ -399,7 +386,6 @@ function OperatorAvailability() {
               aria-label={t('availabilityPage.templateDay')}
               value={schedDay}
               onChange={(e) => setSchedDay(e.target.value)}
-             
             >
               {dayOfWeekLabels.map((label, idx) => (
                 <option key={label} value={idx}>
@@ -455,14 +441,12 @@ function OperatorAvailability() {
               value={genFrom}
               onChange={(e) => setGenFrom(e.target.value)}
               aria-label={t('availabilityPage.genFrom')}
-             
             />
             <Input size="xs"
               type="date"
               value={genTo}
               onChange={(e) => setGenTo(e.target.value)}
               aria-label={t('availabilityPage.genTo')}
-             
             />
             <button
               type="submit"

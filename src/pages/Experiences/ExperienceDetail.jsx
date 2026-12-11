@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { rememberViewed } from '../../lib/recentlyViewed.js'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import PhotoGallery from '../../components/experience/PhotoGallery.jsx'
 import SlotCalendar from '../../components/experience/SlotCalendar.jsx'
@@ -7,12 +8,7 @@ import LeafletMap from '../../components/map/LeafletMap.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { Roles } from '../../lib/roles.js'
 import { buttonClass } from '../../components/ui/buttonStyles.js'
-import {
-  addFavorite,
-  getExperienceAvailabilities,
-  getMyFavoriteIds,
-  removeFavorite,
-} from '../../lib/bookingApi.js'
+import { getExperienceAvailabilities } from '../../lib/bookingApi.js'
 import {
   extractApiError,
   getExperienceBySlugOrId,
@@ -29,6 +25,7 @@ import {
 import { notify } from '../../lib/notify.js'
 import { getExperienceReviews } from '../../lib/reviewsApi.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import useFavoriteIds from '../../lib/useFavoriteIds.js'
 
 const fallbackPhoto =
   'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=75'
@@ -53,7 +50,6 @@ function ExperienceDetail() {
   const [reviews, setReviews] = useState([])
   const [selectedAvailabilityId, setSelectedAvailabilityId] = useState('')
   const [peopleCount, setPeopleCount] = useState(1)
-  const [isFavorite, setIsFavorite] = useState(false)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -69,6 +65,7 @@ function ExperienceDetail() {
         const exp = await getExperienceBySlugOrId(slug)
         if (cancelled) return
         setExperience(exp)
+        rememberViewed(exp)
         setPeopleCount(Math.max(1, Number(exp.minPeople ?? 1)))
 
         const slots = await getExperienceAvailabilities(exp.id)
@@ -104,20 +101,14 @@ function ExperienceDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug])
 
-  useEffect(() => {
-    if (!isAuthenticated || !experience?.id) return
-    let cancelled = false
-    getMyFavoriteIds()
-      .then((ids) => {
-        if (!cancelled) setIsFavorite(ids.includes(experience.id))
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [isAuthenticated, experience?.id])
+  const { favoriteIds, toggleFavorite } = useFavoriteIds('detail', {
+    onLoginRequired: () => {
+      notify.error(t('detail.loginForFavorite'))
+      navigate('/login', { state: { from: location } })
+    },
+  })
 
-  const effectiveFavorite = isAuthenticated && isFavorite
+  const effectiveFavorite = Boolean(experience) && favoriteIds.includes(experience.id)
 
   const selectedSlot = useMemo(
     () => availabilities.find((s) => s.id === selectedAvailabilityId) ?? null,
@@ -131,26 +122,8 @@ function ExperienceDetail() {
     return Math.max(Number(experience.minPeople ?? 1), Math.min(expMax, slotMax))
   }, [experience, selectedSlot])
 
-  async function handleToggleFavorite() {
-    if (!experience) return
-    if (!isAuthenticated) {
-      notify.error(t('detail.loginForFavorite'))
-      navigate('/login', { state: { from: location } })
-      return
-    }
-    try {
-      if (effectiveFavorite) {
-        await removeFavorite(experience.id)
-        setIsFavorite(false)
-        notify.success(t('detail.favoriteRemoved'))
-      } else {
-        await addFavorite(experience.id)
-        setIsFavorite(true)
-        notify.success(t('detail.favoriteAdded'))
-      }
-    } catch (error) {
-      notify.error(extractApiError(error).message)
-    }
+  function handleToggleFavorite() {
+    if (experience) toggleFavorite(experience.id)
   }
 
   async function handleShare() {
