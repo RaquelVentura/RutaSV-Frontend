@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import ExperienceCard from '../cards/ExperienceCard.jsx'
-import { formatDuration } from '../../lib/formatters.js'
+import RowExperienceCard from './RowExperienceCard.jsx'
 
 function Arrow({ direction, disabled, onClick, label }) {
   return (
@@ -21,6 +20,7 @@ function Arrow({ direction, disabled, onClick, label }) {
 // Fila horizontal de experiencias (desliza con el dedo, la rueda o las flechas).
 // «Ver más» lleva al catálogo con el mismo orden o filtro de la fila.
 // badges: texto destacado por id de experiencia (fecha, cupos, distancia…).
+// variant: 'photo' (foto protagonista) o 'poster' (foto horizontal compacta).
 // children: contenido en lugar de las tarjetas (por ejemplo, pedir la ubicación).
 function ExperienceRow({
   eyebrow,
@@ -31,6 +31,7 @@ function ExperienceRow({
   seeAllTo,
   favoriteIds = [],
   onToggleFavorite,
+  variant = 'photo',
   children,
 }) {
   const { t } = useTranslation()
@@ -90,19 +91,13 @@ function ExperienceRow({
         className="-mx-1 mt-6 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-1 pb-3 [scrollbar-width:thin]"
       >
         {experiences.map((exp) => (
-          <li key={exp.id} className="w-72 shrink-0 snap-start sm:w-80">
-            <ExperienceCard
-              slug={exp.slug}
-              image={exp.coverImageUrl}
-              location={`${exp.municipalityName || ''}${exp.departmentName ? `, ${exp.departmentName}` : ''}`}
-              rating={exp.averageRating}
-              title={exp.title}
-              details={`${formatDuration(exp.durationMinutes)} · ${exp.shortDescription}`}
-              price={exp.price}
-              spots={exp.hasLimitedCapacity ? exp.maxPeople : t('card.open')}
+          <li key={exp.id} className={`shrink-0 snap-start ${variant === 'poster' ? 'w-60 sm:w-64' : 'w-64 sm:w-72'}`}>
+            <RowExperienceCard
+              experience={exp}
+              variant={variant}
+              badge={badges[exp.id]}
               isFavorite={favoriteIds.includes(exp.id)}
               onToggleFavorite={onToggleFavorite ? () => onToggleFavorite(exp.id) : undefined}
-              badge={badges[exp.id]}
             />
           </li>
         ))}

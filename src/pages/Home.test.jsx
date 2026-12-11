@@ -133,8 +133,7 @@ describe('Home', () => {
 
     const rated = await screen.findByRole('region', { name: 'Mejor calificadas' }, { timeout: 4000 })
     expect(within(rated).getByRole('heading', { name: 'Surf al atardecer en El Tunco' })).toBeInTheDocument()
-    expect(within(rated).getByText('$45.00 USD')).toBeInTheDocument()
-    expect(within(rated).getByText('Hasta 6 pers.')).toBeInTheDocument()
+    expect(within(rated).getByText(/\$45\.00/)).toBeInTheDocument()
     expect(within(rated).getByRole('link', { name: 'Ver más →' })).toHaveAttribute('href', '/experiencias?orden=rating')
 
     const recent = screen.getByRole('region', { name: 'Nuevas en RutaSV' })
