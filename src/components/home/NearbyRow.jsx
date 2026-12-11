@@ -6,7 +6,7 @@ import { rowSize } from './homeRows.js'
 
 // «Cerca de ti»: ordena el catálogo por distancia. Solo pide la ubicación
 // cuando el usuario toca el botón (o si ya la había permitido antes).
-function NearbyRow({ pool, favoriteIds, onToggleFavorite }) {
+function NearbyRow({ variant, pool, favoriteIds, onToggleFavorite }) {
   const { t } = useTranslation()
   const [coords, setCoords] = useState(null)
   const [status, setStatus] = useState('idle')
@@ -61,6 +61,7 @@ function NearbyRow({ pool, favoriteIds, onToggleFavorite }) {
       badges={badges}
       favoriteIds={favoriteIds}
       onToggleFavorite={onToggleFavorite}
+      variant={variant}
     >
       {coords ? undefined : (
         <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-dashed border-mist bg-surface p-6">

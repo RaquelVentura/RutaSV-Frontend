@@ -127,13 +127,16 @@ function Home() {
           </div>
         </section>
       ) : (
-        rows.map((row) => {
+        rows
+          .filter((row) => row.key === 'nearby' || row.experiences.length > 0)
+          .map((row, index) => {
+          // Se alternan los dos estilos de tarjeta para que las filas no se vean iguales.
+          const variant = index % 2 === 0 ? 'photo' : 'poster'
           if (row.key === 'nearby') {
             return (
-              <NearbyRow key="nearby" pool={data.pool} favoriteIds={favoriteIds} onToggleFavorite={toggleFavorite} />
+              <NearbyRow key="nearby" variant={variant} pool={data.pool} favoriteIds={favoriteIds} onToggleFavorite={toggleFavorite} />
             )
           }
-          if (row.experiences.length === 0) return null
           const textKey = row.textKey ?? row.key
           return (
             <ExperienceRow
@@ -146,6 +149,7 @@ function Home() {
               seeAllTo={row.seeAllTo}
               favoriteIds={favoriteIds}
               onToggleFavorite={toggleFavorite}
+              variant={variant}
             />
           )
         })
