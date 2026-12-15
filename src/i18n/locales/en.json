@@ -1263,14 +1263,17 @@
     "title": "Experiences",
     "subtitle": "Review what operators publish and remove anything that breaks the rules.",
     "search": "Search experiences",
-    "searchPlaceholder": "Search by name or place",
+    "searchPlaceholder": "Search by name, place or business",
     "filter": "Filter by status",
     "loading": "Loading experiences…",
     "empty": "No experience matches your search",
     "emptyHint": "Try other filters.",
     "noPhoto": "No photo",
     "perPerson": "{{price}} / person",
-    "photos": "{{count}} photos"
+    "photos": "{{count}} photos",
+    "companyFilter": "Experiences from:",
+    "clearCompany": "Remove business filter",
+    "selectedCompany": "Selected business"
   },
   "requestsQueue": {
     "PENDIENTE": "Status: Pending",

@@ -205,6 +205,66 @@ describe('Vistas de administrador', () => {
     expect(screen.getByRole('searchbox', { name: 'Buscar operadores' })).toHaveValue('marta')
   })
 
+  it('«Ver experiencias» de un operador pide al backend todas las experiencias de su empresa (issue #81)', async () => {
+    const experience = (id, title) => ({
+      id,
+      title,
+      companyId: 'company-7',
+      companyTradeName: 'Oriente Vivo Tours',
+      municipalityName: 'San Miguel',
+      departmentName: 'San Miguel',
+      price: 10,
+      currency: 'USD',
+      status: 'PUBLICADA',
+      images: [],
+    })
+    // 101 experiencias: la última llega en la segunda página.
+    const firstPage = Array.from({ length: 100 }, (_, index) => experience(`e${index}`, `Tour ${index}`))
+    api.get.mockImplementation((url, config) => {
+      if (url !== '/experiences/my') return Promise.resolve({ data: { data: [] } })
+      const page = config.params.pageNumber
+      return Promise.resolve({
+        data: { data: page === 1 ? firstPage : [experience('last', 'Museo Regional de Oriente')], totalPages: 2 },
+      })
+    })
+
+    renderAt('/admin/experiencias?empresa=company-7')
+
+    expect(await screen.findByText('Museo Regional de Oriente', {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.getByText('Tour 0')).toBeInTheDocument()
+    expect(api.get).toHaveBeenCalledWith('/experiences/my', {
+      params: expect.objectContaining({ companyId: 'company-7', pageNumber: 2 }),
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar el filtro de empresa' }))
+    await waitFor(() =>
+      expect(api.get).toHaveBeenLastCalledWith('/experiences/my', {
+        params: expect.not.objectContaining({ companyId: expect.anything() }),
+      }),
+    )
+  })
+
+  it('el buscador de experiencias del admin también encuentra por empresa', async () => {
+    api.get.mockImplementation((url) =>
+      Promise.resolve({
+        data:
+          url === '/experiences/my'
+            ? {
+                data: [
+                  { id: 'e1', title: 'Museo Regional', companyTradeName: 'Oriente Vivo Tours', municipalityName: 'San Miguel', departmentName: 'San Miguel', price: 10, currency: 'USD', status: 'PUBLICADA', images: [] },
+                  { id: 'e2', title: 'Surf al atardecer', companyTradeName: 'Tunco Wave Surf', municipalityName: 'La Libertad', departmentName: 'La Libertad', price: 10, currency: 'USD', status: 'PUBLICADA', images: [] },
+                ],
+              }
+            : { data: [] },
+      }),
+    )
+
+    renderAt('/admin/experiencias?q=oriente%20vivo')
+
+    expect(await screen.findByText('Museo Regional')).toBeInTheDocument()
+    expect(screen.queryByText('Surf al atardecer')).not.toBeInTheDocument()
+  })
+
   it('el buscador del encabezado filtra la cola de solicitudes', async () => {
     renderAt('/admin/solicitudes')
     await screen.findByText('Ecoparque El Espino')

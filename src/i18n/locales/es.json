@@ -1263,14 +1263,17 @@
     "title": "Experiencias",
     "subtitle": "Revisa lo que publican los operadores y retira lo que incumpla las reglas.",
     "search": "Buscar experiencias",
-    "searchPlaceholder": "Buscar por nombre o lugar",
+    "searchPlaceholder": "Buscar por nombre, lugar o empresa",
     "filter": "Filtrar por estado",
     "loading": "Cargando experiencias…",
     "empty": "Ninguna experiencia coincide con tu búsqueda",
     "emptyHint": "Prueba con otros filtros.",
     "noPhoto": "Sin foto",
     "perPerson": "{{price}} / persona",
-    "photos": "{{count}} fotos"
+    "photos": "{{count}} fotos",
+    "companyFilter": "Experiencias de la empresa:",
+    "clearCompany": "Quitar el filtro de empresa",
+    "selectedCompany": "Empresa seleccionada"
   },
   "requestsQueue": {
     "PENDIENTE": "Estado: Pendientes",

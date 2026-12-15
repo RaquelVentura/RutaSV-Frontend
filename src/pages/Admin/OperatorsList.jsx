@@ -119,7 +119,7 @@ function OperatorsList() {
                       {t('operatorsList.profile')}
                     </Link>
                     <Link
-                      to={`/admin/experiencias?q=${encodeURIComponent(operator.tradeName)}`}
+                      to={`/admin/experiencias?empresa=${operator.companyId}`}
                       aria-label={t('operatorsList.experiencesOf', { name: operator.tradeName })}
                       className={neutralAction}
                     >
