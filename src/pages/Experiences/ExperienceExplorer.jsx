@@ -403,7 +403,7 @@ function ExperienceExplorer() {
                     price={experience.price}
                     spots={experience.hasLimitedCapacity ? experience.maxPeople : t('card.open')}
                     isFavorite={favoriteIds.includes(experience.id)}
-                    onToggleFavorite={() => toggleFavorite(experience.id)}
+                    onToggleFavorite={toggleFavorite ? () => toggleFavorite(experience.id) : undefined}
                   />
                 </li>
               ))}

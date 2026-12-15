@@ -12,8 +12,9 @@ import i18n from '../../i18n/index.js'
 
 const accountLinks = [
   { to: '/perfil', labelKey: 'profile.myProfile', end: true },
-  { to: '/turista/mi-actividad/reservas', labelKey: 'profile.myBookings' },
-  { to: '/turista/mi-actividad/favoritos', labelKey: 'profile.favorites' },
+  // Reservas y favoritos son solo de los visitantes.
+  { to: '/turista/mi-actividad/reservas', labelKey: 'profile.myBookings', visitorOnly: true },
+  { to: '/turista/mi-actividad/favoritos', labelKey: 'profile.favorites', visitorOnly: true },
 ]
 
 const roleTones = {
@@ -125,7 +126,7 @@ function Profile() {
 
           <nav aria-label={t('profile.account')} className="mt-5 border-t border-mist pt-4">
             <ul className="space-y-1">
-              {accountLinks.map((link) => (
+              {accountLinks.filter((link) => isVisitor || !link.visitorOnly).map((link) => (
                 <li key={link.to}>
                   <NavLink to={link.to} end={link.end} className={navItemClass}>
                     {t(link.labelKey)}

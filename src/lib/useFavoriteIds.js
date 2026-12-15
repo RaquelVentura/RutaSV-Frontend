@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext.jsx'
+import { Roles } from './roles.js'
 import { addFavorite, getMyFavoriteIds, removeFavorite } from './bookingApi.js'
 import { extractApiError } from './catalogApi.js'
 import { notify } from './notify.js'
@@ -8,12 +9,15 @@ import useApiData from './useApiData.js'
 // Ids de las experiencias favoritas de la sesión y el botón para marcar o quitar.
 // `messages` es el grupo de textos de los avisos ('detail' o 'explorer').
 // `onLoginRequired` reemplaza el aviso por defecto cuando no hay sesión.
+// Los favoritos son solo de los visitantes: para el operador y el admin,
+// `toggleFavorite` es undefined y las tarjetas no muestran el corazón.
 function useFavoriteIds(messages = 'detail', { onLoginRequired } = {}) {
   const { t } = useTranslation()
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
+  const canFavorite = !isAuthenticated || user?.role === Roles.VISITANTE
   const { data, setData } = useApiData(() => getMyFavoriteIds(), [], {
     initialData: [],
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && canFavorite,
   })
   const favoriteIds = isAuthenticated ? data : []
 
@@ -38,7 +42,7 @@ function useFavoriteIds(messages = 'detail', { onLoginRequired } = {}) {
     }
   }
 
-  return { favoriteIds, toggleFavorite }
+  return { favoriteIds, toggleFavorite: canFavorite ? toggleFavorite : undefined }
 }
 
 export default useFavoriteIds

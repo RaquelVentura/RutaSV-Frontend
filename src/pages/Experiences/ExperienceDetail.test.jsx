@@ -143,6 +143,19 @@ describe('Detalle de experiencia (integrado con Backend)', () => {
     expect(await screen.findByRole('heading', { name: /verificar correo/i })).toBeInTheDocument()
   })
 
+  it.each(['OPERADOR', 'ADMIN'])('no deja reservar ni guardar en favoritos a una cuenta %s', async (role) => {
+    renderDetail('surf-el-tunco', {
+      user: { id: 'u1', role, emailVerified: true },
+      isAuthenticated: true,
+    })
+
+    await screen.findByText('4 cupos')
+    expect(screen.queryByRole('button', { name: /continuar a reserva y pago/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reservar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('note')).toHaveTextContent(/solo para cuentas de visitante/i)
+    expect(screen.queryByRole('button', { name: /favoritos/i })).not.toBeInTheDocument()
+  })
+
   it('permite agregar a favoritos autenticado', async () => {
     api.post.mockResolvedValueOnce({ status: 204 })
     renderDetail('surf-el-tunco', {

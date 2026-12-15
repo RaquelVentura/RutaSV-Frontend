@@ -7,7 +7,8 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { createWebReservation } from '../../lib/bookingApi.js'
 import { extractApiError } from '../../lib/catalogApi.js'
 import { resolveMediaUrl } from '../../lib/resolveMediaUrl.js'
-import { formatCurrency, formatDateReadable } from '../../lib/formatters.js'
+import { formatCurrency, formatDateReadable, formatTime } from '../../lib/formatters.js'
+import { loadOverlappingReservations } from '../../lib/bookingConflicts.js'
 import { notify } from '../../lib/notify.js'
 
 const inputClass =
@@ -112,6 +113,9 @@ function Reservation() {
   const [accepted, setAccepted] = useState(false)
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  // Reservas propias que se cruzan con este horario: se avisa, pero se permite seguir
+  // (alguien puede pagar cupos para su familia aunque no vaya).
+  const [conflicts, setConflicts] = useState([])
   const [errorBanner, setErrorBanner] = useState('')
   const [needsVerification, setNeedsVerification] = useState(false)
 
@@ -167,6 +171,26 @@ function Reservation() {
     }
 
     setSubmitting(true)
+    const overlapping = await loadOverlappingReservations(availability)
+    if (overlapping.length > 0) {
+      setSubmitting(false)
+      setConflicts(overlapping)
+      return
+    }
+    await submitReservation()
+  }
+
+  function cancelConflicts() {
+    setConflicts([])
+  }
+
+  async function continueDespiteConflicts() {
+    setConflicts([])
+    setSubmitting(true)
+    await submitReservation()
+  }
+
+  async function submitReservation() {
     try {
       const created = await createWebReservation({
         experienceId: experience.id,
@@ -389,6 +413,54 @@ function Reservation() {
           </div>
         </aside>
       </form>
+
+      {conflicts.length > 0 && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="overlap-title"
+            aria-describedby="overlap-text"
+            className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-xl"
+          >
+            <h2 id="overlap-title" className="text-lg font-bold text-ink">
+              {t('booking.overlap.title')}
+            </h2>
+            <p id="overlap-text" className="mt-2 text-sm text-muted">
+              {t('booking.overlap.text', { count: conflicts.length })}
+            </p>
+            <ul className="mt-4 space-y-2">
+              {conflicts.map((reservation) => (
+                <li key={reservation.id} className="rounded-xl border border-mist bg-canvas px-3.5 py-2.5 text-sm">
+                  <span className="block font-semibold text-ink">{reservation.experienceTitle}</span>
+                  <span className="text-xs text-muted">
+                    {formatDateReadable(reservation.activityDate)} · {formatTime(reservation.startTime)}
+                    {reservation.endTime ? ` – ${formatTime(reservation.endTime)}` : ''} ·{' '}
+                    {t('booking.overlap.people', { count: reservation.peopleCount })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                autoFocus
+                onClick={cancelConflicts}
+                className="rounded-xl border border-mist px-4 py-2.5 text-sm font-semibold text-ink hover:bg-canvas"
+              >
+                {t('booking.overlap.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={continueDespiteConflicts}
+                className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark"
+              >
+                {t('booking.overlap.continue')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

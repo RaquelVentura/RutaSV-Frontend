@@ -99,7 +99,8 @@ function AppRoutes() {
         />
 
         {/* Flujo de reservación y actividad del turista (unificado bajo MainLayout) */}
-        <Route element={<ProtectedRoute />}>
+        {/* Solo los visitantes reservan en línea y tienen reservas y favoritos. */}
+        <Route element={<ProtectedRoute roles={[Roles.VISITANTE]} />}>
           <Route path="/turista/reservar" element={<Reservation />} />
           <Route
             path="/turista/reservar/confirmacion"

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import BrandLink from './BrandLink.jsx'
 import { getUserMenuItems, getUserMenuLabel } from '../../lib/userMenu.js'
+import { Roles } from '../../lib/roles.js'
 import useMobileMenu from '../../lib/useMobileMenu.js'
 import LinkButton from '../ui/LinkButton.jsx'
 import LanguageSwitcher from './LanguageSwitcher.jsx'
@@ -50,7 +51,7 @@ function NavBar({ user = null, onLogout, onMenuOpen }) {
             <Link to="/experiencias" className={linkClass}>
               {t('nav.explore')}
             </Link>
-            {user && (
+            {user?.role === Roles.VISITANTE && (
               <Link to="/turista/mi-actividad/reservas" className={linkClass}>
                 {t('nav.myReservations')}
               </Link>

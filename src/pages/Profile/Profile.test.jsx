@@ -71,6 +71,20 @@ describe('Profile', () => {
     expect(screen.queryByRole('link', { name: /solicitar ser operador/i })).not.toBeInTheDocument()
   })
 
+  it('muestra Mis reservas y Favoritos solo a los visitantes', () => {
+    renderProfile('VISITANTE')
+    expect(screen.getByRole('link', { name: 'Mis reservas' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Favoritos' })).toBeInTheDocument()
+    cleanup()
+
+    for (const role of ['OPERADOR', 'ADMIN']) {
+      renderProfile(role)
+      expect(screen.queryByRole('link', { name: 'Mis reservas' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Favoritos' })).not.toBeInTheDocument()
+      cleanup()
+    }
+  })
+
   it('habilita guardar solo cuando hay cambios y valida los campos obligatorios', () => {
     renderProfile('VISITANTE')
 
