@@ -456,7 +456,8 @@
     "verifyNow": "Verificar correo ahora",
     "continue": "Continuar a reserva y pago",
     "bookNow": "Reservar",
-    "loginToBook": "Inicia sesión para reservar"
+    "loginToBook": "Inicia sesión para reservar",
+    "visitorsOnly": "Las reservas en línea son solo para cuentas de visitante. Para reservar como viajero, usa una cuenta de visitante."
   },
   "company": {
     "loadError": "No se encontró el perfil de esta empresa.",

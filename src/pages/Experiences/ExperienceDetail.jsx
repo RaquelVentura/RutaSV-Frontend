@@ -219,6 +219,8 @@ function ExperienceDetail() {
   // En móvil el panel de reserva queda al final; esta barra lo trae a la vista.
   // Va encima de la barra inferior, que admin y operador no tienen.
   const hasBottomNav = user?.role !== Roles.ADMIN && user?.role !== Roles.OPERADOR
+  // Solo los visitantes reservan en línea; el operador y el admin solo ven la información.
+  const canBook = !isAuthenticated || user?.role === Roles.VISITANTE
   function scrollToBooking() {
     document.getElementById('reservar')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -552,14 +554,20 @@ function ExperienceDetail() {
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={openSlots.length === 0 || !selectedSlot}
-            onClick={handleProceedToBook}
-            className="mt-5 w-full rounded-xl bg-accent px-5 py-3 text-sm font-bold text-ink shadow-sm transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isAuthenticated ? t('detail.continue') : t('detail.loginToBook')}
-          </button>
+          {canBook ? (
+            <button
+              type="button"
+              disabled={openSlots.length === 0 || !selectedSlot}
+              onClick={handleProceedToBook}
+              className="mt-5 w-full rounded-xl bg-accent px-5 py-3 text-sm font-bold text-ink shadow-sm transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isAuthenticated ? t('detail.continue') : t('detail.loginToBook')}
+            </button>
+          ) : (
+            <p role="note" className="mt-5 rounded-xl border border-mist bg-info-soft p-3 text-xs text-ink">
+              {t('detail.visitorsOnly')}
+            </p>
+          )}
         </aside>
       </div>
 
@@ -574,9 +582,11 @@ function ExperienceDetail() {
           </span>
           {t('detail.perPerson')}
         </p>
-        <button type="button" onClick={scrollToBooking} className={buttonClass('accent', 'shrink-0 px-6')}>
-          {t('detail.bookNow')}
-        </button>
+        {canBook && (
+          <button type="button" onClick={scrollToBooking} className={buttonClass('accent', 'shrink-0 px-6')}>
+            {t('detail.bookNow')}
+          </button>
+        )}
       </div>
     </div>
   )

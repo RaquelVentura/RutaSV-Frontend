@@ -456,7 +456,8 @@
     "verifyNow": "Verify email now",
     "continue": "Continue to booking and payment",
     "bookNow": "Book now",
-    "loginToBook": "Log in to book"
+    "loginToBook": "Log in to book",
+    "visitorsOnly": "Online bookings are only for visitor accounts. To book as a traveler, use a visitor account."
   },
   "company": {
     "loadError": "This business profile was not found.",
