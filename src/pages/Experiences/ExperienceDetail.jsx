@@ -265,9 +265,11 @@ function ExperienceDetail() {
               {shareNotice}
             </span>
           )}
-          <button type="button" onClick={handleToggleFavorite} aria-pressed={effectiveFavorite} className={outlineButton}>
-            {effectiveFavorite ? t('detail.saved') : t('detail.addFavorite')}
-          </button>
+          {toggleFavorite && (
+            <button type="button" onClick={handleToggleFavorite} aria-pressed={effectiveFavorite} className={outlineButton}>
+              {effectiveFavorite ? t('detail.saved') : t('detail.addFavorite')}
+            </button>
+          )}
           <button type="button" onClick={handleShare} className={outlineButton}>
             {t('common.share')}
           </button>
