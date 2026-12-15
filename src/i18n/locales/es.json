@@ -1590,7 +1590,16 @@
     "rule3": "Menos de 24 h antes: sin reembolso (cupos liberados).",
     "accept": "Acepto las condiciones de la experiencia y los Términos de RutaSV.",
     "processing": "Procesando reserva…",
-    "payConfirm": "Pagar y confirmar reserva · {{amount}}"
+    "payConfirm": "Pagar y confirmar reserva · {{amount}}",
+    "overlap": {
+      "title": "Ya tienes una reserva a esa hora",
+      "text_one": "Esta reserva se cruza con otra que ya tienes.",
+      "text_other": "Esta reserva se cruza con {{count}} reservas que ya tienes.",
+      "people_one": "{{count}} persona",
+      "people_other": "{{count}} personas",
+      "cancel": "No, volver",
+      "continue": "Sí, continuar con la reserva"
+    }
   },
   "myBookings": {
     "all": "Estado: todas",

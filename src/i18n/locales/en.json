@@ -1590,7 +1590,16 @@
     "rule3": "Less than 24 h before: no refund (spots released).",
     "accept": "I accept the experience's conditions and the RutaSV Terms.",
     "processing": "Processing booking…",
-    "payConfirm": "Pay and confirm booking · {{amount}}"
+    "payConfirm": "Pay and confirm booking · {{amount}}",
+    "overlap": {
+      "title": "You already have a booking at that time",
+      "text_one": "This booking overlaps with one you already have.",
+      "text_other": "This booking overlaps with {{count}} bookings you already have.",
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "cancel": "No, go back",
+      "continue": "Yes, continue booking"
+    }
   },
   "myBookings": {
     "all": "Status: all",
