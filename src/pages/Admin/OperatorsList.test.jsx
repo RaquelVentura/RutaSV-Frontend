@@ -72,7 +72,7 @@ describe('Operadores (admin)', () => {
     renderList()
 
     fireEvent.click(await screen.findByRole('link', { name: 'Ver experiencias de Volcán Tours' }))
-    expect(screen.getByTestId('ruta')).toHaveTextContent('/admin/experiencias?q=Volc%C3%A1n%20Tours')
+    expect(screen.getByTestId('ruta')).toHaveTextContent('/admin/experiencias?empresa=company-1')
   })
 
   it('avisa cuando todavía no hay operadores aprobados', async () => {

@@ -456,7 +456,8 @@
     "verifyNow": "Verificar correo ahora",
     "continue": "Continuar a reserva y pago",
     "bookNow": "Reservar",
-    "loginToBook": "Inicia sesión para reservar"
+    "loginToBook": "Inicia sesión para reservar",
+    "visitorsOnly": "Las reservas en línea son solo para cuentas de visitante. Para reservar como viajero, usa una cuenta de visitante."
   },
   "company": {
     "loadError": "No se encontró el perfil de esta empresa.",
@@ -1263,14 +1264,17 @@
     "title": "Experiencias",
     "subtitle": "Revisa lo que publican los operadores y retira lo que incumpla las reglas.",
     "search": "Buscar experiencias",
-    "searchPlaceholder": "Buscar por nombre o lugar",
+    "searchPlaceholder": "Buscar por nombre, lugar o empresa",
     "filter": "Filtrar por estado",
     "loading": "Cargando experiencias…",
     "empty": "Ninguna experiencia coincide con tu búsqueda",
     "emptyHint": "Prueba con otros filtros.",
     "noPhoto": "Sin foto",
     "perPerson": "{{price}} / persona",
-    "photos": "{{count}} fotos"
+    "photos": "{{count}} fotos",
+    "companyFilter": "Experiencias de la empresa:",
+    "clearCompany": "Quitar el filtro de empresa",
+    "selectedCompany": "Empresa seleccionada"
   },
   "requestsQueue": {
     "PENDIENTE": "Estado: Pendientes",
@@ -1586,7 +1590,16 @@
     "rule3": "Menos de 24 h antes: sin reembolso (cupos liberados).",
     "accept": "Acepto las condiciones de la experiencia y los Términos de RutaSV.",
     "processing": "Procesando reserva…",
-    "payConfirm": "Pagar y confirmar reserva · {{amount}}"
+    "payConfirm": "Pagar y confirmar reserva · {{amount}}",
+    "overlap": {
+      "title": "Ya tienes una reserva a esa hora",
+      "text_one": "Esta reserva se cruza con otra que ya tienes.",
+      "text_other": "Esta reserva se cruza con {{count}} reservas que ya tienes.",
+      "people_one": "{{count}} persona",
+      "people_other": "{{count}} personas",
+      "cancel": "No, volver",
+      "continue": "Sí, continuar con la reserva"
+    }
   },
   "myBookings": {
     "all": "Estado: todas",

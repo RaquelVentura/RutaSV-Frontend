@@ -456,7 +456,8 @@
     "verifyNow": "Verify email now",
     "continue": "Continue to booking and payment",
     "bookNow": "Book now",
-    "loginToBook": "Log in to book"
+    "loginToBook": "Log in to book",
+    "visitorsOnly": "Online bookings are only for visitor accounts. To book as a traveler, use a visitor account."
   },
   "company": {
     "loadError": "This business profile was not found.",
@@ -1263,14 +1264,17 @@
     "title": "Experiences",
     "subtitle": "Review what operators publish and remove anything that breaks the rules.",
     "search": "Search experiences",
-    "searchPlaceholder": "Search by name or place",
+    "searchPlaceholder": "Search by name, place or business",
     "filter": "Filter by status",
     "loading": "Loading experiences…",
     "empty": "No experience matches your search",
     "emptyHint": "Try other filters.",
     "noPhoto": "No photo",
     "perPerson": "{{price}} / person",
-    "photos": "{{count}} photos"
+    "photos": "{{count}} photos",
+    "companyFilter": "Experiences from:",
+    "clearCompany": "Remove business filter",
+    "selectedCompany": "Selected business"
   },
   "requestsQueue": {
     "PENDIENTE": "Status: Pending",
@@ -1586,7 +1590,16 @@
     "rule3": "Less than 24 h before: no refund (spots released).",
     "accept": "I accept the experience's conditions and the RutaSV Terms.",
     "processing": "Processing booking…",
-    "payConfirm": "Pay and confirm booking · {{amount}}"
+    "payConfirm": "Pay and confirm booking · {{amount}}",
+    "overlap": {
+      "title": "You already have a booking at that time",
+      "text_one": "This booking overlaps with one you already have.",
+      "text_other": "This booking overlaps with {{count}} bookings you already have.",
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "cancel": "No, go back",
+      "continue": "Yes, continue booking"
+    }
   },
   "myBookings": {
     "all": "Status: all",
