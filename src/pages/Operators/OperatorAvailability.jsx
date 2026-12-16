@@ -2,32 +2,17 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { currentLocale } from '../../i18n/index.js'
-import Input from '../../components/forms/Input.jsx'
-import Select from '../../components/forms/Select.jsx'
 import FloatingNotice from '../../components/feedback/FloatingNotice.jsx'
-import Pill from '../../components/ui/Pill.jsx'
-import CuposCalendar from '../../components/operator/CuposCalendar.jsx'
-import {
-  cancelAvailability,
-  createAvailability,
-  createExperienceSchedule,
-  deleteExperienceSchedule,
-  generateAvailabilities,
-  getExperienceSchedules,
-  getMyAvailabilities,
-  updateAvailability,
-} from '../../lib/bookingApi.js'
-import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
-import {
-  availabilityStatusMeta,
-  dayOfWeekLabels,
-  formatCurrency,
-  formatDateReadable,
-} from '../../lib/formatters.js'
-import { notify } from '../../lib/notify.js'
 import LoadingIndicator from '../../components/feedback/LoadingIndicator.jsx'
+import Pill from '../../components/ui/Pill.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
-import Field from '../../components/forms/Field.jsx'
+import SlotPickerCalendar from '../../components/operator/SlotPickerCalendar.jsx'
+import { cancelAvailability, createAvailability, getMyAvailabilities, updateAvailability } from '../../lib/bookingApi.js'
+import { extractApiError, getMyExperiences } from '../../lib/catalogApi.js'
+import { toIsoDate } from '../../lib/availability.js'
+import { availabilityStatusMeta, capitalize, formatCurrency, formatTime } from '../../lib/formatters.js'
+import { maxSessionsPerBatch, planSessions } from '../../lib/slotPlanning.js'
+import { notify } from '../../lib/notify.js'
 
 // Cupo de cada sesión: el máximo de personas de la experiencia, o el máximo que acepta el
 // servidor (500) si la experiencia no limita el cupo.
@@ -37,40 +22,35 @@ function experienceSpots(experience) {
   return unlimitedCapacity
 }
 
+const listTabs = ['upcoming', 'past', 'cancelled']
+const timeInput =
+  'w-full rounded-xl border border-mist bg-surface px-3 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20'
+const smallButton =
+  'rounded-lg border border-mist px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand'
+
 function OperatorAvailability() {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
-  const initialExpId = searchParams.get('experiencia') || ''
+  const today = toIsoDate(new Date())
 
   const [experiences, setExperiences] = useState([])
-  const [selectedExpId, setSelectedExpId] = useState(initialExpId)
+  const [selectedExpId, setSelectedExpId] = useState(searchParams.get('experiencia') || '')
   const [availabilities, setAvailabilities] = useState([])
-  const [schedules, setSchedules] = useState([])
   const [loading, setLoading] = useState(true)
   const [errorBanner, setErrorBanner] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
-  // Formulario nueva sesión
-  const [date, setDate] = useState('')
+  // Días elegidos en el calendario y horario de las sesiones nuevas.
+  const [selectedDates, setSelectedDates] = useState([])
   const [startTime, setStartTime] = useState('09:00')
   const [endTime, setEndTime] = useState('12:00')
-  const [savingSlot, setSavingSlot] = useState(false)
+  const [repeatWeekly, setRepeatWeekly] = useState(false)
+  const [repeatUntil, setRepeatUntil] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [tab, setTab] = useState('upcoming')
 
-  // Plantilla semanal y generador
-  const [schedDay, setSchedDay] = useState('6')
-  const [schedStart, setSchedStart] = useState('09:00')
-  const [schedEnd, setSchedEnd] = useState('12:00')
-  const [genFrom, setGenFrom] = useState('')
-  const [genTo, setGenTo] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
-  const [selectedDate, setSelectedDate] = useState('')
-
-  // El cupo y el precio ya se definen en la experiencia: cada sesión usa esos valores.
   const selectedExperience = experiences.find((item) => item.id === selectedExpId)
   const experienceCapacity = experienceSpots(selectedExperience)
-
-  function loadData() {
-    setReloadKey((k) => k + 1)
-  }
 
   useEffect(() => {
     let cancelled = false
@@ -85,21 +65,9 @@ function OperatorAvailability() {
         setErrorBanner('')
         setExperiences(expItems)
         setAvailabilities(availList ?? [])
-
-        const activeExpId = selectedExpId || expItems[0]?.id || ''
-        if (!selectedExpId && activeExpId) {
-          setSelectedExpId(activeExpId)
-        }
-        if (activeExpId) {
-          const scheds = await getExperienceSchedules(activeExpId)
-          if (!cancelled) setSchedules(scheds)
-        } else {
-          setSchedules([])
-        }
+        if (!selectedExpId && expItems[0]?.id) setSelectedExpId(expItems[0].id)
       } catch (error) {
-        if (!cancelled) {
-          setErrorBanner(extractApiError(error, t('availabilityPage.loadError')).message)
-        }
+        if (!cancelled) setErrorBanner(extractApiError(error, t('availabilityPage.loadError')).message)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -111,27 +79,65 @@ function OperatorAvailability() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedExpId, reloadKey])
 
-  async function handleCreateSlot(event) {
+  function reload() {
+    setReloadKey((key) => key + 1)
+  }
+
+  function changeExperience(id) {
+    setSelectedExpId(id)
+    setSelectedDates([])
+  }
+
+  function toggleDate(iso) {
+    setSelectedDates((prev) => (prev.includes(iso) ? prev.filter((d) => d !== iso) : [...prev, iso].sort()))
+  }
+
+  function clearSelection() {
+    setSelectedDates([])
+    setRepeatWeekly(false)
+    setRepeatUntil('')
+  }
+
+  const plan = planSessions({
+    selectedDates,
+    repeatUntil: repeatWeekly ? repeatUntil : '',
+    startTime,
+    existing: availabilities.filter((slot) => slot.experienceId === selectedExpId),
+  })
+  const tooMany = plan.toCreate.length > maxSessionsPerBatch
+  const dayFormatter = new Intl.DateTimeFormat(currentLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
+  const formatDay = (iso) => capitalize(dayFormatter.format(new Date(`${iso}T00:00:00`)))
+
+  async function handleCreate(event) {
     event.preventDefault()
-    if (!selectedExpId || !date || !startTime) {
-      notify.error(t('availabilityPage.selectRequired'))
+    if (!selectedExpId || plan.toCreate.length === 0 || tooMany) return
+    if (endTime && endTime <= startTime) {
+      notify.error(t('availabilityPage.endAfterStart'))
       return
     }
-    setSavingSlot(true)
-    try {
-      await createAvailability(selectedExpId, {
-        date,
-        startTime,
-        endTime: endTime || null,
-        totalCapacity: experienceCapacity,
-      })
-      notify.success(t('availabilityPage.created'))
-      await loadData()
-    } catch (error) {
-      notify.error(extractApiError(error).message)
-    } finally {
-      setSavingSlot(false)
+    setCreating(true)
+    let created = 0
+    let failed = 0
+    let lastError = ''
+    for (const date of plan.toCreate) {
+      try {
+        await createAvailability(selectedExpId, {
+          date,
+          startTime,
+          endTime: endTime || null,
+          totalCapacity: experienceCapacity,
+        })
+        created += 1
+      } catch (error) {
+        failed += 1
+        lastError = extractApiError(error).message
+      }
     }
+    setCreating(false)
+    if (created > 0) notify.success(t('availabilityPage.createdMany', { count: created }))
+    if (failed > 0) notify.error(t('availabilityPage.failedMany', { count: failed, reason: lastError }))
+    clearSelection()
+    reload()
   }
 
   async function handleToggleBlock(slot) {
@@ -146,7 +152,7 @@ function OperatorAvailability() {
         status: nextStatus,
       })
       notify.success(nextStatus === 'BLOQUEADA' ? t('availabilityPage.blocked') : t('availabilityPage.reopened'))
-      await loadData()
+      reload()
     } catch (error) {
       notify.error(extractApiError(error).message)
     }
@@ -161,71 +167,23 @@ function OperatorAvailability() {
     try {
       await cancelAvailability(slot.id, reason)
       notify.success(t('availabilityPage.cancelled'))
-      await loadData()
+      reload()
     } catch (error) {
       notify.error(extractApiError(error).message)
     }
   }
 
-  async function handleAddSchedule(event) {
-    event.preventDefault()
-    if (!selectedExpId) return
-    try {
-      await createExperienceSchedule(selectedExpId, {
-        dayOfWeek: Number(schedDay),
-        startTime: schedStart,
-        endTime: schedEnd || null,
-        defaultCapacity: experienceCapacity,
-      })
-      notify.success(t('availabilityPage.scheduleAdded'))
-      await loadData()
-    } catch (error) {
-      notify.error(extractApiError(error).message)
-    }
-  }
-
-  async function handleDeleteSchedule(scheduleId) {
-    try {
-      await deleteExperienceSchedule(scheduleId)
-      notify.success(t('availabilityPage.scheduleDeleted'))
-      await loadData()
-    } catch (error) {
-      notify.error(extractApiError(error).message)
-    }
-  }
-
-  async function handleGenerateSlots(event) {
-    event.preventDefault()
-    if (!selectedExpId || !genFrom || !genTo) {
-      notify.error(t('availabilityPage.rangeRequired'))
-      return
-    }
-    try {
-      const created = await generateAvailabilities(selectedExpId, {
-        fromDate: genFrom,
-        toDate: genTo,
-      })
-      notify.success(t('availabilityPage.generated', { count: created.length }))
-      await loadData()
-    } catch (error) {
-      notify.error(extractApiError(error).message)
-    }
-  }
-
-  const calendarRows = availabilities
-    .filter((slot) => slot.status !== 'CANCELADA')
-    .map((slot) => ({
-      id: slot.id,
-      date: String(slot.date).slice(0, 10),
-      time: slot.startTime,
-      experienceId: slot.experienceId,
-      available: Number(slot.availableSpots ?? 0),
-      capacity: Number(slot.totalCapacity ?? 0),
-    }))
-  const firstDate = calendarRows.map((row) => row.date).sort()[0]
-  const monthBase = firstDate ? new Date(`${firstDate}T00:00:00`) : new Date()
-  const calendarMonth = { year: monthBase.getFullYear(), month: monthBase.getMonth() }
-  const daySlots = availabilities.filter((slot) => String(slot.date).slice(0, 10) === selectedDate)
+  const listed = availabilities
+    .filter((slot) => {
+      const date = String(slot.date).slice(0, 10)
+      if (tab === 'cancelled') return slot.status === 'CANCELADA'
+      if (slot.status === 'CANCELADA') return false
+      return tab === 'upcoming' ? date >= today : date < today
+    })
+    .sort((a, b) => {
+      const order = `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)
+      return tab === 'upcoming' ? order : -order
+    })
 
   return (
     <div className="space-y-6">
@@ -234,19 +192,22 @@ function OperatorAvailability() {
         title={t('availabilityPage.title')}
         subtitle={t('availabilityPage.subtitle')}
         action={
-          <select
-            aria-label={t('availabilityPage.filter')}
-            value={selectedExpId}
-            onChange={(e) => setSelectedExpId(e.target.value)}
-            className="rounded-xl border border-mist bg-surface px-4 py-2.5 text-sm font-semibold text-ink"
-          >
-            <option value="">{t('availabilityPage.allMine')}</option>
-            {experiences.map((exp) => (
-              <option key={exp.id} value={exp.id}>
-                {exp.title}
-              </option>
-            ))}
-          </select>
+          <label className="block w-full sm:w-96">
+            <span className="mb-1.5 block text-xs font-semibold text-ink">{t('availabilityPage.experience')}</span>
+            <select
+              aria-label={t('availabilityPage.filter')}
+              value={selectedExpId}
+              onChange={(e) => changeExperience(e.target.value)}
+              className="w-full rounded-xl border border-mist bg-surface px-4 py-2.5 text-sm font-semibold text-ink"
+            >
+              <option value="">{t('availabilityPage.allMine')}</option>
+              {experiences.map((exp) => (
+                <option key={exp.id} value={exp.id}>
+                  {exp.title}
+                </option>
+              ))}
+            </select>
+          </label>
         }
       />
 
@@ -256,279 +217,211 @@ function OperatorAvailability() {
         </FloatingNotice>
       )}
 
-      <CuposCalendar
-        rows={calendarRows}
-        selectedDate={selectedDate}
-        onSelect={setSelectedDate}
-        initialMonth={calendarMonth}
-      />
+      <section
+        aria-label={t('availabilityPage.openSlots')}
+        className="grid gap-8 rounded-2xl border border-mist bg-surface p-5 shadow-sm lg:grid-cols-[1.45fr_1fr] lg:p-7"
+      >
+        <SlotPickerCalendar
+          sessions={availabilities}
+          selectedDates={selectedDates}
+          onToggle={toggleDate}
+          today={today}
+        />
 
-      <section aria-label={t('availabilityPage.selectedDate')} className="rounded-2xl bg-info-soft p-5 lg:p-7">
-        {selectedDate ? (
-          <>
-            <h2 className="text-lg font-bold capitalize text-ink">
-              {new Intl.DateTimeFormat(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(
-                new Date(`${selectedDate}T00:00:00`),
-              )}
-            </h2>
-            <p className="mt-1 text-sm text-muted">
-              {daySlots.length === 0
-                ? t('availabilityPage.noSessionsDay')
-                : t('availabilityPage.sessionsDay', { count: daySlots.length })}
-            </p>
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              {daySlots.map((slot) => {
-                const st = availabilityStatusMeta[slot.status] ?? { label: slot.status, tone: 'neutral' }
-                return (
-                  <article key={slot.id} className="flex flex-col justify-between rounded-2xl border border-mist bg-surface p-5 shadow-sm">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-base font-bold text-ink">
-                        {slot.startTime} · {slot.experienceTitle}
-                      </p>
-                      <Pill tone={st.tone}>{st.label}</Pill>
-                    </div>
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-mist pt-4">
-                      <span className="text-sm font-semibold text-brand">
-                        {t('availabilityPage.spotsAvailable', { available: slot.availableSpots, total: slot.totalCapacity })}
-                      </span>
-                      {slot.status !== 'CANCELADA' && (
-                        <span className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleBlock(slot)}
-                            className="rounded-xl border border-mist px-4 py-2 text-sm font-semibold text-ink transition hover:border-brand"
-                          >
-                            {slot.status === 'BLOQUEADA' ? t('availabilityPage.reopen') : t('availabilityPage.block')}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleCancelSlot(slot)}
-                            aria-label={t('availabilityPage.cancelAt', { time: slot.startTime })}
-                            className="rounded-xl border border-mist px-4 py-2 text-sm font-semibold text-danger transition hover:bg-danger-soft"
-                          >
-                            {t('availabilityPage.cancel')}
-                          </button>
-                        </span>
-                      )}
-                    </div>
-                  </article>
-                )
-              })}
-            </div>
-          </>
-        ) : (
-          <p className="text-sm text-muted">{t('availabilityPage.pickDay')}</p>
-        )}
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Crear sesión puntual */}
-        <form
-          onSubmit={handleCreateSlot}
-          className="space-y-4 rounded-2xl border border-mist bg-surface p-6"
-        >
-          <h2 className="text-lg font-bold text-ink">{t('availabilityPage.addSession')}</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field id="slot-date" label={t('availabilityPage.date')}>
-              <Input size="sm"
-                id="slot-date"
-                type="date"
-                required
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </Field>
-            <Field id="slot-start" label={t('availabilityPage.start')}>
-              <Input size="sm"
-                id="slot-start"
-                type="time"
-                required
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-              />
-            </Field>
-            <Field id="slot-end" label={t('availabilityPage.end')}>
-              <Input size="sm"
-                id="slot-end"
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-              />
-            </Field>
-          </div>
-
-          {selectedExperience && (
-            <p className="rounded-xl bg-canvas px-4 py-3 text-xs leading-5 text-muted">
-              {t('availabilityPage.fromExperience', {
-                spots: selectedExperience.hasLimitedCapacity && selectedExperience.maxPeople
-                  ? t('common.spots', { count: experienceCapacity })
-                  : t('availabilityPage.unlimitedSpots'),
-                price: formatCurrency(selectedExperience.price, selectedExperience.currency),
-              })}
-            </p>
+        <form onSubmit={handleCreate} className="flex flex-col border-mist lg:border-l lg:pl-8">
+          {!selectedExpId ? (
+            <p className="rounded-xl bg-canvas p-4 text-sm text-muted">{t('availabilityPage.pickExperience')}</p>
+          ) : selectedDates.length === 0 ? (
+            <>
+              <h2 className="text-xl font-bold text-ink">{t('availabilityPage.openSlots')}</h2>
+              <p className="mt-1 text-sm text-muted">{t('availabilityPage.pickDays')}</p>
+            </>
+          ) : (
+            <>
+              <h2 className="text-xl font-bold text-ink">
+                {t('availabilityPage.daysSelected', { count: selectedDates.length })}
+              </h2>
+              <p className="mt-1 text-sm text-muted">{selectedDates.map(formatDay).join(' · ')}</p>
+            </>
           )}
 
-          <button
-            type="submit"
-            disabled={savingSlot || !selectedExpId}
-            className="rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50"
-          >
-            {savingSlot ? t('availabilityPage.saving') : t('availabilityPage.createSession')}
-          </button>
-        </form>
+          {selectedExpId && (
+            <>
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-semibold text-ink">{t('availabilityPage.start')}</span>
+                  <input
+                    type="time"
+                    required
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    className={timeInput}
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-semibold text-ink">{t('availabilityPage.end')}</span>
+                  <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className={timeInput} />
+                </label>
+              </div>
 
-        {/* Plantillas semanales y generador */}
-        <div className="space-y-4 rounded-2xl border border-mist bg-surface p-6">
-          <h2 className="text-lg font-bold text-ink">{t('availabilityPage.templates')}</h2>
+              {selectedExperience && (
+                <p className="mt-4 rounded-xl bg-info-soft px-4 py-3 text-xs leading-5 text-brand-dark">
+                  {t('availabilityPage.fromExperience', {
+                    spots:
+                      selectedExperience.hasLimitedCapacity && selectedExperience.maxPeople
+                        ? t('common.spots', { count: experienceCapacity })
+                        : t('availabilityPage.unlimitedSpots'),
+                    price: formatCurrency(selectedExperience.price, selectedExperience.currency),
+                  })}
+                </p>
+              )}
 
-          <form onSubmit={handleAddSchedule} className="grid gap-2 sm:grid-cols-4">
-            <Select size="xs"
-              aria-label={t('availabilityPage.templateDay')}
-              value={schedDay}
-              onChange={(e) => setSchedDay(e.target.value)}
-            >
-              {dayOfWeekLabels.map((label, idx) => (
-                <option key={label} value={idx}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-            <Input size="xs"
-              type="time"
-              required
-              aria-label={t('availabilityPage.templateStart')}
-              value={schedStart}
-              onChange={(e) => setSchedStart(e.target.value)}
-            />
-            <Input size="xs"
-              type="time"
-              required
-              aria-label={t('availabilityPage.templateEnd')}
-              value={schedEnd}
-              onChange={(e) => setSchedEnd(e.target.value)}
-            />
-            <button
-              type="submit"
-              disabled={!selectedExpId}
-              className="rounded-xl bg-ink px-3 py-2 text-xs font-bold text-white disabled:opacity-40"
-            >
-              {t('availabilityPage.addTemplate')}
-            </button>
-          </form>
+              <label className="mt-4 flex items-center gap-2.5 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={repeatWeekly}
+                  onChange={(e) => setRepeatWeekly(e.target.checked)}
+                  className="size-4 accent-brand"
+                />
+                {t('availabilityPage.repeatWeekly')}
+              </label>
+              {repeatWeekly && (
+                <label className="mt-3 block">
+                  <span className="mb-1.5 block text-xs font-semibold text-ink">{t('availabilityPage.repeatUntil')}</span>
+                  <input
+                    type="date"
+                    min={selectedDates[0] || today}
+                    value={repeatUntil}
+                    onChange={(e) => setRepeatUntil(e.target.value)}
+                    className={timeInput}
+                  />
+                </label>
+              )}
 
-          {schedules.length > 0 && (
-            <ul className="space-y-1.5 text-xs">
-              {schedules.map((s) => (
-                <li key={s.id} className="flex items-center justify-between rounded-lg bg-canvas px-3 py-2">
-                  <span>
-                    <strong>{dayOfWeekLabels[s.dayOfWeek]}</strong> · {s.startTime}{s.endTime ? ` – ${s.endTime}` : ''} {t('availabilityPage.templateSpots', { count: s.defaultCapacity })}
-                  </span>
+              {plan.skipped.length > 0 && (
+                <p className="mt-4 text-xs text-pending">
+                  {t('availabilityPage.skipped', { count: plan.skipped.length, dates: plan.skipped.map(formatDay).join(' · ') })}
+                </p>
+              )}
+              {tooMany && (
+                <p role="alert" className="mt-4 text-xs font-semibold text-danger">
+                  {t('availabilityPage.tooMany', { max: maxSessionsPerBatch })}
+                </p>
+              )}
+
+              <div className="mt-6 lg:mt-auto lg:pt-6">
+                <button
+                  type="submit"
+                  disabled={creating || plan.toCreate.length === 0 || tooMany}
+                  className="w-full rounded-xl bg-ink px-5 py-3 text-sm font-bold text-white transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {creating
+                    ? t('availabilityPage.saving')
+                    : t('availabilityPage.createMany', { count: plan.toCreate.length })}
+                </button>
+                {selectedDates.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => handleDeleteSchedule(s.id)}
-                    className="font-semibold text-danger hover:underline"
+                    onClick={clearSelection}
+                    className="mt-3 w-full text-center text-sm font-semibold text-brand underline-offset-2 hover:underline"
                   >
-                    {t('availabilityPage.delete')}
+                    {t('availabilityPage.clearSelection')}
                   </button>
-                </li>
-              ))}
-            </ul>
+                )}
+              </div>
+            </>
           )}
+        </form>
+      </section>
 
-          <form onSubmit={handleGenerateSlots} className="grid gap-2 border-t border-mist pt-3 sm:grid-cols-3">
-            <Input size="xs"
-              type="date"
-              value={genFrom}
-              onChange={(e) => setGenFrom(e.target.value)}
-              aria-label={t('availabilityPage.genFrom')}
-            />
-            <Input size="xs"
-              type="date"
-              value={genTo}
-              onChange={(e) => setGenTo(e.target.value)}
-              aria-label={t('availabilityPage.genTo')}
-            />
-            <button
-              type="submit"
-              disabled={!selectedExpId || schedules.length === 0}
-              className="rounded-xl border border-brand px-3 py-2 text-xs font-bold text-brand hover:bg-brand hover:text-white disabled:opacity-40"
-            >
-              {t('availabilityPage.generate')}
-            </button>
-          </form>
+      <section className="rounded-2xl border border-mist bg-surface p-5 lg:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-ink">
+            {t(`availabilityPage.tab.${tab}`)} <span className="font-normal text-muted">({listed.length})</span>
+          </h2>
+          <div role="tablist" aria-label={t('availabilityPage.show')} className="flex rounded-xl bg-canvas p-1">
+            {listTabs.map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                onClick={() => setTab(key)}
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                  tab === key ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {t(`availabilityPage.tabShort.${key}`)}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-
-      {/* Listado de sesiones */}
-      <section className="rounded-2xl border border-mist bg-surface p-6">
-        <h2 className="text-lg font-bold text-ink">
-          {t('availabilityPage.scheduled', { count: availabilities.length })}
-        </h2>
 
         {loading ? (
           <LoadingIndicator label={t('availabilityPage.loading')} />
-        ) : availabilities.length === 0 ? (
-          <p className="mt-4 text-sm text-muted">
-            {t('availabilityPage.empty')}
-          </p>
+        ) : listed.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">{t(`availabilityPage.empty.${tab}`)}</p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-mist text-xs uppercase text-muted">
-                <tr>
-                  <th className="py-2 pr-4">{t('availabilityPage.colExperience')}</th>
-                  <th className="py-2 pr-4">{t('availabilityPage.colDate')}</th>
-                  <th className="py-2 pr-4">{t('availabilityPage.colOccupancy')}</th>
-                  <th className="py-2 pr-4">{t('availabilityPage.colRate')}</th>
-                  <th className="py-2 pr-4">{t('availabilityPage.colStatus')}</th>
-                  <th className="py-2">{t('availabilityPage.colActions')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-mist">
-                {availabilities.map((slot) => {
-                  const st = availabilityStatusMeta[slot.status] ?? { label: slot.status, tone: 'neutral' }
-                  return (
-                    <tr key={slot.id}>
-                      <td className="py-3 pr-4 font-semibold text-ink">{slot.experienceTitle}</td>
-                      <td className="py-3 pr-4 text-muted">
-                        {formatDateReadable(slot.date)} · {slot.startTime}
-                        {slot.endTime ? ` – ${slot.endTime}` : ''}
-                      </td>
-                      <td className="py-3 pr-4 text-ink">
-                        {t('availabilityPage.free', { reserved: slot.reservedCapacity, total: slot.totalCapacity, available: slot.availableSpots })}
-                      </td>
-                      <td className="py-3 pr-4 font-semibold text-brand">
-                        {formatCurrency(slot.effectivePrice, slot.currency)}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <Pill tone={st.tone}>{st.label}</Pill>
-                      </td>
-                      <td className="py-3">
-                        {slot.status !== 'CANCELADA' && (
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleBlock(slot)}
-                              className="rounded-xl border border-mist px-3 py-1 text-xs font-semibold text-ink hover:border-brand"
-                            >
-                              {slot.status === 'BLOQUEADA' ? t('availabilityPage.reopen') : t('availabilityPage.block')}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleCancelSlot(slot)}
-                              className="rounded-xl border border-danger/40 px-3 py-1 text-xs font-semibold text-danger hover:bg-danger-soft"
-                            >
-                              {t('availabilityPage.cancel')}
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          <ul className="mt-4 divide-y divide-mist">
+            {listed.map((slot) => {
+              const status = availabilityStatusMeta[slot.status] ?? { label: slot.status, tone: 'neutral' }
+              const reserved = Number(slot.reservedCapacity ?? 0)
+              const total = Number(slot.totalCapacity ?? 0)
+              const percent = total > 0 ? Math.min(100, Math.round((reserved / total) * 100)) : 0
+              const full = total > 0 && reserved >= total
+              return (
+                <li
+                  key={slot.id}
+                  className="grid gap-3 py-3.5 text-sm sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto_auto] sm:items-center sm:gap-5"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">
+                      {formatDay(String(slot.date).slice(0, 10))} · {formatTime(slot.startTime)}
+                      {slot.endTime ? ` – ${formatTime(slot.endTime)}` : ''}
+                    </p>
+                    {!selectedExpId && <p className="truncate text-xs text-muted">{slot.experienceTitle}</p>}
+                  </div>
+                  <div>
+                    <div className="mb-1 flex justify-between text-xs">
+                      <span className="text-ink">{t('availabilityPage.occupancy', { reserved, total })}</span>
+                      <span className={full ? 'font-semibold text-danger' : 'text-muted'}>
+                        {full ? t('availabilityPage.noSpots') : t('availabilityPage.freeSpots', { count: slot.availableSpots })}
+                      </span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-mist/70">
+                      <div
+                        className={`h-full rounded-full ${full ? 'bg-pending' : 'bg-brand'}`}
+                        style={{ width: `${percent}%` }}
+                      />
+                    </div>
+                  </div>
+                  <Pill tone={status.tone} className="justify-self-start">
+                    {status.label}
+                  </Pill>
+                  {slot.status !== 'CANCELADA' && tab !== 'past' ? (
+                    <div className="flex gap-2 sm:justify-end">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleBlock(slot)}
+                        className={`${smallButton} text-ink hover:border-brand`}
+                      >
+                        {slot.status === 'BLOQUEADA' ? t('availabilityPage.reopen') : t('availabilityPage.block')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCancelSlot(slot)}
+                        className={`${smallButton} border-danger/40 text-danger hover:bg-danger-soft`}
+                      >
+                        {t('availabilityPage.cancel')}
+                      </button>
+                    </div>
+                  ) : (
+                    <span />
+                  )}
+                </li>
+              )
+            })}
+          </ul>
         )}
       </section>
     </div>

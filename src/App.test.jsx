@@ -276,36 +276,14 @@ describe('App — Integración end-to-end (rutas, turista, operador y admin)', (
     expect(screen.queryByText(/Eva Ruiz/)).not.toBeInTheDocument()
   })
 
-  it('los cupos toman el cupo y el precio de la experiencia y la plantilla pide hora de fin', async () => {
-    api.post.mockResolvedValue({ data: {} })
+  it('la página de cupos usa el cupo y el precio de la experiencia', async () => {
     setSession('OPERADOR')
     renderApp('/operador/cupos')
 
     expect(await screen.findByText(/Cupo y precio según la experiencia: 6 cupos/)).toBeInTheDocument()
     expect(screen.queryByLabelText(/cupo total/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/precio especial/i)).not.toBeInTheDocument()
-
-    fireEvent.change(screen.getByLabelText('Fecha *'), { target: { value: '2026-12-20' } })
-    fireEvent.click(screen.getByRole('button', { name: '+ Crear sesión' }))
-    await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/experiences/exp-1/availabilities', {
-        date: '2026-12-20',
-        startTime: '09:00',
-        endTime: '12:00',
-        totalCapacity: 6,
-      }),
-    )
-
-    fireEvent.change(screen.getByLabelText('Hora de fin de la plantilla'), { target: { value: '15:30' } })
-    fireEvent.click(screen.getByRole('button', { name: '+ Plantilla' }))
-    await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/experiences/exp-1/schedules', {
-        dayOfWeek: 6,
-        startTime: '09:00',
-        endTime: '15:30',
-        defaultCapacity: 6,
-      }),
-    )
+    expect(screen.getByRole('button', { name: /crear 0 sesiones/i })).toBeDisabled()
   })
 
   it('el buscador del operador sugiere secciones y filtra sus experiencias', async () => {
