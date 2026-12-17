@@ -587,7 +587,7 @@
     },
     "payment": {
       "PENDIENTE": "Payment pending",
-      "PAGADO_DEMO": "Paid (demo)",
+      "PAGADO_DEMO": "Paid",
       "REEMBOLSADO_DEMO": "Refunded 100%",
       "REEMBOLSADO_PARCIAL_DEMO": "Refunded 50%"
     },
@@ -1018,7 +1018,7 @@
     "requestedAt": "Requested on",
     "processedAt": "Processed on",
     "notes": "Processing notes",
-    "notesPlaceholder": "E.g. Demo refund verified and credited to the visitor.",
+    "notesPlaceholder": "E.g. Refund verified and credited to the visitor.",
     "markDone": "Mark refund as REALIZADO"
   },
   "experienceForm": {
@@ -1495,7 +1495,7 @@
     "active": "Active · {{status}}",
     "noPhoto": "No photo",
     "total": "Total: {{amount}} {{currency}}",
-    "demoPayment": "Demo payment · reference",
+    "demoPayment": "Payment reference",
     "enjoy": "Now all that is left is to enjoy it",
     "viewBookings": "View My Bookings",
     "keepExploring": "Keep exploring",
@@ -1537,7 +1537,7 @@
       },
       "TARJETA_DEMO": {
         "title": "Credit or debit card",
-        "description": "Pay with Visa or Mastercard. Simulated payment: the card isn't charged or stored."
+        "description": "Pay with Visa or Mastercard."
       },
       "APPLE_PAY_DEMO": {
         "title": "Apple Pay",
@@ -1549,7 +1549,7 @@
       },
       "TRANSFERENCIA_DEMO": {
         "title": "Instant transfer",
-        "description": "Simulated instant validation of the transfer."
+        "description": "Pay from your online banking with instant validation."
       }
     },
     "transferBrand": "Transfer",
@@ -1582,13 +1582,10 @@
     "message": "Message to the operator (optional)",
     "messagePlaceholder": "Allergies, gear, it's our first time…",
     "method": "Payment method",
-    "methodHelpBefore": "Choose how you want to pay. It's a simulated payment: it is recorded as",
-    "methodHelpAfter": "with no real charges.",
     "cardNumber": "Card number",
     "holder": "Cardholder name",
     "expiry": "Expiry (MM/YY)",
     "cvv": "Security code (CVV)",
-    "simulated": "When you confirm, the system will simulate the payment with {{method}} and email your receipt. No real money is charged.",
     "summary": "Your booking summary",
     "plan": "Your plan",
     "serviceFee": "Service fee",
@@ -1609,7 +1606,9 @@
       "people_other": "{{count}} people",
       "cancel": "No, go back",
       "continue": "Yes, continue booking"
-    }
+    },
+    "methodHelp": "Choose how you want to pay.",
+    "payNote": "When you confirm, we'll process the payment with {{method}} and email you the receipt."
   },
   "myBookings": {
     "all": "Status: all",

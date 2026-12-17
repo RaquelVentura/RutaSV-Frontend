@@ -587,7 +587,7 @@
     },
     "payment": {
       "PENDIENTE": "Pago pendiente",
-      "PAGADO_DEMO": "Pagado (demo)",
+      "PAGADO_DEMO": "Pagado",
       "REEMBOLSADO_DEMO": "Reembolsado 100 %",
       "REEMBOLSADO_PARCIAL_DEMO": "Reembolsado 50 %"
     },
@@ -1018,7 +1018,7 @@
     "requestedAt": "Solicitado el",
     "processedAt": "Procesado el",
     "notes": "Observaciones del procesamiento",
-    "notesPlaceholder": "Ej. Reembolso demo verificado y acreditado al visitante.",
+    "notesPlaceholder": "Ej. Reembolso verificado y acreditado al visitante.",
     "markDone": "Marcar reembolso como REALIZADO"
   },
   "experienceForm": {
@@ -1495,7 +1495,7 @@
     "active": "Activa · {{status}}",
     "noPhoto": "Sin foto",
     "total": "Total: {{amount}} {{currency}}",
-    "demoPayment": "Pago demo · referencia",
+    "demoPayment": "Referencia de pago",
     "enjoy": "Ahora, solo queda disfrutar",
     "viewBookings": "Ver Mis Reservas",
     "keepExploring": "Seguir explorando",
@@ -1537,7 +1537,7 @@
       },
       "TARJETA_DEMO": {
         "title": "Tarjeta de crédito o débito",
-        "description": "Paga con Visa o Mastercard. Pago simulado: no se cobra ni se guarda la tarjeta."
+        "description": "Paga con Visa o Mastercard."
       },
       "APPLE_PAY_DEMO": {
         "title": "Apple Pay",
@@ -1549,7 +1549,7 @@
       },
       "TRANSFERENCIA_DEMO": {
         "title": "Transferencia inmediata",
-        "description": "Validación instantánea simulada de la transferencia."
+        "description": "Paga desde tu banca en línea con validación inmediata."
       }
     },
     "transferBrand": "Transferencia",
@@ -1582,13 +1582,10 @@
     "message": "Mensaje al operador (opcional)",
     "messagePlaceholder": "Alergias, equipo, es nuestra primera vez…",
     "method": "Método de pago",
-    "methodHelpBefore": "Elige cómo quieres pagar. Es un pago simulado: se registra como",
-    "methodHelpAfter": "sin cargos reales.",
     "cardNumber": "Número de tarjeta",
     "holder": "Nombre del titular",
     "expiry": "Vencimiento (MM/AA)",
     "cvv": "Código de seguridad (CVV)",
-    "simulated": "Al confirmar, el sistema simulará el pago con {{method}} y emitirá tu comprobante por correo electrónico. No se cobra dinero real.",
     "summary": "Resumen de tu reserva",
     "plan": "Tu plan",
     "serviceFee": "Cargo por servicio",
@@ -1609,7 +1606,9 @@
       "people_other": "{{count}} personas",
       "cancel": "No, volver",
       "continue": "Sí, continuar con la reserva"
-    }
+    },
+    "methodHelp": "Elige cómo quieres pagar.",
+    "payNote": "Al confirmar, procesaremos el pago con {{method}} y te enviaremos el comprobante por correo electrónico."
   },
   "myBookings": {
     "all": "Estado: todas",
