@@ -275,7 +275,7 @@ function Reservation() {
             <legend className="sr-only">{t('booking.method')}</legend>
             <h2 className="text-[22px] font-extrabold text-ink">{t('booking.method')}</h2>
             <p className="text-[13px] text-muted">
-              {t('booking.methodHelpBefore')} <strong>PAGADO_DEMO</strong> {t('booking.methodHelpAfter')}
+              {t('booking.methodHelp')}
             </p>
 
             {errors.method && (
@@ -335,7 +335,7 @@ function Reservation() {
 
                   {option.id !== 'TARJETA_DEMO' && selected && (
                     <p className="px-[18px] pb-[18px] text-xs text-muted">
-                      {t('booking.simulated', { method: t(`booking.pay.${option.id}.title`) })}
+                      {t('booking.payNote', { method: t(`booking.pay.${option.id}.title`) })}
                     </p>
                   )}
                 </div>
